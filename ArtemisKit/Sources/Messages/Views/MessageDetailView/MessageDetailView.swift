@@ -214,6 +214,7 @@ private extension MessageDetailView {
         viewModel.shouldScrollToId = "bottom"
         guard let messageId else { return }
         let result = await viewModel.loadMessage(messageId: messageId)
+        guard message.acceptsReloadResult else { return }
         switch result {
         case .loading:
             message = .loading
