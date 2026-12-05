@@ -161,7 +161,7 @@ extension NotificationActionOperation {
     static func run(_ action: NotificationAction,
                     repository: MessagesRepository,
                     completionHandler: @escaping () -> Void,
-                    beginBackgroundTask: (@escaping () -> Void) -> UIBackgroundTaskIdentifier,
+                    beginBackgroundTask: (@escaping @Sendable () -> Void) -> UIBackgroundTaskIdentifier,
                     endBackgroundTask: @escaping (UIBackgroundTaskIdentifier) -> Void) {
         var backgroundTask = UIBackgroundTaskIdentifier.invalid
         let operation = NotificationActionOperation(repository: repository) {
