@@ -62,6 +62,8 @@ actor IrisWebsocketServiceImpl: IrisWebsocketService {
 
     /// The single STOMP reader for a session: decodes frames and fans them out to
     /// every current consumer. Runs until the hub is torn down (task cancelled).
+    /// The task is detached so that decoding the frames does not run on this actor.
+    /// The hub owns the task and cancels it, so it never outlives the subscription.
     private func makeReaderTask(sessionId: Int) -> Task<Void, Never> {
         let topic = IrisWebsocketTopic.makeIrisChat(sessionId: sessionId)
         return Task.detached { [weak self] in

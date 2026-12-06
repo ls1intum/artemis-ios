@@ -12,9 +12,9 @@ public struct RootView: View {
 
     @Namespace private var namespace
     @Environment(\.scenePhase) var scenePhase
-    @StateObject private var viewModel = RootViewModel()
+    @State private var viewModel = RootViewModel()
 
-    @ObservedObject private var navigationController: NavigationController
+    private let navigationController: NavigationController
 
     public init(navigationController: NavigationController) {
         self.navigationController = navigationController
@@ -34,7 +34,7 @@ public struct RootView: View {
                             .onChange(of: navigationController.outerPath) {
                                 log.debug("NavigationController count: \(navigationController.outerPath.count)")
                             }
-                            .environmentObject(navigationController)
+                            .environment(navigationController)
                             .onOpenURL { url in
                                 DeeplinkHandler.shared.handle(url: url)
                             }
@@ -53,12 +53,12 @@ public struct RootView: View {
                 }
             }
         }
-        .alert("Link not supported by App", isPresented: $navigationController.showDeeplinkNotSupported, actions: {
-            Button("OK", role: .cancel) {
+        .alert(R.string.localizable.deeplinkNotSupported(), isPresented: Bindable(navigationController).showDeeplinkNotSupported, actions: {
+            Button(R.string.localizable.ok(), role: .cancel) {
                 navigationController.showDeeplinkNotSupported = false
             }
             if let url = navigationController.notSupportedUrl {
-                Button("Open in Browser") {
+                Button(R.string.localizable.openInBrowser()) {
                     UIApplication.shared.open(url)
                 }
             }
@@ -78,14 +78,14 @@ extension RootView {
             NavigationStack {
                 DashboardView(namespace: namespace)
             }
-            .fullScreenCover(item: $navigationController.selectedCourse) { coursePath in
+            .fullScreenCover(item: Bindable(navigationController).selectedCourse) { coursePath in
                 CoursePathView(path: coursePath)
                     .navigationTransition(.zoom(sourceID: coursePath.id, in: namespace))
                     .disableSwipeDownToDismiss()
             }
             .zIndex(0)
 
-            NavigationStack(path: $navigationController.outerPath) {
+            NavigationStack(path: Bindable(navigationController).outerPath) {
                 Color.clear
                     .modifier(NavigationDestinationRootViewModifier())
             }

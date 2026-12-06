@@ -75,7 +75,7 @@ struct SubmitLiveAnswerButton: View {
                     }
                 })
             ) {
-                Button("Ok") {}
+                Button(R.string.localizable.ok()) {}
                 Button(R.string.localizable.retry()) {
                     submit()
                 }

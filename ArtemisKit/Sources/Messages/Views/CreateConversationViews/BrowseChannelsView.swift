@@ -62,7 +62,7 @@ struct BrowseChannelsView: View {
 
 private struct ChannelRow: View {
 
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
 
     @ObservedObject var viewModel: BrowseChannelsViewModel
 

@@ -70,7 +70,7 @@ private struct LeaderboardEntryView: View {
             VStack(alignment: .leading) {
                 Text(entry.userName)
                     .lineLimit(1)
-                Text("Score: \(entry.score ?? 0)")
+                Text(R.string.localizable.scoreValue((entry.score ?? 0).formatted()))
             }
         }
     }

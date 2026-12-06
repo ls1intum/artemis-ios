@@ -16,7 +16,7 @@ import Navigation
 public struct LectureDetailView: View {
 
     @Environment(\.availableTabs) private var tabs
-    @EnvironmentObject private var navigationController: NavigationController
+    @Environment(NavigationController.self) private var navigationController
     @StateObject private var viewModel: LectureDetailViewModel
     private let target: LectureMediaTarget?
 
@@ -118,7 +118,7 @@ public struct LectureDetailView: View {
 }
 
 struct CompletePdfDownloadButton: View {
-    @EnvironmentObject private var navigationController: NavigationController
+    @Environment(NavigationController.self) private var navigationController
     @ObservedObject var viewModel: LectureDetailViewModel
 
     var body: some View {
@@ -131,7 +131,7 @@ struct CompletePdfDownloadButton: View {
 
 private struct ChannelCell: View {
 
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
     let courseId: Int
     let channel: Channel
 
@@ -201,7 +201,7 @@ struct BaseLectureUnitCell: View {
 
     @State private var lectureUnit: LectureUnit
     @State private var isLoading = false
-    @EnvironmentObject private var navigationController: NavigationController
+    @Environment(NavigationController.self) private var navigationController
 
     private var isCompleted: Binding<Bool> {
         Binding(get: {

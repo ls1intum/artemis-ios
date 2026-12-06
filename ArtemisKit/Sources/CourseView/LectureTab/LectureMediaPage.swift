@@ -7,11 +7,11 @@ import SwiftUI
 /// This stack sits above the course's tab/split views so study pages use the
 /// entire window on iPad while retaining the exact originating view underneath.
 struct LectureMediaNavigation: View {
-    @EnvironmentObject private var navigation: NavigationController
+    @Environment(NavigationController.self) private var navigation
     let course: CourseForOverviewDTO
 
     var body: some View {
-        NavigationStack(path: $navigation.lectureMediaPath) {
+        NavigationStack(path: Bindable(navigation).lectureMediaPath) {
             Color.clear
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: LectureMediaPath.self) { path in

@@ -145,7 +145,7 @@ extension OpenURLAction {
 
 private struct MessageURLHandlerViewModifier: ViewModifier {
     @Environment(\.availableTabs) private var tabs
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
     let conversationViewModel: ConversationViewModel
     let cellViewModel: MessageCellModel
 

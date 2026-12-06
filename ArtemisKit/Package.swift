@@ -233,6 +233,7 @@ let package = Package(
                 "Navigation",
                 "Messages",
                 "Notifications",
+                "Quiz",
                 .product(name: "PushNotifications", package: "artemis-ios-core-modules")
             ])
     ],
