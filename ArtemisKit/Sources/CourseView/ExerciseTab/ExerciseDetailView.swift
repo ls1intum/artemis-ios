@@ -15,7 +15,7 @@ import Quiz
 
 public struct ExerciseDetailView: View {
     @Environment(\.availableTabs) private var tabs
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
 
     @State private var viewModel: ExerciseDetailViewModel
 

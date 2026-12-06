@@ -28,7 +28,7 @@ struct ForwardedMessageView: View {
 }
 
 struct ForwardedMessageCell: View {
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
     let message: BaseMessage
 
     var body: some View {
@@ -84,7 +84,7 @@ struct ForwardedMessageCell: View {
     @ViewBuilder var forwardedFromHeader: some View {
         if let conversationName = conversation?.baseConversation.conversationName {
             HStack {
-                Text("Forwarded from #\(conversationName)")
+                Text(R.string.localizable.forwardedFromChannel(conversationName))
 
                 Spacer()
 

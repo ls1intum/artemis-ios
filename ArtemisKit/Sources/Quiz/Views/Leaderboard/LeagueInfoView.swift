@@ -8,9 +8,6 @@
 import SwiftUI
 
 struct LeagueInfoView: View {
-    let leagues: [String]
-    let leaguePoints: [Range<Int>]
-
     var body: some View {
         List {
             Section(R.string.localizable.aboutTraining()) {
@@ -26,14 +23,14 @@ struct LeagueInfoView: View {
                     .listRowSeparator(.hidden)
 
                 Grid(horizontalSpacing: .l) {
-                    ForEach(leagues.enumerated(), id: \.element) { index, league in
+                    ForEach(League.allCases, id: \.self) { league in
                         GridRow {
-                            Image(league.lowercased(), bundle: .module)
+                            Image(league.assetName, bundle: .module)
 
-                            Text(league)
+                            Text(league.title)
                                 .gridColumnAlignment(.leading)
 
-                            let range = leaguePoints[index]
+                            let range = league.points
                             if range.upperBound == Int.max {
                                 Text("\(range.lowerBound)+")
                                     .gridColumnAlignment(.leading)

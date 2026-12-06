@@ -59,7 +59,7 @@ struct ShortAnswerQuestionView: View {
                             .padding(.vertical, 8).padding(.leading, 8).padding(.trailing, 40)
                             .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 8))
                     } else {
-                TextField("Input \(spot)", text: textBinding(for: spot))
+                TextField(R.string.localizable.shortAnswerInput("\(spot)"), text: textBinding(for: spot))
                     .focused($focus, equals: segment)
                     .textFieldStyle(.roundedBorder)
                     .submitLabel(.next)

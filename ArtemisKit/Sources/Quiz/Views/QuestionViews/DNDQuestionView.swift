@@ -49,7 +49,7 @@ struct DNDQuestionView: View {
         }
 
         ArtemisAsyncImage(imageURL: backgroundImage) {
-            Text("Failed to load image :/")
+            Text(R.string.localizable.failedToLoadImage())
         }
         .scaledToFit()
         .containerRelativeFrame(.horizontal)
