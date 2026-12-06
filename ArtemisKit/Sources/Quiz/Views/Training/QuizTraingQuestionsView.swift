@@ -42,7 +42,7 @@ struct QuizTraingQuestionsView: View {
                 VStack(alignment: .center) {
                     Text("🎉")
                         .font(.largeTitle)
-                    Text("No more questions for now")
+                    Text(R.string.localizable.noMoreQuestions())
                         .font(.title2)
                 }
             }
@@ -104,7 +104,7 @@ struct UnsupportedQuestionView: View {
     let type: String?
 
     var body: some View {
-        Text("Question type \(type ?? "") not supported.")
+        Text(R.string.localizable.questionTypeNotSupported(type ?? ""))
             .toolbar {
                 ToolbarItem(placement: .bottomBar) {
                     Button(R.string.localizable.skip()) {

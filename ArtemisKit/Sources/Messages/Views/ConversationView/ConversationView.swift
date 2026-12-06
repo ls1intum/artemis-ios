@@ -14,7 +14,7 @@ import SwiftUI
 
 public struct ConversationView: View {
 
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
 
     @StateObject var viewModel: ConversationViewModel
     @State private var scrollPosition: Int64?
