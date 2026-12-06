@@ -1,3 +1,5 @@
+import APIClient
+import Common
 import Foundation
 import SharedModels
 import XCTest
@@ -220,7 +222,27 @@ final class TextExerciseEditorTests: XCTestCase {
             baseURL: URL(string: "https://user:password@example.org/artemis/?secret=value#fragment"),
             token: "header.\(payload).signature", isLoggedIn: true))
         XCTAssertEqual(session.baseURL.absoluteString, "https://example.org/artemis/")
-        XCTAssertEqual(session.request(path: "api/text/test", method: "GET").url?.absoluteString, "https://example.org/artemis/api/text/test")
+    }
+
+    func testSessionIsUnchangedByTokenRefreshOfSameAccount() throws {
+        let payload = try JSONSerialization.data(withJSONObject: ["sub": "student"]).base64EncodedString()
+        let first = TextExerciseEditingSession.capture(baseURL: URL(string: "https://example.org"), token: "header.\(payload).first", isLoggedIn: true)
+        let second = TextExerciseEditingSession.capture(baseURL: URL(string: "https://example.org"), token: "header.\(payload).second", isLoggedIn: true)
+        XCTAssertNotNil(first)
+        XCTAssertEqual(first, second, "A refreshed token of the same account must not abort the editor")
+    }
+
+    func testAPIClientFailuresKeepTheirHTTPStatus() {
+        guard case .http(403) = TextExerciseEditingError(.httpURLResponseError(statusCode: .forbidden, artemisError: nil)) else {
+            return XCTFail("Expected the HTTP status of a plain response error")
+        }
+        var problem = UserFacingError(title: "Forbidden")
+        problem.status = 401
+        guard case .http(401) = TextExerciseEditingError(.jhipsterError(error: problem)) else {
+            return XCTFail("Expected the HTTP status of a server problem response")
+        }
+        XCTAssertNil(TextExerciseEditingError(.networkError(error: URLError(.notConnectedToInternet))))
+        XCTAssertNil(TextExerciseEditingError(.jhipsterError(error: UserFacingError(title: "No status"))))
     }
 
     private func makeModel(

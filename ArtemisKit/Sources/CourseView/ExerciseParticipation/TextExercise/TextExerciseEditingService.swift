@@ -81,12 +81,11 @@ protocol TextExerciseEditingService {
     func submit(exerciseId: Int, submissionId: Int?, text: String) async throws -> TextExerciseEditorSubmission
 }
 
-/// Credentials and origin are captured once. Requests never inherit another account's cookies or token.
+/// Server and account the editor was opened for. Drafts are scoped to it and requests stop when it changes.
 @MainActor
 struct TextExerciseEditingSession: Equatable {
     let baseURL: URL
     let account: String
-    private let token: String
 
     static var current: Self? {
         let user = UserSessionFactory.shared
@@ -111,93 +110,132 @@ struct TextExerciseEditingSession: Equatable {
         payload += String(repeating: "=", count: (4 - payload.count % 4) % 4)
         guard let data = Data(base64Encoded: payload), let claims = try? JSONDecoder().decode(Claims.self, from: data),
               !claims.sub.isEmpty else { return nil }
-        return Self(baseURL: server, account: claims.sub, token: token)
-    }
-
-    func request(path: String, method: String, body: Data? = nil) -> URLRequest {
-        var request = URLRequest(url: baseURL.appendingPathComponent(path))
-        request.httpMethod = method
-        request.httpBody = body
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
-        return request
+        return Self(baseURL: server, account: claims.sub)
     }
 }
 
 @MainActor
 final class NativeTextExerciseService: TextExerciseEditingService {
     let session: TextExerciseEditingSession
-    private let transport: URLSession
+    private let client = APIClient()
+
+    struct ExerciseDetailsRequest: APIRequest {
+        typealias Response = ExerciseDetails
+
+        let exerciseId: Int
+
+        var method: HTTPMethod { .get }
+
+        var resourceName: String {
+            "api/exercise/exercises/\(exerciseId)/details"
+        }
+    }
+
+    struct ExerciseDetails: Decodable {
+        var exercise: Exercise
+
+        struct Exercise: Decodable {
+            var id: Int
+            var type: String
+            var exerciseGroup: TextExerciseEditorContext.ExerciseInfo.Reference?
+            var studentParticipations: [Participation]?
+        }
+    }
+
+    struct Participation: Decodable {
+        var id: Int
+        var testRun: Bool?
+    }
+
+    struct StartParticipationRequest: APIRequest {
+        typealias Response = Participation
+
+        let exerciseId: Int
+
+        var method: HTTPMethod { .post }
+
+        var body: Encodable? { [String: String]() }
+
+        var resourceName: String {
+            "api/exercise/exercises/\(exerciseId)/participations"
+        }
+    }
+
+    struct EditorContextRequest: APIRequest {
+        typealias Response = TextExerciseEditorContext
+
+        let participationId: Int
+
+        var method: HTTPMethod { .get }
+
+        var resourceName: String {
+            "api/text/participations/\(participationId)/text-editor"
+        }
+    }
+
+    struct SubmitRequest: APIRequest {
+        typealias Response = TextExerciseEditorSubmission
+
+        let exerciseId: Int
+        let submission: Payload
+
+        struct Payload: Encodable {
+            let id: Int?
+            let text: String
+            let submitted = true
+        }
+
+        var method: HTTPMethod {
+            submission.id == nil ? .post : .put
+        }
+
+        var body: Encodable? { submission }
+
+        var resourceName: String {
+            "api/text/exercises/\(exerciseId)/text-submissions"
+        }
+    }
 
     init(session: TextExerciseEditingSession) {
         self.session = session
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpCookieStorage = nil
-        configuration.httpShouldSetCookies = false
-        configuration.urlCache = nil
-        configuration.timeoutIntervalForRequest = 30
-        transport = URLSession(configuration: configuration, delegate: TextExerciseRedirectGuard(), delegateQueue: nil)
     }
 
     func open(exerciseId: Int) async throws -> Int {
-        struct Details: Decodable {
-            var exercise: Exercise
-            struct Exercise: Decodable {
-                var id: Int
-                var type: String
-                var exerciseGroup: TextExerciseEditorContext.ExerciseInfo.Reference?
-                var studentParticipations: [Participation]?
-            }
-            struct Participation: Decodable {
-                var id: Int
-                var testRun: Bool?
-            }
-        }
-        let details: Details = try await send(path: "api/exercise/exercises/\(exerciseId)/details")
+        let details = try await perform { await client.sendRequest(ExerciseDetailsRequest(exerciseId: exerciseId)) }
         guard details.exercise.id == exerciseId, details.exercise.type == "text", details.exercise.exerciseGroup == nil else {
             throw TextExerciseEditingError.invalidResponse
         }
         if let participation = details.exercise.studentParticipations?.first(where: { $0.testRun != true }) {
             return participation.id
         }
-        let participation: Details.Participation = try await send(path: "api/exercise/exercises/\(exerciseId)/participations", method: "POST")
+        let participation = try await perform { await client.sendRequest(StartParticipationRequest(exerciseId: exerciseId)) }
         guard participation.testRun != true else { throw TextExerciseEditingError.invalidResponse }
         return participation.id
     }
 
     func load(participationId: Int) async throws -> TextExerciseEditorContext {
-        try await send(path: "api/text/participations/\(participationId)/text-editor")
+        try await perform { await client.sendRequest(EditorContextRequest(participationId: participationId)) }
     }
 
     func submit(exerciseId: Int, submissionId: Int?, text: String) async throws -> TextExerciseEditorSubmission {
-        struct Payload: Encodable {
-            let id: Int?
-            let text: String
-            let submitted = true
+        let request = SubmitRequest(exerciseId: exerciseId, submission: .init(id: submissionId, text: text))
+        return try await perform { await client.sendRequest(request) }
+    }
+
+    /// Runs a request only while the account the editor was opened for is still signed in.
+    private func perform<Response>(_ request: () async -> Result<(Response, Int), APIClientError>) async throws -> Response {
+        guard TextExerciseEditingSession.current == session else { throw TextExerciseEditingError.sessionChanged }
+        let result = await request()
+        guard TextExerciseEditingSession.current == session else { throw TextExerciseEditingError.sessionChanged }
+        switch result {
+        case .success((let response, _)):
+            return response
+        case .failure(let error):
+            if let mapped = TextExerciseEditingError(error) {
+                throw mapped
+            }
+            throw error
         }
-        let body = try JSONEncoder().encode(Payload(id: submissionId, text: text))
-        return try await send(path: "api/text/exercises/\(exerciseId)/text-submissions", method: submissionId == nil ? "POST" : "PUT", body: body)
-    }
-
-    private func send<Response: Decodable>(path: String, method: String = "GET", body: Data? = nil) async throws -> Response {
-        guard TextExerciseEditingSession.current == session else { throw TextExerciseEditingError.sessionChanged }
-        let (data, response) = try await transport.data(for: session.request(path: path, method: method, body: body))
-        guard TextExerciseEditingSession.current == session else { throw TextExerciseEditingError.sessionChanged }
-        guard let response = response as? HTTPURLResponse else { throw TextExerciseEditingError.invalidResponse }
-        guard (200..<300).contains(response.statusCode) else { throw TextExerciseEditingError.http(response.statusCode) }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .customISO8601
-        return try decoder.decode(Response.self, from: data)
-    }
-}
-
-private final class TextExerciseRedirectGuard: NSObject, URLSessionTaskDelegate {
-    func urlSession(
-        _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
-    ) {
-        completionHandler(nil)
     }
 }
 
@@ -205,4 +243,17 @@ enum TextExerciseEditingError: Error {
     case invalidResponse
     case sessionChanged
     case http(Int)
+
+    /// Keeps the HTTP status of `APIClient` failures, so that a missing permission can be told apart from a transient failure.
+    init?(_ error: APIClientError) {
+        switch error {
+        case .httpURLResponseError(let statusCode?, _):
+            self = .http(statusCode.rawValue)
+        case .jhipsterError(let error):
+            guard let status = error.status else { return nil }
+            self = .http(status)
+        default:
+            return nil
+        }
+    }
 }
