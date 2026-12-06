@@ -11,26 +11,27 @@ import SwiftUI
 struct LeaderboardScoreCard: View {
     let entry: DTO.LeaderboardEntry
 
-    let leaguePoints = [
-        0..<50, 50..<150, 150..<300, 300..<500, 500..<Int.max
-    ]
-    let leagueNames = [
-        "Bronze", "Silver", "Gold", "Diamond", "Master"
-    ]
+    /// The selected league counts down from the highest league.
+    private var league: League? {
+        entry.selectedLeague
+            .map { League.allCases.count - Int($0) }
+            .flatMap { League.allCases.indices.contains($0) ? League.allCases[$0] : nil }
+    }
 
     var body: some View {
-        if let league = entry.selectedLeague.map({ leaguePoints.count - Int($0) }),
-           league < leaguePoints.count && league >= 0 {
+        if let league {
             Section(R.string.localizable.league()) {
                 HStack {
-                    Image(leagueNames[league].lowercased(), bundle: .module)
+                    Image(league.assetName, bundle: .module)
                         .resizable()
                         .frame(width: .mediumImage, height: .mediumImage)
 
                     VStack {
-                        Text("\(leagueNames[league]) league")
-                        let pointsRange = leaguePoints[league]
-                        Text("\(entry.score ?? 0) / \(pointsRange.upperBound) points")
+                        Text(R.string.localizable.leagueTitle(league.title))
+                        let pointsRange = league.points
+                        Text(R.string.localizable.leaguePoints(
+                            (entry.score ?? 0).formatted(),
+                            pointsRange.upperBound.formatted()))
                         ProgressView(value: Float(Int(entry.score ?? 0) - pointsRange.lowerBound),
                                      total: Float(pointsRange.upperBound - pointsRange.lowerBound))
                     }
@@ -38,9 +39,9 @@ struct LeaderboardScoreCard: View {
                     Spacer()
 
                     NavigationLink {
-                        LeagueInfoView(leagues: leagueNames, leaguePoints: leaguePoints)
+                        LeagueInfoView()
                     } label: {
-                        Label("Info", systemImage: "info.circle")
+                        Label(R.string.localizable.info(), systemImage: "info.circle")
                     }
                     .font(.title)
                     .labelStyle(.iconOnly)
