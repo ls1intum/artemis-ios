@@ -254,3 +254,5 @@
 "expandMessageInput" = "Expand message input";
 "collapseMessageInput" = "Collapse message input";
 "resizeMessageInputHint" = "Drag up to expand or down to collapse. Double-tap to switch sizes.";
+"messageUnavailableTitle" = "This message is no longer available";
+"messageUnavailableDescription" = "It may have been deleted.";

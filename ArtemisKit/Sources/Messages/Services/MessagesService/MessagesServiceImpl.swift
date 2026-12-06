@@ -239,14 +239,18 @@ struct MessagesServiceImpl: MessagesService {
 
         switch result {
         case let .success((messages, _)):
-            if let message = messages.first {
-                return .done(response: message)
-            } else {
-                return .failure(error: .init(title: "Message not found"))
-            }
+            return Self.message(withId: messageId, in: messages)
         case let .failure(error):
             return DataState(error: error)
         }
+    }
+
+    /// The requested message from a search result. An empty result means the message no longer exists.
+    static func message(withId messageId: Int64, in messages: [Message]) -> DataState<Message> {
+        guard let message = messages.first(where: { $0.id == messageId }) else {
+            return .failure(error: .messageUnavailable)
+        }
+        return .done(response: message)
     }
 
     struct SendMessageRequest: APIRequest {
