@@ -11,7 +11,6 @@ import Iris
 import Navigation
 import SharedModels
 import SwiftUI
-import UserStore
 import Quiz
 
 public struct ExerciseDetailView: View {
@@ -49,6 +48,17 @@ public struct ExerciseDetailView: View {
                         .padding(.m)
                         .frame(maxWidth: .infinity, alignment: .center)
                     }
+                    if case .text = exercise {
+                        Button {
+                            viewModel.showTextParticipation = true
+                        } label: {
+                            Label(viewModel.participationId == nil ? R.string.localizable.startExercise() : R.string.localizable.openExercise(),
+                                  systemImage: "square.and.pencil")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .padding(.horizontal, .m)
+                        .frame(maxWidth: .infinity)
+                    }
                     problem
                     detail(exercise: exercise)
                 }
@@ -84,10 +94,16 @@ public struct ExerciseDetailView: View {
         }
         .task {
             await viewModel.loadExercise()
+            await viewModel.loadReviewMetadata()
             await viewModel.loadAssociatedChannel()
         }
         .refreshable {
             await viewModel.refreshExercise()
+            await viewModel.loadReviewMetadata()
+        }
+        .environment(\.resultScorePrecision, viewModel.scorePrecision)
+        .navigationDestination(isPresented: $viewModel.showTextParticipation) {
+            TextExerciseEntryView(exerciseId: viewModel.exerciseId, participationId: $viewModel.participationId)
         }
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -113,21 +129,14 @@ private extension ExerciseDetailView {
     // All buttons regarding viewing feedback and for the future, starting an exercise
     func feedback(exercise: Exercise) -> some View {
         HStack(spacing: .m) {
-            if let latestResultId = viewModel.latestResultId,
-               let participationId = viewModel.participationId,
-               viewModel.isFeedbackButtonVisible {
-                Button {
-                    viewModel.isFeedbackPresented = true
+            let references = viewModel.reviewReferences
+            if !references.isEmpty, viewModel.isFeedbackButtonVisible {
+                NavigationLink {
+                    ResultReviewPage(references: references)
                 } label: {
-                    Text(R.string.localizable.showFeedback())
+                    Text(R.string.localizable.reviewTitle())
                 }
                 .buttonStyle(ArtemisButton())
-                .sheet(isPresented: $viewModel.isFeedbackPresented) {
-                    FeedbackView(courseId: viewModel.courseId,
-                                 exerciseId: viewModel.exerciseId,
-                                 participationId: participationId,
-                                 resultId: latestResultId)
-                }
             }
         }
         .padding(.horizontal, .m)
@@ -170,32 +179,5 @@ private extension ExerciseDetailView {
 
     var problem: some View {
         ProblemStatementView(viewModel: viewModel)
-    }
-}
-
-private struct FeedbackView: View {
-    @Environment(\.dismiss) var dismiss
-    @State private var webViewHeight = CGFloat.s
-    @State private var urlRequest: URLRequest
-    @State private var isWebViewLoading = true
-
-    init(courseId: Int, exerciseId: Int, participationId: Int, resultId: Int) {
-        self._urlRequest = State(wrappedValue: URLRequest(url: URL(
-            string: "/courses/\(courseId)/exercises/\(exerciseId)/participations/\(participationId)/results/\(resultId)/feedback/",
-            relativeTo: UserSessionFactory.shared.institution?.baseURL)!))
-    }
-
-    var body: some View {
-        NavigationView {
-            ArtemisWebView(urlRequest: $urlRequest, isLoading: $isWebViewLoading)
-                .loadingIndicator(isLoading: $isWebViewLoading)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(R.string.localizable.close()) {
-                            dismiss()
-                        }
-                    }
-                }
-        }
     }
 }

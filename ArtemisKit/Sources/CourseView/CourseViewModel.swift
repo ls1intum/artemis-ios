@@ -7,25 +7,35 @@ import SharedServices
 class CourseViewModel: BaseViewModel {
     let course: CourseForOverviewDTO
     let availableTabs: CourseAvailableTabsDTO
+    var scorePrecision = 1
     var exercisesOverview: DataState<CourseExercisesForOverviewDTO> = .loading
     var lecturesOverview: DataState<[Lecture]> = .loading
 
     private let courseService: CourseService
+    private let reviewService: ReviewService
 
     var isMessagesVisible: Bool {
         course.courseInformationSharingConfiguration != .disabled
     }
 
-    init(course: CourseForOverviewDTO, availableTabs: CourseAvailableTabsDTO, courseService: CourseService = CourseServiceFactory.shared) {
+    init(course: CourseForOverviewDTO,
+         availableTabs: CourseAvailableTabsDTO,
+         courseService: CourseService = CourseServiceFactory.shared,
+         reviewService: ReviewService = ReviewServiceFactory.shared) {
         self.course = course
         self.availableTabs = availableTabs
         self.courseService = courseService
+        self.reviewService = reviewService
     }
 }
 
 extension CourseViewModel {
     func refreshExercises() async {
-        exercisesOverview = await courseService.getExerciseOverview(courseId: course.id)
+        let overview = await courseService.getExerciseOverview(courseId: course.id)
+        if let precision = try? await reviewService.getScorePrecision(courseId: course.id) {
+            scorePrecision = precision
+        }
+        exercisesOverview = overview
     }
 
     func refreshLectures() async {
