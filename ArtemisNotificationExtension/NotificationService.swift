@@ -6,56 +6,48 @@
 //  Copyright © 2024 TUM. All rights reserved.
 //
 
+import Notifications
 import PushNotifications
 import UserNotifications
 
 class NotificationService: UNNotificationServiceExtension {
 
-    private var contentHandler: ((UNNotificationContent) -> Void)?
-    private var bestAttemptContent: UNMutableNotificationContent?
+    private var completion: NotificationCompletion?
 
     override func didReceive(_ request: UNNotificationRequest,
                              withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void) {
-        self.contentHandler = contentHandler
-        bestAttemptContent = (request.content.mutableCopy() as? UNMutableNotificationContent)
-
-        guard var bestAttemptContent else {
-            contentHandler(request.content)
-            return
-        }
+        let completion = NotificationCompletion(original: request.content, contentHandler: contentHandler)
+        self.completion = completion
 
         // Decrypt notification and deliver it
-        let payload = bestAttemptContent.userInfo
-        guard let payloadString = payload["payload"] as? String,
+        let payload = request.content.userInfo
+        guard let bestAttemptContent = request.content.mutableCopy() as? UNMutableNotificationContent,
+              let payloadString = payload["payload"] as? String,
               let initVector = payload["iv"] as? String else {
+            completion.complete()
             return
         }
 
         Task {
-            bestAttemptContent = await PushNotificationHandler
+            let content = await PushNotificationHandler
                 .extractNotification(from: payloadString, iv: initVector) ?? bestAttemptContent
+            completion.update(content)
 
-            // Add communication notification info
-            if let intent = await PushNotificationHandler.getCommunicationIntent(for: bestAttemptContent) {
-                do {
-                    let content = try bestAttemptContent.updating(from: intent)
-                    contentHandler(content)
-                    return
-                } catch {
-                    // Ignore error in case of failure and use previous best attempt content
-                }
+            // Add communication notification info. This also changes `content` in place, so publish it again.
+            let intent = await PushNotificationHandler.getCommunicationIntent(for: content)
+            completion.update(content)
+            if let intent, let communicationContent = try? content.updating(from: intent) {
+                completion.complete(with: communicationContent)
+                return
             }
 
-            contentHandler(bestAttemptContent)
-        }
-    }
-    
-    override func serviceExtensionTimeWillExpire() {
-        // Called just before the extension will be terminated by the system.
-        // Use this as an opportunity to deliver your "best attempt" at modified content, otherwise the original push payload will be used.
-        if let contentHandler, let bestAttemptContent {
-            contentHandler(bestAttemptContent)
+            completion.complete(with: content)
         }
     }
 
+    override func serviceExtensionTimeWillExpire() {
+        // Called just before the extension will be terminated by the system.
+        // Deliver the latest transformed content, otherwise the original push payload would be used.
+        completion?.complete()
+    }
 }
