@@ -49,7 +49,7 @@ struct ShortAnswerQuestionView: View {
         ForEach(segments, id: \.self) { segment in
             switch segment {
             case .input(let spot):
-                TextField("Input \(spot)", text: textBinding(for: spot))
+                TextField(R.string.localizable.shortAnswerInput("\(spot)"), text: textBinding(for: spot))
                     .focused($focus, equals: segment)
                     .textFieldStyle(.roundedBorder)
                     .submitLabel(.next)

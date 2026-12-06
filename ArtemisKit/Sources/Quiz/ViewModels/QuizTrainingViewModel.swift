@@ -5,7 +5,6 @@
 //  Created by Anian Schleyer on 07.06.26.
 //
 
-import APIClient
 import Common
 import Foundation
 import SharedModels
@@ -13,6 +12,7 @@ import SharedModels
 @Observable
 class QuizTrainingViewModel: QuizViewModel {
     let courseId: Int
+    private let quizService: QuizService
 
     var questions: DataState<[DTO.QuizQuestionTraining]> = .loading
 
@@ -35,18 +35,13 @@ class QuizTrainingViewModel: QuizViewModel {
         return nil
     }
 
-    init(courseId: Int) {
+    init(courseId: Int, quizService: QuizService = QuizServiceFactory.shared) {
         self.courseId = courseId
+        self.quizService = quizService
     }
 
     func loadQuestions() async {
-        questions = await APIClient().call { client in
-            try await client
-                .getQuizQuestionsForPractice(path: .init(courseId: Int64(courseId)),
-                                             query: .init(isNewSession: true),
-                                             body: .json([]))
-                .ok.body.json
-        }
+        questions = await quizService.loadTrainingQuestions(courseId: courseId)
     }
 
     func goToNextQuestion() {
@@ -55,13 +50,7 @@ class QuizTrainingViewModel: QuizViewModel {
     }
 
     func submitAnswer(questionId: Int64, isRated: Bool, answer: DTO.SubmittedAnswerFromLiveClient) async {
-        lastSubmissionResult = await APIClient().call { client in
-            try await client
-                .submitForTraining(path: .init(courseId: Int64(courseId),
-                                               trainingQuestionId: questionId),
-                                   query: .init(isRated: isRated),
-                                   body: .json(answer))
-                .ok.body.json
-        }
+        lastSubmissionResult = await quizService.submitTrainingAnswer(
+            courseId: courseId, questionId: questionId, isRated: isRated, answer: answer)
     }
 }

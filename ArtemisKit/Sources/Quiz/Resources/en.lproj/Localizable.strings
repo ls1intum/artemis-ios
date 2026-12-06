@@ -41,3 +41,20 @@
 "status" = "Status";
 "saved" = "Saved";
 "unsaved" = "Unsaved";
+
+"ok" = "OK";
+"noMoreQuestions" = "No more questions for now";
+"scoreValue" = "Score: %@";
+"leagueTitle" = "%@ league";
+"leaguePoints" = "%@ / %@ points";
+"leagueBronze" = "Bronze";
+"leagueSilver" = "Silver";
+"leagueGold" = "Gold";
+"leagueDiamond" = "Diamond";
+"leagueMaster" = "Master";
+"info" = "Info";
+"failedToLoadImage" = "Failed to load image";
+"unsupportedQuestionsWarning" = "Some questions are not supported, this could cause strange issues! Please report this on GitHub.";
+"unknownQuizType" = "Unknown Quiz Type";
+"questionTypeNotSupported" = "Question type %@ not supported.";
+"shortAnswerInput" = "Input %@";

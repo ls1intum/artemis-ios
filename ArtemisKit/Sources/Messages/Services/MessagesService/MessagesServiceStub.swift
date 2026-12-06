@@ -10,10 +10,8 @@ import Foundation
 import SharedModels
 
 struct MessagesServiceStub {
-    static let now: Date = {
-        // swiftlint:disable:next force_try
-        try! Date("2024-01-08T9:41:32Z", strategy: .iso8601)
-    }()
+    /// 2024-01-08T09:41:32Z
+    static let now = Date(timeIntervalSince1970: 1_704_706_892)
 
     static let course: CourseForOverviewDTO = {
         let course = CourseForOverviewDTO.mock

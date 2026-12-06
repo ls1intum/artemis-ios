@@ -15,13 +15,13 @@ import SwiftUI
 
 public struct FaqListView: View {
     @Namespace var namespace
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
     @State private var columnVisibilty: NavigationSplitViewVisibility = .doubleColumn
     @State var viewModel: FaqViewModel
     private let showToolbar: Bool
 
     private var selectedFaq: Binding<FaqPath?> {
-        navController.selectedPathBinding($navController.selectedPath)
+        navController.selectedPathBinding()
     }
 
     public init(course: CourseForOverviewDTO, showToolbar: Bool = true) {
@@ -70,7 +70,7 @@ public struct FaqListView: View {
             }
             .courseToolbar(overrideWithDismiss: !showToolbar)
         } detail: {
-            NavigationStack(path: $navController.tabPath) {
+            NavigationStack(path: Bindable(navController).tabPath) {
                 Group {
                     if let path = navController.selectedPath as? FaqPath {
                         faqView(path: path)
@@ -107,7 +107,7 @@ public struct FaqListView: View {
 private struct FaqListCell: View {
     let faq: FaqDTO
     let namespace: Namespace.ID
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
 
     var body: some View {
         ZStack {

@@ -3,3 +3,7 @@
 "smallestVersion" = "You are currently using version %@ while the oldest version currently supported is %@.";
 "download" = "Download";
 "notNow" = "Not now";
+
+"deeplinkNotSupported" = "Link not supported by App";
+"ok" = "OK";
+"openInBrowser" = "Open in Browser";
