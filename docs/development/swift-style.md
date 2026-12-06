@@ -9,7 +9,7 @@ The package uses the Swift 6 toolchain with the Swift 5 language mode while the 
 
 **SWIFT-1 Use Observation.** Observable state is an `@Observable` class. A view owns its view model with `@State` and receives it with `@Bindable` or as a plain property. New code MUST NOT use `ObservableObject`, `@Published`, `@StateObject`, `@ObservedObject`, `@EnvironmentObject` or Combine pipelines. Mark view models and other types that drive UI with `@MainActor`.
 
-*Legacy:* `BaseViewModel` and a few older view models still use `ObservableObject`. Migrate such a type when you change it substantially. Do not copy it.
+*Legacy:* `BaseViewModel` of the core modules is an `ObservableObject`, and the view models that inherit from it (the `Messages` view models, `CourseViewModel`, `ModelingExerciseViewModel`, `LectureDetailViewModel`) still use `@Published`, `@StateObject` and `@ObservedObject`, some with Combine pipelines. The migration needs an `@Observable` replacement of `BaseViewModel` in the core modules (`ARCH-4`). Until then, do not copy this pattern, and do not write a new view model on `BaseViewModel`. `RootViewModel` still reads the `objectWillChange` publisher of `UserSession` for the same reason.
 
 **SWIFT-2 Use structured concurrency.** Write asynchronous code with `async`/`await`.
 - You MUST NOT use completion handlers, `DispatchQueue`, `OperationQueue`, `Timer`-driven polling, or `Thread.sleep` in new code. Use `Task.sleep(for:)` and `AsyncSequence`.
@@ -40,7 +40,7 @@ The package uses the Swift 6 toolchain with the Swift 5 language mode while the 
 
 **SWIFT-9 No stringly typed code.** Keys, message names, notification names, user default keys, route names and JavaScript bridge names are enums or constants, declared once and used everywhere. A raw string literal MUST NOT appear in more than one place.
 
-**SWIFT-10 Leave no dead code.** Do not commit unused code, unused parameters, unused imports, commented-out code, debug `print` statements or `TODO`s without a linked issue. Delete code that your change makes unused, including strings (`L10N-6`), assets, tests and helpers. Use the shared `log` from the `Common` module for diagnostics, and never log personal data. *Legacy:* some files still call `print`. Do not add more.
+**SWIFT-10 Leave no dead code.** Do not commit unused code, unused parameters, unused imports, commented-out code, debug `print` statements or `TODO`s without a linked issue. Delete code that your change makes unused, including strings (`L10N-6`), assets, tests and helpers. Use the shared `log` from the `Common` module for diagnostics, and never log personal data.
 
 **SWIFT-11 Comment the why.** Add a `///` documentation comment to every type and every non-obvious function whose purpose is not clear from its name, and say why, not what. Comments describe the code as it is. Update or delete a comment when you change the code that it describes. Do not narrate the change in comments (no "now", "new", "fixed", "previously").
 

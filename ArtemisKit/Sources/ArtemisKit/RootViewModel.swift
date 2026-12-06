@@ -16,17 +16,19 @@ import SharedServices
 import UserStore
 
 @MainActor
-class RootViewModel: ObservableObject {
+@Observable
+class RootViewModel {
 
-    @Published var isLoading = true
-    @Published var isLoggedIn = false
-    @Published var didSetupNotifications = false
-    @Published var updateRequirement: UpdateRequirement = .upToDate
+    var isLoading = true
+    var isLoggedIn = false
+    var didSetupNotifications = false
+    var updateRequirement: UpdateRequirement = .upToDate
 
-    private let userSession: UserSession
-    private let accountService: AccountService
+    @ObservationIgnored private let userSession: UserSession
+    @ObservationIgnored private let accountService: AccountService
 
-    private var cancellable: Set<AnyCancellable> = Set()
+    /// `UserSession` is an `ObservableObject` of the core modules. Its publisher is the only way to learn about changes.
+    @ObservationIgnored private var cancellable: Set<AnyCancellable> = Set()
 
     init(
         userSession: UserSession = UserSessionFactory.shared,
@@ -63,7 +65,8 @@ class RootViewModel: ObservableObject {
 private extension RootViewModel {
     func start() {
         userSession.objectWillChange.sink { [weak self] in
-            DispatchQueue.main.async { [weak self] in
+            // The publisher fires before the change, so read the session on the next turn of the main actor.
+            Task { @MainActor [weak self] in
                 guard let self else {
                     return
                 }

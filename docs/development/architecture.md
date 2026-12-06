@@ -53,7 +53,6 @@ Check there first before you write a utility, a view, a model or a request. The 
 - Services own all server communication (`NET-1`).
 - Business rules that can be tested without UI (selection, filtering, scoring, state derivation) SHOULD live in small value types that view models use.
 
-*Legacy:* `Quiz` view models call the generated OpenAPI client directly. Do not extend that pattern. Put new calls into a service.
 
 **ARCH-7 Platform baseline.** The minimum deployment target is iOS 26 (`.iOS(.v26)` in `Package.swift`). Code MUST build and run on iOS 26 and on the newest SDK that CI uses. Use current APIs and MUST NOT add `#available` checks or fallbacks for iOS versions below 26. If a newer OS changes a system style, use system components so that the app adopts it (`UI-4`).
 

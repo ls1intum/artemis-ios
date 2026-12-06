@@ -54,7 +54,7 @@ init(courseService: CourseService = CourseServiceFactory.shared) { ... }
 
 **NET-1 `APIClient` is the only way to the Artemis server.** All HTTP requests to the server MUST use the generated OpenAPI client or `APIClient.sendRequest`. You MUST NOT create a `URLSession`, a `URLSessionConfiguration`, a `URLRequest` for the server, or a custom transport. Do not add a networking library. Do not attach tokens or cookies yourself.
 
-*Legacy:* A few files use `URLSession` for downloads and media that `APIClient` cannot express. They are not a precedent. If you believe that a new case needs it, say why in the pull request and ask for approval before you write the code. Prefer extending `APIClient` in the core modules.
+*Legacy:* `MessageAttachmentViewModel` and `LectureServiceImpl` use `URLSession` for downloads and media that `APIClient` cannot express, and `AppDelegate` reads the cookie storage of `URLSession.shared`. They are not a precedent. If you believe that a new case needs it, say why in the pull request and ask for approval before you write the code. Prefer extending `APIClient` in the core modules.
 
 **NET-2 Services have the standard shape.** Every group of related endpoints is a service:
 - a `protocol <Name>Service` in `<Name>Service.swift`,
