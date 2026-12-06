@@ -233,14 +233,10 @@ final class TextExerciseEditorTests: XCTestCase {
     }
 
     func testAPIClientFailuresKeepTheirHTTPStatus() {
-        guard case .http(403) = TextExerciseEditingError(.httpURLResponseError(statusCode: .forbidden, artemisError: nil)) else {
-            return XCTFail("Expected the HTTP status of a plain response error")
-        }
+        XCTAssertEqual(TextExerciseEditingError(.httpURLResponseError(statusCode: .forbidden, artemisError: nil)), .http(403))
         var problem = UserFacingError(title: "Forbidden")
         problem.status = 401
-        guard case .http(401) = TextExerciseEditingError(.jhipsterError(error: problem)) else {
-            return XCTFail("Expected the HTTP status of a server problem response")
-        }
+        XCTAssertEqual(TextExerciseEditingError(.jhipsterError(error: problem)), .http(401))
         XCTAssertNil(TextExerciseEditingError(.networkError(error: URLError(.notConnectedToInternet))))
         XCTAssertNil(TextExerciseEditingError(.jhipsterError(error: UserFacingError(title: "No status"))))
     }

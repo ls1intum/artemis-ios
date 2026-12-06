@@ -239,7 +239,7 @@ final class NativeTextExerciseService: TextExerciseEditingService {
     }
 }
 
-enum TextExerciseEditingError: Error {
+enum TextExerciseEditingError: Error, Equatable {
     case invalidResponse
     case sessionChanged
     case http(Int)
