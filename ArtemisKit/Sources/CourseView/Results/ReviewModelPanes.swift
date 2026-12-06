@@ -11,9 +11,9 @@ struct ReviewModelPanes<Work: View, Feedback: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             if !wide {
-                Picker(ReviewCopy.text("review.section"), selection: $section) {
-                    Text(ReviewCopy.text("review.work")).tag(0)
-                    Text(ReviewCopy.text("review.feedback")).tag(1)
+                Picker(R.string.localizable.reviewSection(), selection: $section) {
+                    Text(R.string.localizable.reviewWork()).tag(0)
+                    Text(R.string.localizable.reviewFeedback()).tag(1)
                 }.pickerStyle(.segmented).padding()
             }
             let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 0)) : AnyLayout(ZStackLayout(alignment: .topLeading))

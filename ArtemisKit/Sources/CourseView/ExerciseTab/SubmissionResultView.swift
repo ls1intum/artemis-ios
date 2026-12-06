@@ -46,7 +46,7 @@ struct SubmissionResultView: View {
     }
 
     var text: String {
-        if [.feedbackPending, .feedbackFailed, .feedbackTimedOut].contains(presentationState) { return ReviewCopy.text(presentationState.localizationKey) }
+        if [.feedbackPending, .feedbackFailed, .feedbackTimedOut].contains(presentationState) { return presentationState.title }
         switch templateStatus {
         case .isBuilding:
             return R.string.localizable.building()

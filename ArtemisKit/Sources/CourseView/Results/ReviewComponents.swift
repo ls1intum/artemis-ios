@@ -1,4 +1,4 @@
-import ReviewContent
+import ArtemisMarkdown
 import SwiftUI
 import UIKit
 
@@ -37,7 +37,7 @@ struct AssessedTextView: UIViewRepresentable {
             value.addAttribute(.backgroundColor, value: UIColor.systemOrange.withAlphaComponent(0.4), range: range)
         }
         view.attributedText = value
-        view.accessibilityLabel = ReviewCopy.text("review.assessedAnswer")
+        view.accessibilityLabel = R.string.localizable.reviewAssessedAnswer()
         if context.coordinator.selected != selected, let selected, feedback.indices.contains(selected),
            let range = ReviewTextAnchor.resolve(reference: feedback[selected].reference, blocks: blocks, text: text) {
             view.layoutIfNeeded()
@@ -90,16 +90,16 @@ struct FeedbackReviewRow: View {
             let preview = ReviewMessagePreview(feedback.message)
             if feedback.hasLongFeedbackText == true {
                 if loading { ProgressView() } else {
-                    Button(ReviewCopy.text(failed ? "review.retryLong" : "review.fullMessage"), action: onLong)
+                    Button(failed ? R.string.localizable.reviewRetryLong() : R.string.localizable.reviewFullMessage(), action: onLong)
                         .buttonStyle(.borderless).frame(minHeight: 44)
                 }
-                if failed { Text(ReviewCopy.text("review.longError")).font(.caption).foregroundStyle(.secondary) }
+                if failed { Text(R.string.localizable.reviewLongError()).font(.caption).foregroundStyle(.secondary) }
             } else if preview.isTruncated {
-                Button(ReviewCopy.text(expanded ? "review.collapseMessage" : "review.expandMessage")) { expanded.toggle() }
+                Button(expanded ? R.string.localizable.reviewCollapseMessage() : R.string.localizable.reviewExpandMessage()) { expanded.toggle() }
                     .buttonStyle(.borderless).frame(minHeight: 44)
             }
             if expanded || !preview.isTruncated {
-                SafeReviewContent(preview.full).textSelection(.enabled)
+                ArtemisMarkdownView(string: preview.full).textSelection(.enabled)
             } else {
                 Text(preview.collapsed).lineLimit(6).textSelection(.enabled)
             }
@@ -113,7 +113,7 @@ struct FeedbackReviewRow: View {
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }.buttonStyle(.borderless)
             }
-            if unlocated { Text(ReviewCopy.text("review.unlocated")).font(.caption).foregroundStyle(.secondary) }
+            if unlocated { Text(R.string.localizable.reviewUnlocated()).font(.caption).foregroundStyle(.secondary) }
         }
         .padding(.vertical, 8)
         .listRowBackground(selected ? Color(uiColor: .tertiarySystemFill) : Color(uiColor: .secondarySystemGroupedBackground))
@@ -128,9 +128,9 @@ struct FeedbackReviewRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             if let positive = feedback.positive {
                 Image(systemName: positive ? "checkmark.circle" : "exclamationmark.circle")
-                    .accessibilityLabel(ReviewCopy.text(positive ? "review.positive" : "review.negative"))
-            } else { Image(systemName: "text.bubble").accessibilityLabel(ReviewCopy.text("review.neutral")) }
-            Text(feedback.title.isEmpty ? ReviewCopy.text("review.feedback") : feedback.title)
+                    .accessibilityLabel(positive ? R.string.localizable.reviewPositive() : R.string.localizable.reviewNegative())
+            } else { Image(systemName: "text.bubble").accessibilityLabel(R.string.localizable.reviewNeutral()) }
+            Text(feedback.title.isEmpty ? R.string.localizable.reviewFeedback() : feedback.title)
                 .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -138,14 +138,12 @@ struct FeedbackReviewRow: View {
 
     @ViewBuilder private var credits: some View {
         if let credits = feedback.credits {
-            Text("\(credits.formatted()) \(ReviewCopy.text("review.points"))")
+            Text("\(credits.formatted()) \(R.string.localizable.reviewPoints())")
                 .font(.subheadline).monospacedDigit()
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
-
-struct ReviewBuildLog: Decodable { let time: String?; let log: String? }
 
 struct ReviewCodeText: View {
     let text: String

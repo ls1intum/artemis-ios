@@ -15,8 +15,10 @@ final class ReviewEntryTests: XCTestCase {
 
     func testOverviewUsesPrecisionFetchedFromStudentExerciseMetadata() async throws {
         let exercise = try decodeExercise(10)
-        let reader = PrecisionReader()
-        let model = ExerciseDetailViewModel(courseId: 7, exerciseId: 10, exercise: .done(response: exercise), reviewReader: reader)
+        let service = ReviewServiceFixture(payloads: [
+            "/api/exercise/exercises/10/details": #"{"exercise":{"id":10,"type":"text","course":{"id":7,"accuracyOfScores":2}}}"#
+        ])
+        let model = ExerciseDetailViewModel(courseId: 7, exerciseId: 10, exercise: .done(response: exercise), reviewService: service)
         await model.loadReviewMetadata()
         XCTAssertEqual(model.score, "8.25")
     }
@@ -32,12 +34,5 @@ final class ReviewEntryTests: XCTestCase {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .customISO8601
         return try decoder.decode(ExerciseDetailsDTO.self, from: Data(contentsOf: url)).exercise
-    }
-}
-
-private struct PrecisionReader: ReviewReading {
-    let isCurrent = true
-    func data(_ path: String) async throws -> Data {
-        Data(#"{"exercise":{"id":10,"type":"text","course":{"id":7,"accuracyOfScores":2}}}"#.utf8)
     }
 }

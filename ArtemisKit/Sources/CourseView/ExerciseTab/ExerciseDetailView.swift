@@ -120,7 +120,7 @@ private extension ExerciseDetailView {
                 NavigationLink {
                     ResultReviewPage(references: references)
                 } label: {
-                    Text(ReviewCopy.text("review.title"))
+                    Text(R.string.localizable.reviewTitle())
                 }
                 .buttonStyle(ArtemisButton())
             }

@@ -92,23 +92,11 @@ final class ReviewFixWaveTests: XCTestCase {
         XCTAssertEqual(ReviewScore.points(score: 10.05, maximum: 10, precision: 2), 1.01)
         XCTAssertEqual(ReviewScore.rounded(-1.005, precision: 2), -1)
     }
-    func testCourseBadgeContextLoadsPrecisionFromExistingStudentCourseEndpoint() async throws {
-        let precision = try await CourseScoreMetadata.load(courseID: 7, reader: CoursePrecisionReader())
-        XCTAssertEqual(precision, 2)
-    }
     func testReleasedQuestionExplanationsSurviveForAllTypesWithoutOptionExplanations() throws {
         for type in ["multiple-choice", "short-answer", "drag-and-drop"] {
             let data = Data("{\"id\":1,\"type\":\"\(type)\",\"explanation\":\"Released explanation\"}".utf8)
             let question = try JSONDecoder().decode(DTO.QuizQuestionWithSolution.self, from: data)
             XCTAssertEqual(QuizReviewQuestionContent(question).explanation, "Released explanation")
         }
-    }
-}
-
-private struct CoursePrecisionReader: ReviewReading {
-    var isCurrent: Bool { true }
-    func data(_ path: String) async throws -> Data {
-        guard path == "/api/course/courses/7/for-overview" else { throw ReviewError.http(404) }
-        return Data(#"{"id":7,"accuracyOfScores":2}"#.utf8)
     }
 }

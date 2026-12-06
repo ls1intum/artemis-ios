@@ -2,62 +2,68 @@ import XCTest
 @testable import CourseView
 
 final class ReviewLoaderTests: XCTestCase {
+    private let reference = ReviewReference(courseID: 1, exerciseID: 2, participationID: 3, submissionID: 4, resultID: 5)
+
     func testTextReviewFetchesExactResultAndNeverUsesNewerDraft() async throws {
-        let reader = ReviewReaderFixture(payloads: [
+        let service = ReviewServiceFixture(payloads: [
             "/api/exercise/exercises/2/details": #"{"exercise":{"id":2,"type":"text","course":{"id":1,"accuracyOfScores":2}}}"#,
             "/api/text/participations/3/text-editor?resultId=5": #"{"id":3,"submissions":[{"id":9,"text":"draft"},{"id":4,"text":"assessed","results":[{"id":5,"score":0}]}]}"#,
             "/api/assessment/participations/3/results/5/details": "[]"
         ])
-        let document = try await ReviewLoader(reader: reader).load(.init(courseID: 1, exerciseID: 2, participationID: 3, submissionID: 4, resultID: 5))
+        let document = try await service.loadReview(reference)
         XCTAssertEqual(document.submission.text, "assessed")
         XCTAssertEqual(document.result.score, 0)
         XCTAssertEqual(document.exercise.course?.accuracyOfScores, 2)
     }
+
     func testAuthorizedAthenaModelUsesHistoryWithoutManualAssessmentEndpoint() async throws {
-        let reader = ReviewReaderFixture(payloads: [
+        let service = ReviewServiceFixture(payloads: [
             "/api/exercise/exercises/2/details": #"{"exercise":{"id":2,"type":"modeling","course":{"id":1}}}"#,
             "/api/modeling/participations/3/submissions-with-results": #"""
             [{"id":4,"model":"{}","results":[{"id":5,"assessmentType":"AUTOMATIC_ATHENA","successful":true,"feedbacks":[{"detailText":"Released AI comment"}]}]}]
             """#
         ])
-        let document = try await ReviewLoader(reader: reader).load(.init(courseID: 1, exerciseID: 2, participationID: 3, submissionID: 4, resultID: 5))
+        let document = try await service.loadReview(reference)
         XCTAssertEqual(document.feedback.first?.message, "Released AI comment")
         XCTAssertTrue(document.preliminary)
     }
 
-    func testSessionChangedWhileLoadingRejectsTheCompletedPayload() async {
-        let reader = ReviewReaderFixture(payloads: [
-            "/api/exercise/exercises/2/details": #"{"exercise":{"id":2,"type":"text","course":{"id":1}}}"#,
-            "/api/text/participations/3/text-editor?resultId=5": #"{"id":3,"submissions":[{"id":4,"text":"protected","results":[{"id":5}]}]}"#,
-            "/api/assessment/participations/3/results/5/details": "[]"
-        ], invalidatingPath: "/api/assessment/participations/3/results/5/details")
+    func testResultOfAnotherExerciseIsRejected() async {
+        let service = ReviewServiceFixture(payloads: [
+            "/api/exercise/exercises/2/details": #"{"exercise":{"id":2,"type":"text","course":{"id":99}}}"#
+        ])
         do {
-            _ = try await ReviewLoader(reader: reader).load(.init(courseID: 1, exerciseID: 2, participationID: 3, submissionID: 4, resultID: 5))
-            XCTFail("A response from the previous account was displayed")
+            _ = try await service.loadReview(reference)
+            XCTFail("A result of another course was displayed")
         } catch {
-            guard case ReviewError.sessionChanged = error else { XCTFail("Wrong failure"); return }
+            XCTAssertEqual(error as? ReviewError, .identity)
         }
     }
 
-    func testStaleSessionCannotReturnProtectedDocument() async {
-        let reader = ReviewReaderFixture(payloads: [:], isCurrent: false)
+    func testMissingResultIsReportedAsNotFound() async {
+        let service = ReviewServiceFixture()
         do {
-            _ = try await ReviewLoader(reader: reader).load(.init(courseID: 1, exerciseID: 2, participationID: 3, submissionID: 4, resultID: 5))
-            XCTFail("Stale session returned protected work")
-        } catch { XCTAssertTrue(error is ReviewError) }
+            _ = try await service.loadReview(reference)
+            XCTFail("An unavailable result returned a document")
+        } catch {
+            XCTAssertEqual(error as? ReviewError, .http(404))
+        }
     }
-}
 
-private final class ReviewReaderFixture: ReviewReading {
-    var isCurrent: Bool
-    let payloads: [String: String]
-    let invalidatingPath: String?
-    init(payloads: [String: String], isCurrent: Bool = true, invalidatingPath: String? = nil) {
-        self.payloads = payloads; self.isCurrent = isCurrent; self.invalidatingPath = invalidatingPath
-    }
-    func data(_ path: String) async throws -> Data {
-        guard let body = payloads[path] else { throw ReviewError.http(404) }
-        if path == invalidatingPath { isCurrent = false }
-        return Data(body.utf8)
+    func testScorePrecisionComesFromTheCourseAndStaysInBounds() async throws {
+        let service = ReviewServiceFixture(payloads: ["/api/course/courses/7/for-overview": #"{"id":7,"accuracyOfScores":2}"#,
+                                                      "/api/course/courses/8/for-overview": #"{"id":8,"accuracyOfScores":42}"#,
+                                                      "/api/course/courses/9/for-overview": #"{"id":9}"#,
+                                                      "/api/course/courses/10/for-overview": #"{"id":11}"#])
+        let precisions = [try await service.getScorePrecision(courseId: 7),
+                          try await service.getScorePrecision(courseId: 8),
+                          try await service.getScorePrecision(courseId: 9)]
+        XCTAssertEqual(precisions, [2, 10, 1])
+        do {
+            _ = try await service.getScorePrecision(courseId: 10)
+            XCTFail("The score settings of another course were used")
+        } catch {
+            XCTAssertEqual(error as? ReviewError, .identity)
+        }
     }
 }

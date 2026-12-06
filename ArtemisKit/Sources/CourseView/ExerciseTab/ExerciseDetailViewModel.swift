@@ -31,7 +31,7 @@ final class ExerciseDetailViewModel {
 
     private let exerciseService: ExerciseService
     private let userSession: UserSession
-    private let reviewReader: (any ReviewReading)?
+    private let reviewService: ReviewService
     var scorePrecision = 1
 
     init(
@@ -40,7 +40,7 @@ final class ExerciseDetailViewModel {
         exercise: DataState<Exercise>,
         exerciseService: ExerciseService = ExerciseServiceFactory.shared,
         userSession: UserSession = UserSessionFactory.shared,
-        reviewReader: (any ReviewReading)? = nil
+        reviewService: ReviewService = ReviewServiceFactory.shared
     ) {
         self.courseId = courseId
         self.exerciseId = exerciseId
@@ -50,7 +50,7 @@ final class ExerciseDetailViewModel {
 
         self.exerciseService = exerciseService
         self.userSession = userSession
-        self.reviewReader = reviewReader
+        self.reviewService = reviewService
     }
 
     func loadExercise() async {
@@ -67,14 +67,9 @@ final class ExerciseDetailViewModel {
     }
 
     func loadReviewMetadata() async {
-        let transport = ReviewSession.current().map { ReviewTransport(captured: $0) }
-        defer { transport?.invalidate() }
-        guard let reader = reviewReader ?? transport else { return }
-        struct Details: Decodable { let exercise: ReviewExercise }
-        guard let details = try? await reader.read(Details.self, path: "/api/exercise/exercises/\(exerciseId)/details"),
-              reader.isCurrent, details.exercise.id == exerciseId,
-              details.exercise.course?.id == courseId else { return }
-        scorePrecision = min(10, max(0, details.exercise.course?.accuracyOfScores ?? 1))
+        guard let details = try? await reviewService.getExerciseDetails(exerciseId: exerciseId),
+              details.id == exerciseId, details.course?.id == courseId else { return }
+        scorePrecision = ReviewScore.clampedPrecision(details.course?.accuracyOfScores)
     }
 
     func refreshExercise() async {

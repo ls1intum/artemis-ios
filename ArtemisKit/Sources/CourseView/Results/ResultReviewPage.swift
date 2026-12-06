@@ -1,21 +1,19 @@
+import ArtemisMarkdown
 import Combine
 import Common
 import DesignLibrary
 import Quiz
-import ReviewContent
 import SharedModels
 import SwiftUI
 import UserStore
 
 struct ResultReviewPage: View {
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var session = UserSessionFactory.shared
     let references: [ReviewReference]
+    let service: any ReviewService
     @State var reference: ReviewReference
     @State var generation = UUID()
-    @State var transport: ReviewTransport?
-    @State var assetContext: ReviewAssetContext?
     @State var document: ReviewDocument?
     @State var loading = true
     @State var error: String?
@@ -35,10 +33,10 @@ struct ResultReviewPage: View {
     @State var solutionLoading = false
     @State var showSolution = false
 
-    init(references: [ReviewReference]) {
+    init(references: [ReviewReference], service: any ReviewService = ReviewServiceFactory.shared) {
         self.references = references
+        self.service = service
         _reference = State(initialValue: references[0])
-        _transport = State(initialValue: ReviewSession.current().map { ReviewTransport(captured: $0) })
     }
 
     var body: some View {
@@ -63,32 +61,28 @@ struct ResultReviewPage: View {
                     } else if document.quiz != nil {
                         work(document)
                     } else {
-                        Picker(ReviewCopy.text("review.section"), selection: $section) {
-                            Text(ReviewCopy.text("review.work")).tag(0)
-                            Text(ReviewCopy.text("review.feedback")).tag(1)
+                        Picker(R.string.localizable.reviewSection(), selection: $section) {
+                            Text(R.string.localizable.reviewWork()).tag(0)
+                            Text(R.string.localizable.reviewFeedback()).tag(1)
                         }.pickerStyle(.segmented).padding()
                         if section == 0 { work(document) } else { feedback(document) }
                     }
                 } else if loading {
-                    ProgressView(ReviewCopy.text("review.loading")).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ProgressView(R.string.localizable.reviewLoading()).frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ContentUnavailableView {
-                        Label(ReviewCopy.text("review.unavailable"), systemImage: "doc.text.magnifyingglass")
-                    } description: { Text(error ?? ReviewCopy.text("review.empty")) } actions: {
-                        Button(ReviewCopy.text("review.retry")) { Task { await load() } }.buttonStyle(.bordered)
+                        Label(R.string.localizable.reviewUnavailable(), systemImage: "doc.text.magnifyingglass")
+                    } description: { Text(error ?? R.string.localizable.reviewEmpty()) } actions: {
+                        Button(R.string.localizable.reviewRetry()) { Task { await load() } }.buttonStyle(.bordered)
                     }
                 }
             }
         }
-        .environment(\.reviewAssets, assetContext)
-        .navigationTitle(ReviewCopy.text("review.title"))
+        .navigationTitle(R.string.localizable.reviewTitle())
         .navigationBarTitleDisplayMode(.inline)
         .task(id: reference) { await load() }
         .onReceive(session.$isLoggedIn) { if !$0 { clear() } }
-        .onChange(of: session.username) { _, _ in if transport?.isCurrent != true { clear() } }
-        .onReceive(session.$institution) { if $0?.baseURL != transport?.captured.baseURL { clear() } }
-        .onChange(of: scenePhase) { _, phase in if phase == .active && transport?.isCurrent != true { clear() } }
-        .onDisappear { clear(); transport?.invalidate() }
+        .onDisappear { clear() }
     }
 
     private func summary(_ document: ReviewDocument) -> some View {
@@ -99,27 +93,27 @@ struct ResultReviewPage: View {
                     let precision = min(10, max(0, document.exercise.course?.accuracyOfScores ?? 1))
                     VStack(alignment: .leading, spacing: 2) {
                         if let points = ReviewScore.points(score: score, maximum: document.exercise.maxPoints, precision: precision), let maximum = document.exercise.maxPoints {
-                            Text("\(points.formatted()) / \(maximum.formatted()) \(ReviewCopy.text("review.points"))").font(.title3.bold())
+                            Text("\(points.formatted()) / \(maximum.formatted()) \(R.string.localizable.reviewPoints())").font(.title3.bold())
                         }
                         Text("\(ReviewScore.rounded(score, precision: precision).formatted(.number.precision(.fractionLength(0...precision)))) %").font(.subheadline)
                     }.monospacedDigit()
-                } else { Text(ReviewCopy.text("review.scoreUnknown")).font(.headline) }
+                } else { Text(R.string.localizable.reviewScoreUnknown()).font(.headline) }
                 Spacer(minLength: 12)
                 VStack(alignment: .trailing, spacing: 2) {
-                    if document.result.rated == false { Text(ReviewCopy.text("review.practice")) }
-                    Text(ReviewCopy.text(document.assessmentState.localizationKey))
-                    if document.isLate == true { Text(ReviewCopy.text("review.late")) }
-                    if document.submission.buildFailed == true { Text(ReviewCopy.text("review.buildFailed")) }
+                    if document.result.rated == false { Text(R.string.localizable.reviewPractice()) }
+                    Text(document.assessmentState.title)
+                    if document.isLate == true { Text(R.string.localizable.reviewLate()) }
+                    if document.submission.buildFailed == true { Text(R.string.localizable.reviewBuildFailed()) }
                 }.font(.subheadline).foregroundStyle(.secondary)
             }
             if let passed = document.result.passedTestCaseCount, let total = document.result.testCaseCount, total > 0 {
-                Text("\(passed) / \(total) \(ReviewCopy.text("review.tests"))").font(.subheadline).monospacedDigit()
+                Text("\(passed) / \(total) \(R.string.localizable.reviewTests())").font(.subheadline).monospacedDigit()
             }
             if let issues = document.result.codeIssueCount, issues > 0 {
-                Text("\(issues >= 255 ? "255+" : String(issues)) \(ReviewCopy.text("review.codeIssues"))").font(.subheadline)
+                Text("\(issues >= 255 ? "255+" : String(issues)) \(R.string.localizable.reviewCodeIssues())").font(.subheadline)
             }
             if references.count > 1 {
-                Picker(ReviewCopy.text("review.attempt"), selection: $reference) {
+                Picker(R.string.localizable.reviewAttempt(), selection: $reference) {
                     ForEach(references) { reference in Text(attemptTitle(reference)).tag(reference) }
                 }.pickerStyle(.menu)
             } else { Text(attemptTitle(reference)).font(.subheadline).foregroundStyle(.secondary) }
@@ -132,7 +126,7 @@ struct ResultReviewPage: View {
         let date = reference.submissionDate ?? reference.completionDate
         if let date { return date.formatted(date: .abbreviated, time: .shortened) }
         let ordinal = references.firstIndex(of: reference).map { $0 + 1 } ?? 1
-        return "\(ReviewCopy.text("review.attemptNumber")) \(ordinal)"
+        return "\(R.string.localizable.reviewAttemptNumber()) \(ordinal)"
     }
 
     @ViewBuilder
@@ -164,7 +158,7 @@ struct ResultReviewPage: View {
                         AssessedTextView(text: text, blocks: document.submission.blocks ?? [], feedback: document.feedback,
                                          selected: selectedFeedback) { index in selectedFeedback = index; section = 1 }
                             .frame(minHeight: 280)
-                    } else { unavailable("review.sourceUnavailable") }
+                    } else { unavailable(R.string.localizable.reviewSourceUnavailable()) }
                 case "file-upload":
                     fileWork(document)
                 case "programming":
@@ -176,11 +170,13 @@ struct ResultReviewPage: View {
                                           selectedReference: selectedReference(document)) { reference in
                             selectedFeedback = document.feedback.firstIndex(where: { $0.reference == reference }); section = 1
                         }.frame(minHeight: 460)
-                    } else { unavailable("review.sourceUnavailable") }
-                    if let explanation = document.submission.explanationText, !explanation.isEmpty { SafeReviewContent(explanation) }
+                    } else { unavailable(R.string.localizable.reviewSourceUnavailable()) }
+                    if let explanation = document.submission.explanationText, !explanation.isEmpty {
+                        ArtemisMarkdownView(string: explanation).textSelection(.enabled)
+                    }
                 case "quiz":
                     quizWork(document)
-                default: unavailable("review.sourceUnavailable")
+                default: unavailable(R.string.localizable.reviewSourceUnavailable())
                 }
     }
 
@@ -188,22 +184,25 @@ struct ResultReviewPage: View {
     private func exampleSolution(_ document: ReviewDocument) -> some View {
                 if document.exercise.type != "quiz", document.exercise.exampleSolutionPublicationDate != nil {
                     Divider()
-                    DisclosureGroup(ReviewCopy.text("review.solution"), isExpanded: $showSolution) {
+                    DisclosureGroup(R.string.localizable.reviewSolution(), isExpanded: $showSolution) {
                         if let solution {
                             if let model = solution.exampleSolutionModel {
                                 ModelReviewCanvas(model: model, diagramType: solution.diagramType, feedback: [], selectedReference: nil) { _ in }.frame(minHeight: 400)
                             }
-                            if let text = solution.exampleSolution { SafeReviewContent(text) }
-                            if let explanation = solution.exampleSolutionExplanation { SafeReviewContent(explanation) }
-                            if solution.type == "programming", let url = try? transport?.captured.url(for: "/courses/\(reference.courseID)/exercises/\(reference.exerciseID)") {
-                                Link(ReviewCopy.text("review.openSolutionWeb"), destination: url)
-                                Text(ReviewCopy.text("review.browserSignIn")).font(.caption).foregroundStyle(.secondary)
+                            if let text = solution.exampleSolution { ArtemisMarkdownView(string: text).textSelection(.enabled) }
+                            if let explanation = solution.exampleSolutionExplanation {
+                                ArtemisMarkdownView(string: explanation).textSelection(.enabled)
+                            }
+                            if solution.type == "programming",
+                               let url = session.institution?.baseURL?.appending(path: "courses/\(reference.courseID)/exercises/\(reference.exerciseID)") {
+                                Link(R.string.localizable.reviewOpenSolutionWeb(), destination: url)
+                                Text(R.string.localizable.reviewBrowserSignIn()).font(.caption).foregroundStyle(.secondary)
                             } else if solution.exampleSolution == nil && solution.exampleSolutionModel == nil {
-                                unavailable("review.solutionUnavailable")
+                                unavailable(R.string.localizable.reviewSolutionUnavailable())
                             }
                         } else {
                             if let solutionError { Text(solutionError).foregroundStyle(.secondary) }
-                            Button(ReviewCopy.text("review.loadSolution")) { Task { await loadSolution() } }.disabled(solutionLoading)
+                            Button(R.string.localizable.reviewLoadSolution()) { Task { await loadSolution() } }.disabled(solutionLoading)
                             if solutionLoading { ProgressView() }
                         }
                     }
@@ -214,12 +213,12 @@ struct ResultReviewPage: View {
         ScrollViewReader { proxy in
             List {
                 if document.feedback.isEmpty {
-                    Text(ReviewCopy.text("review.empty")).foregroundStyle(.secondary)
+                    Text(R.string.localizable.reviewEmpty()).foregroundStyle(.secondary)
                 }
                 ForEach(StudentFeedback.Group.allCases, id: \.self) { group in
                     let indices = document.feedback.indices.filter { document.feedback[$0].group == group }
                     if !indices.isEmpty {
-                        Section(ReviewCopy.group(group)) {
+                        Section(group.title) {
                             ForEach(indices, id: \.self) { index in
                                 FeedbackReviewRow(feedback: document.feedback[index], selected: selectedFeedback == index,
                                                   loading: longLoading.contains(index), failed: longErrors.contains(index),
@@ -244,9 +243,9 @@ struct ResultReviewPage: View {
         switch document.exercise.type {
         case "text":
             guard ReviewTextAnchor.resolve(reference: feedback.reference, blocks: document.submission.blocks ?? [], text: document.submission.text ?? "") != nil else { return nil }
-            return ReviewCopy.text("review.showPassage")
+            return R.string.localizable.reviewShowPassage()
         case "modeling":
-            return feedback.reference == nil ? nil : ReviewCopy.text("review.showElement")
+            return feedback.reference == nil ? nil : R.string.localizable.reviewShowElement()
         case "programming":
             guard let reference = feedback.sourceReference, let location = ReviewCodeLocation(reference: reference) else { return nil }
             return "\(location.file):\(location.firstLine + 1)–\(location.lastLine + 1)"
@@ -270,8 +269,8 @@ struct ResultReviewPage: View {
         return document.feedback[selectedFeedback].reference
     }
 
-    func unavailable(_ key: String) -> some View {
-        Text(ReviewCopy.text(key)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+    func unavailable(_ text: String) -> some View {
+        Text(text).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @MainActor
@@ -288,31 +287,23 @@ struct ResultReviewPage: View {
         showSolution = false
         error = nil; loading = true
         defer { if reference == selected && self.generation == generation { loading = false } }
-        guard let transport, transport.isCurrent else { clear(); return }
         do {
-            let loaded = try await ReviewLoader(reader: transport).load(selected)
-            guard reference == selected, self.generation == generation, transport.isCurrent else { return }
-            assetContext = ReviewAssetContext(baseURL: transport.captured.baseURL, isCurrent: { transport.isCurrent }, load: { try await transport.data($0) }, didFail: { failure in
-                Task { @MainActor in
-                    guard self.generation == generation, reference == selected else { return }
-                    if case ReviewError.denied = failure { clear(); error = ReviewCopy.text("review.denied") } else if !transport.isCurrent { clear() }
-                }
-            })
+            let loaded = try await service.loadReview(selected)
+            guard reference == selected, self.generation == generation else { return }
             document = loaded
         } catch {
             guard reference == selected, self.generation == generation else { return }
-            self.error = ReviewCopy.error(error)
+            self.error = ReviewError.message(for: error)
         }
     }
 
     @MainActor
     func clear() {
         generation = UUID()
-        assetContext = nil
         document = nil; sourceSelection.clear(); logs = nil; solution = nil; selectedFeedback = nil
         cleanupFile()
         loading = false
-        error = ReviewCopy.text("review.sessionChanged")
+        error = R.string.localizable.reviewSessionChanged()
     }
     func cleanupFile() {
         if let previewURL { try? FileManager.default.removeItem(at: previewURL.deletingLastPathComponent()) }

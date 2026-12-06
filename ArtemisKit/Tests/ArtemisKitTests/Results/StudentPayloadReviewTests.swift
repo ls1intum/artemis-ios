@@ -4,10 +4,10 @@ import XCTest
 /// Sanitized snapshots fetched with the synthetic owning student account, not staff payloads.
 final class StudentPayloadReviewTests: XCTestCase {
     func testOwningStudentFiveExercisePayloadsKeepExactIdentity() async throws {
-        let reader = StudentPayloadReader()
+        let service = ReviewServiceFixture(source: StudentPayloads.data(for:))
         for (exercise, participation, submission, result, score) in [(10, 10, 10, 1, 82.5), (11, 11, 12, 2, 65.0), (12, 12, 13, 3, 90.0), (13, 13, 14, 4, 60.0), (14, 14, 15, 5, 50.0)] {
             let reference = ReviewReference(courseID: 7, exerciseID: exercise, participationID: participation, submissionID: submission, resultID: result)
-            let document = try await ReviewLoader(reader: reader).load(reference)
+            let document = try await service.loadReview(reference)
             XCTAssertEqual(document.submission.id, submission)
             XCTAssertEqual(document.result.id, result)
             if exercise != 14 { XCTAssertEqual(document.result.score, score) }
@@ -23,9 +23,8 @@ final class StudentPayloadReviewTests: XCTestCase {
     }
 }
 
-private struct StudentPayloadReader: ReviewReading {
-    let isCurrent = true
-    func data(_ path: String) async throws -> Data {
+private enum StudentPayloads {
+    static func data(for path: String) async throws -> Data {
         let name: String
         if path.hasPrefix("/api/exercise/exercises/") {
             let id = path.split(separator: "/")[3]
