@@ -1,5 +1,4 @@
 import Foundation
-import ReviewContent
 import SharedModels
 import SwiftUI
 
@@ -45,7 +44,7 @@ struct ShortAnswerResultReview: View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(presentation.segments.enumerated()), id: \.offset) { _, segment in
                 switch segment {
-                case .text(let text): SafeReviewContent(text)
+                case .text(let text): QuizMarkdownText(text)
                 case .answer(let answer):
                     HStack {
                         Text(answer.text.isEmpty ? "—" : answer.text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
@@ -56,7 +55,7 @@ struct ShortAnswerResultReview: View {
                     }.padding(8).background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 8))
                     if answer.isCorrect == false, !answer.solutions.isEmpty {
                         GroupBox(R.string.localizable.solution()) {
-                            ForEach(answer.solutions, id: \.self) { SafeReviewContent($0) }
+                            ForEach(answer.solutions, id: \.self) { QuizMarkdownText($0) }
                         }
                     }
                 }
