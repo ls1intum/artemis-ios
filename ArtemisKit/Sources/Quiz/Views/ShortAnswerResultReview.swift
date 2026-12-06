@@ -1,5 +1,4 @@
 import Foundation
-import ReviewContent
 import SharedModels
 import SwiftUI
 
@@ -40,32 +39,27 @@ struct ShortAnswerReviewPresentation {
 }
 
 struct ShortAnswerResultReview: View {
-    @Environment(QuizViewModel.self) private var viewModel
     let presentation: ShortAnswerReviewPresentation
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(presentation.segments.enumerated()), id: \.offset) { _, segment in
                 switch segment {
-                case .text(let text): SafeReviewContent(text)
+                case .text(let text): QuizMarkdownText(text)
                 case .answer(let answer):
                     HStack {
                         Text(answer.text.isEmpty ? "—" : answer.text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                         if let correct = answer.isCorrect {
-                            Label(correctnessLabel(correct), systemImage: correct ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            Label(correct ? R.string.localizable.correct() : R.string.localizable.incorrect(), systemImage: correct ? "checkmark.circle.fill" : "xmark.circle.fill")
                                 .foregroundStyle(correct ? .green : .red)
                         }
                     }.padding(8).background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 8))
                     if answer.isCorrect == false, !answer.solutions.isEmpty {
-                        GroupBox(viewModel is QuizTrainingViewModel ? TrainingCopy.text("solution") : R.string.localizable.solution()) {
-                            ForEach(answer.solutions, id: \.self) { SafeReviewContent($0) }
+                        GroupBox(R.string.localizable.solution()) {
+                            ForEach(answer.solutions, id: \.self) { QuizMarkdownText($0) }
                         }
                     }
                 }
             }
         }.padding(.horizontal)
-    }
-    private func correctnessLabel(_ correct: Bool) -> String {
-        if viewModel is QuizTrainingViewModel { return TrainingCopy.text(correct ? "correct" : "incorrect") }
-        return correct ? R.string.localizable.correct() : R.string.localizable.incorrect()
     }
 }

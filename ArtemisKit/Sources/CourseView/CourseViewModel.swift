@@ -8,30 +8,31 @@ class CourseViewModel: BaseViewModel {
     let course: CourseForOverviewDTO
     let availableTabs: CourseAvailableTabsDTO
     var scorePrecision = 1
-    private let reviewReader: (any ReviewReading)?
     var exercisesOverview: DataState<CourseExercisesForOverviewDTO> = .loading
     var lecturesOverview: DataState<[Lecture]> = .loading
 
     private let courseService: CourseService
+    private let reviewService: ReviewService
 
     var isMessagesVisible: Bool {
         course.courseInformationSharingConfiguration != .disabled
     }
 
-    init(course: CourseForOverviewDTO, availableTabs: CourseAvailableTabsDTO, courseService: CourseService = CourseServiceFactory.shared, reviewReader: (any ReviewReading)? = nil) {
+    init(course: CourseForOverviewDTO,
+         availableTabs: CourseAvailableTabsDTO,
+         courseService: CourseService = CourseServiceFactory.shared,
+         reviewService: ReviewService = ReviewServiceFactory.shared) {
         self.course = course
         self.availableTabs = availableTabs
         self.courseService = courseService
-        self.reviewReader = reviewReader
+        self.reviewService = reviewService
     }
 }
 
 extension CourseViewModel {
     func refreshExercises() async {
         let overview = await courseService.getExerciseOverview(courseId: course.id)
-        let transport = ReviewSession.current().map { ReviewTransport(captured: $0) }
-        defer { transport?.invalidate() }
-        if let reader = reviewReader ?? transport, let precision = try? await CourseScoreMetadata.load(courseID: course.id, reader: reader) {
+        if let precision = try? await reviewService.getScorePrecision(courseId: course.id) {
             scorePrecision = precision
         }
         exercisesOverview = overview

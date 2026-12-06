@@ -3,17 +3,6 @@ import XCTest
 @testable import Quiz
 
 final class TrainingContractTests: XCTestCase {
-    func testCapturedRequestsKeepCourseSnapshotAndRejectForeignOrigins() throws {
-        let captured = TrainingIdentity(baseURL: URL(string: "https://one.example")!, username: "alice", token: "a", courseID: 8)
-        let transport = TrainingTransport(captured: captured, current: { captured })
-        let request = try transport.makeRequest(path: "/api/quiz/courses/8/training-questions?page=1&size=10&isNewSession=false", method: "POST", body: JSONEncoder().encode([91, 93]))
-        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer a")
-        XCTAssertEqual(request.httpMethod, "POST")
-        XCTAssertEqual(request.httpBody, Data("[91,93]".utf8))
-        XCTAssertFalse(request.httpShouldHandleCookies)
-        XCTAssertThrowsError(try transport.makeRequest(path: "https://foreign.example/private", method: "GET"))
-        XCTAssertThrowsError(try transport.makeRequest(path: "https://user:pass@one.example/private", method: "GET"))
-    }
     func testPreSubmitProjectionStripsSolutionsForEveryQuestionType() throws {
         for type in ["multiple-choice", "drag-and-drop", "short-answer"] {
             let json = """
@@ -32,9 +21,9 @@ final class TrainingContractTests: XCTestCase {
     func testShortAnswerSubmissionUsesStableIDAndAllPlaceholderPositions() throws {
         let json = #"{"id":1,"type":"short-answer","text":"[-spot 1] middle [-spot 2]","spots":[{"id":801,"spotNr":1},{"id":802,"spotNr":2}]}"#
         let question = try JSONDecoder().decode(DTO.ShortAnswerQuizQuestionWithSolution.self, from: Data(json.utf8))
-        let inputs = TrainingProjection.shortAnswerInputs(question: question)
-        XCTAssertEqual(inputs.compactMap { $0.spot?.id }, [801, 802])
-        XCTAssertEqual(ShortAnswerReviewPresentation(question: question, answer: nil).answer(number: 1)?.spotID, 801)
+        let presentation = ShortAnswerReviewPresentation(question: question, answer: nil)
+        XCTAssertEqual(presentation.answer(number: 1)?.spotID, 801)
+        XCTAssertEqual(presentation.answer(number: 2)?.spotID, 802)
     }
     func testMalformedLocationsCannotBeSubmitted() throws {
         let json = #"{"id":1,"quizQuestionWithSolutionDTO":{"type":"drag-and-drop","id":1,"dropLocations":[{"id":5,"posX":0,"posY":0,"width":-10,"height":20}],"dragItems":[{"id":9,"text":"A"}]}}"#

@@ -36,7 +36,6 @@ final class SharedTrainingFixtureTests: XCTestCase {
         XCTAssertEqual(presentation.answer(number: 1)?.spotID, 913)
         XCTAssertEqual(presentation.answer(number: 1)?.isCorrect, true)
         XCTAssertEqual(presentation.answer(number: 2)?.isCorrect, false)
-        XCTAssertEqual(TrainingProjection.shortAnswerInputs(question: question).first?.spot?.id, 913)
     }
     func testEveryAllowedDragAlternativeIsAcceptedByNativeReader() throws {
         let result = try XCTUnwrap(evaluations().first { if case .dragAndDrop = $0 { return true }; return false })

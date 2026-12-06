@@ -1,43 +1,78 @@
+import Common
+import SharedModels
 import XCTest
 @testable import Quiz
 
 @MainActor
 final class TrainingPrivacyTests: XCTestCase {
-    func testInitialOnboardingSurvivesOverviewReadInitialization() async throws {
-        let service = TrainingOverviewStub(settings: nil)
-        let model = TrainingOverview(transport: service)
-        await model.load()
-        XCTAssertTrue(model.needsPrivacyChoice)
-        await model.load()
-        XCTAssertTrue(model.needsPrivacyChoice)
-        XCTAssertEqual(service.writes, [])
+    func testUserWithoutChoiceIsAskedAndNothingIsWrittenBeforeTheAnswer() async throws {
+        let service = TrainingStub(pages: [])
+        service.leaderboard = .done(response: try leaderboard(hasUserSetSettings: false))
+        service.visibility = .done(response: nil)
+        let model = LeaderboardViewModel(courseId: 7, quizService: service)
+
+        await model.loadLeaderboard()
+        await model.loadLeaderboard()
+
+        XCTAssertTrue(model.needsVisibilityChoice)
+        XCTAssertEqual(service.visibilityWrites, [])
+
         await model.setVisibility(false)
-        XCTAssertFalse(model.needsPrivacyChoice)
-        XCTAssertEqual(service.writes, [false])
+
+        XCTAssertFalse(model.needsVisibilityChoice)
+        XCTAssertFalse(try XCTUnwrap(model.isVisibleInLeaderboard))
+        XCTAssertEqual(service.visibilityWrites, [false])
     }
-    func testPrivateAndPublicSettingsRemainUnchangedOnReads() async {
+
+    func testExistingChoiceIsShownAndNeverChangedByReads() async throws {
         for visibility in [false, true] {
-            let service = TrainingOverviewStub(settings: visibility)
-            let model = TrainingOverview(transport: service)
-            await model.load()
-            XCTAssertFalse(model.needsPrivacyChoice)
-            XCTAssertEqual(model.visibility, visibility)
-            XCTAssertEqual(service.writes, [])
+            let service = TrainingStub(pages: [])
+            service.leaderboard = .done(response: try leaderboard(hasUserSetSettings: true))
+            service.visibility = .done(response: visibility)
+            let model = LeaderboardViewModel(courseId: 7, quizService: service)
+
+            await model.loadLeaderboard()
+
+            XCTAssertFalse(model.needsVisibilityChoice)
+            XCTAssertEqual(model.isVisibleInLeaderboard, visibility)
+            XCTAssertEqual(service.visibilityWrites, [])
         }
     }
-}
 
-final class TrainingOverviewStub: TrainingOverviewServing {
-    var isCurrent = true
-    var settings: Bool?
-    var writes: [Bool] = []
-    var entry: TrainingLeaderboardEntry?
-    var reads = 0
-    init(settings: Bool?) { self.settings = settings }
-    func overview() async throws -> TrainingLeaderboard {
-        reads += 1
-        return .init(hasUserSetSettings: reads > 1 || settings != nil, currentUserEntry: entry)
+    func testFailedUpdateKeepsTheQuestionOpenAndReportsTheFailure() async throws {
+        let service = TrainingStub(pages: [])
+        service.leaderboard = .done(response: try leaderboard(hasUserSetSettings: false))
+        service.visibility = .done(response: nil)
+        service.failVisibilityUpdate = true
+        let model = LeaderboardViewModel(courseId: 7, quizService: service)
+        await model.loadLeaderboard()
+
+        await model.setVisibility(true)
+
+        XCTAssertTrue(model.needsVisibilityChoice)
+        XCTAssertTrue(model.visibilityUpdateFailed)
+        XCTAssertNil(model.isVisibleInLeaderboard)
     }
-    func visibility() async throws -> Bool? { settings }
-    func setVisibility(_ visible: Bool) async throws { writes.append(visible); settings = visible }
+
+    func testVisibilityIsNotRequestedWhenTheLeaderboardFailedToLoad() async {
+        let service = TrainingStub(pages: [])
+        service.leaderboard = .failure(error: .init(title: "offline"))
+        service.visibility = .done(response: true)
+        let model = LeaderboardViewModel(courseId: 7, quizService: service)
+
+        await model.loadLeaderboard()
+
+        XCTAssertNil(model.isVisibleInLeaderboard)
+        XCTAssertFalse(model.needsVisibilityChoice)
+    }
+
+    private func leaderboard(hasUserSetSettings: Bool) throws -> DTO.LeaderboardWithCurrentUserEntry {
+        let json = """
+        {"hasUserSetSettings":\(hasUserSetSettings),"currentTime":"2026-01-01T00:00:00Z","leaderboardEntries":[],
+        "currentUserEntry":{"userName":"Student","dueDate":"2026-01-01T00:00:00Z"}}
+        """
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(DTO.LeaderboardWithCurrentUserEntry.self, from: Data(json.utf8))
+    }
 }

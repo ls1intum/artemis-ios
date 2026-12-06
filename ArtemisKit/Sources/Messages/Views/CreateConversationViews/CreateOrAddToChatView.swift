@@ -19,7 +19,7 @@ struct CreateOrAddToChatView: View {
 
     @FocusState private var focused
     @Environment(\.dismiss) var dismiss
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
 
     @StateObject var viewModel: CreateChatViewModel
 

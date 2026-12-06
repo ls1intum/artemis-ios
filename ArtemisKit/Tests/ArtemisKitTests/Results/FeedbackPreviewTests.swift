@@ -41,6 +41,6 @@ final class FeedbackPreviewTests: XCTestCase {
         XCTAssertEqual(selected, 2)
         XCTAssertNil(coordinator.feedbackAction(for: URL(string: "https://example.com/2")))
         XCTAssertNil(coordinator.feedbackAction(for: URL(string: "artemis-feedback://-1")))
-        XCTAssertNotEqual(ReviewCopy.text("review.title"), "review.title")
+        XCTAssertNotEqual(R.string.localizable.reviewTitle(), "review.title")
     }
 }

@@ -128,7 +128,7 @@ struct CompletePdfDownloadButton: View {
 
 private struct ChannelCell: View {
 
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
     let courseId: Int
     let channel: Channel
 

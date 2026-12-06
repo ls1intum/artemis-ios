@@ -14,7 +14,7 @@ import SwiftUI
 
 public struct ConversationView: View {
 
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
 
     @StateObject var viewModel: ConversationViewModel
     @State private var scrollPosition: Int64?
@@ -67,6 +67,7 @@ public struct ConversationView: View {
                                 .id("bottom")
                         }
                     }
+                    .scrollEdgeEffectStyle(.soft, for: .vertical)
                     .coordinateSpace(name: "pullToRefresh")
                     .defaultScrollAnchor(.bottom)
                     .scrollPosition(id: $scrollPosition, anchor: .bottom)
@@ -91,6 +92,8 @@ public struct ConversationView: View {
                     }
                 }
             }
+        }
+        .safeAreaBar(edge: .bottom) {
             if viewModel.isAllowedToPost {
                 SendMessageView(viewModel: viewModel.makeMessageComposer())
             }
@@ -110,7 +113,7 @@ public struct ConversationView: View {
                                 Text(viewModel.conversation.baseConversation.conversationName)
                                     .lineLimit(1)
                                     .fontWeight(.semibold)
-                                    .frame(maxWidth: 155)
+                                    .frame(maxWidth: 150)
                                 Image(systemName: "chevron.forward")
                                     .font(.caption2)
                                     .offset(x: -4, y: 1)

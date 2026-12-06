@@ -7,7 +7,6 @@
 
 import DesignLibrary
 import Extensions
-import ReviewContent
 import SharedModels
 import SwiftUI
 
@@ -45,13 +44,12 @@ struct DNDQuestionView: View {
 
     var body: some View {
         if let text = questionWithAnswer.text {
-            if viewModel.usesSafeContent { SafeReviewContent(text).padding(.horizontal) } else { Text(LocalizedStringKey(text)).padding(.horizontal) }
+            QuizMarkdownText(text)
+                .padding(.horizontal)
         }
 
-        Group {
-            if viewModel.usesSafeContent { ReviewImage(path: questionWithAnswer.backgroundFilePath, filePath: true) } else {
-                ArtemisAsyncImage(imageURL: backgroundImage) { Text("Failed to load image :/") }
-            }
+        ArtemisAsyncImage(imageURL: backgroundImage) {
+            Text(R.string.localizable.failedToLoadImage())
         }
         .scaledToFit()
         .modifier(TrainingQuestionImageWidth(training: viewModel is QuizTrainingViewModel))
@@ -65,7 +63,9 @@ struct DNDQuestionView: View {
         }
 
         if !viewModel.hasSubmitted {
-            Text(viewModel is QuizTrainingViewModel ? TrainingCopy.text("dnd.info") : R.string.localizable.dndInfo())
+            Text(viewModel is QuizTrainingViewModel
+                 ? R.string.localizable.trainingDndInfo()
+                 : R.string.localizable.dndInfo())
                 .font(.caption)
                 .padding(.horizontal)
         }

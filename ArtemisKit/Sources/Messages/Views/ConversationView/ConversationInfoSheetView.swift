@@ -16,7 +16,7 @@ import Navigation
 private var PAGINATION_SIZE = 20
 
 struct ConversationInfoSheetView: View {
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
     @Environment(\.dismiss) var dismiss
 
     @StateObject private var viewModel: ConversationInfoSheetViewModel

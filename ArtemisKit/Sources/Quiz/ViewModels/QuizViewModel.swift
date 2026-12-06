@@ -15,8 +15,9 @@ class QuizViewModel {
     var lastSubmissionResult: DataState<DTO.SubmittedAnswerAfterEvaluation> = .loading
 
     var isReadOnly = false
-    var usesSafeContent: Bool { isReadOnly || self is QuizTrainingViewModel }
-    @MainActor var locksAnswerEditing: Bool { hasSubmitted || (self as? QuizTrainingViewModel)?.inputsLocked == true }
+
+    /// Whether the inputs of the current question reject changes.
+    @MainActor var locksAnswerEditing: Bool { hasSubmitted }
 
     var hasSubmitted: Bool {
         if isReadOnly { return true }

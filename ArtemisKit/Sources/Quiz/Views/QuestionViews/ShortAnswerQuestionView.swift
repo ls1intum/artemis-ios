@@ -5,7 +5,6 @@
 //  Created by Anian Schleyer on 07.06.26.
 //
 
-import ReviewContent
 import SharedModels
 import SwiftUI
 
@@ -62,8 +61,7 @@ struct ShortAnswerQuestionView: View {
                             .padding(.vertical, 8).padding(.leading, 8).padding(.trailing, 40)
                             .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 8))
                     } else {
-                TextField(viewModel is QuizTrainingViewModel ? TrainingCopy.text("input") : "Input \(spot)", text: textBinding(for: spot))
-                    .accessibilityIdentifier(viewModel is QuizTrainingViewModel ? "training.short-answer.\(spot)" : "")
+                TextField(R.string.localizable.shortAnswerInput("\(spot)"), text: textBinding(for: spot))
                     .disabled(viewModel.locksAnswerEditing)
                     .focused($focus, equals: segment)
                     .textFieldStyle(.roundedBorder)
@@ -101,7 +99,7 @@ struct ShortAnswerQuestionView: View {
                     }
                 }
             case .text(let text):
-                if viewModel.usesSafeContent { SafeReviewContent(text) } else { Text(LocalizedStringKey(text)) }
+                QuizMarkdownText(text)
             }
         }
         .padding(.horizontal)

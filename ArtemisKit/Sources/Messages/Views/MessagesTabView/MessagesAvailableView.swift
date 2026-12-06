@@ -15,13 +15,13 @@ import SwiftUI
 
 public struct MessagesAvailableView: View {
 
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
     @StateObject private var viewModel: MessagesAvailableViewModel
 
     @State var columnVisibilty: NavigationSplitViewVisibility = .doubleColumn
 
     private var selectedConversation: Binding<ConversationPath?> {
-        navController.selectedPathBinding($navController.selectedPath)
+        navController.selectedPathBinding()
     }
 
     public init(course: CourseForOverviewDTO) {
@@ -71,7 +71,7 @@ public struct MessagesAvailableView: View {
             }
             .courseToolbar()
         } detail: {
-            NavigationStack(path: $navController.tabPath) {
+            NavigationStack(path: Bindable(navController).tabPath) {
                 Group {
                     if let path = navController.selectedPath as? ConversationPath {
                         ConversationPathView(path: path)

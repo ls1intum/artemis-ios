@@ -44,7 +44,8 @@ final class CourseNotificationDecodingTests: XCTestCase {
         XCTAssertEqual(notification.status, .unseen)
 
         guard case .newPost(let post) = notification.notification else {
-            return XCTFail("Expected a new post notification, got \(notification.notification)")
+            XCTFail("Expected a new post notification, got \(notification.notification)")
+            return
         }
         XCTAssertEqual(post.postId, 90037)
         XCTAssertEqual(post.channelId, 12)
@@ -81,7 +82,8 @@ final class CourseNotificationDecodingTests: XCTestCase {
         """)
 
         guard case .newPost(let post) = notification.notification else {
-            return XCTFail("Expected a new post notification, got \(notification.notification)")
+            XCTFail("Expected a new post notification, got \(notification.notification)")
+            return
         }
         XCTAssertEqual(post.postId, 90037)
         XCTAssertEqual(post.channelId, 12)
@@ -107,7 +109,8 @@ final class CourseNotificationDecodingTests: XCTestCase {
         """)
 
         guard case .newPost(let post) = notification.notification else {
-            return XCTFail("Expected a new post notification, got \(notification.notification)")
+            XCTFail("Expected a new post notification, got \(notification.notification)")
+            return
         }
         XCTAssertEqual(post.channelName, "from the payload")
     }
@@ -128,7 +131,8 @@ final class CourseNotificationDecodingTests: XCTestCase {
         """)
 
         guard case .newPost(let post) = notification.notification else {
-            return XCTFail("Expected a new post notification, got \(notification.notification)")
+            XCTFail("Expected a new post notification, got \(notification.notification)")
+            return
         }
         XCTAssertEqual(post.channelName, "from the parameters")
     }

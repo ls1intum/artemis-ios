@@ -6,7 +6,7 @@ import XCTest
 final class TrainingSessionTests: XCTestCase {
     func testRatedSnapshotIsImmutableAcrossPagesAndAnswers() async throws {
         let service = TrainingStub(pages: [try page(1...10, next: true), try page(11...12, next: false)])
-        let model = QuizTrainingViewModel(courseId: 7, transport: service)
+        let model = service.makeModel(courseId: 7)
         await model.loadQuestions()
         for _ in 0..<10 {
             await model.submitAnswer(questionId: model.currentQuestion!.id!, isRated: true, answer: answer)
@@ -22,7 +22,7 @@ final class TrainingSessionTests: XCTestCase {
 
     func testLegacyUnratedContinuationUsesFreshFlagButRejectsChangedRating() async throws {
         let service = TrainingStub(pages: [try page(1...1, rated: false, snapshot: nil, next: true), try page(2...2, next: false)])
-        let model = QuizTrainingViewModel(courseId: 7, transport: service)
+        let model = service.makeModel(courseId: 7)
         await model.loadQuestions()
         XCTAssertEqual(model.phase, .unratedConfirmation)
         model.acceptUnratedPractice()
@@ -35,7 +35,7 @@ final class TrainingSessionTests: XCTestCase {
 
     func testPageFailureRetainsIndexAndExplicitRetry() async throws {
         let service = TrainingStub(pages: [try page(1...1, next: true), try page(2...2, next: false)])
-        let model = QuizTrainingViewModel(courseId: 7, transport: service)
+        let model = service.makeModel(courseId: 7)
         await model.loadQuestions()
         await model.submitAnswer(questionId: 1, isRated: true, answer: answer)
         service.failPage = true
@@ -49,7 +49,7 @@ final class TrainingSessionTests: XCTestCase {
 
     func testAmbiguousSubmissionRequiresFrozenExplicitRetry() async throws {
         let service = TrainingStub(pages: [try page(1...1, next: false)])
-        let model = QuizTrainingViewModel(courseId: 7, transport: service)
+        let model = service.makeModel(courseId: 7)
         await model.loadQuestions()
         service.failSubmit = true
         await model.submitAnswer(questionId: 1, isRated: true, answer: answer)
@@ -67,7 +67,7 @@ final class TrainingSessionTests: XCTestCase {
 
     func testStaleAccountClearsQuestionAndFeedback() async throws {
         let service = TrainingStub(pages: [try page(1...1, next: false)])
-        let model = QuizTrainingViewModel(courseId: 7, transport: service)
+        let model = service.makeModel(courseId: 7)
         await model.loadQuestions()
         service.isCurrent = false
         model.validateSession()
@@ -79,7 +79,7 @@ final class TrainingSessionTests: XCTestCase {
 
     func testEmptyPageClaimingMoreIsRecoverable() async {
         let service = TrainingStub(pages: [.init(questions: [], hasNext: true)])
-        let model = QuizTrainingViewModel(courseId: 7, transport: service)
+        let model = service.makeModel(courseId: 7)
         await model.loadQuestions()
         XCTAssertEqual(model.phase, .pageFailure)
         XCTAssertEqual(service.requests.count, 1)
@@ -88,14 +88,14 @@ final class TrainingSessionTests: XCTestCase {
     func testDuplicatesWithinPageArePresentedOnlyOnce() async throws {
         let first = try page(1...1, next: false)
         let service = TrainingStub(pages: [.init(questions: first.questions + first.questions, hasNext: false)])
-        let model = QuizTrainingViewModel(courseId: 7, transport: service)
+        let model = service.makeModel(courseId: 7)
         await model.loadQuestions()
         XCTAssertEqual(model.questions.count, 1)
     }
 
     func testConcurrentSubmitHasOneWriteAndStaleCompletionCannotApply() async throws {
         let service = TrainingStub(pages: [try page(1...1, next: false)])
-        let model = QuizTrainingViewModel(courseId: 7, transport: service)
+        let model = service.makeModel(courseId: 7)
         await model.loadQuestions()
         service.pauseSubmit = true
         let first = Task { await model.submitAnswer(questionId: 1, isRated: true, answer: answer) }
@@ -115,7 +115,7 @@ final class TrainingSessionTests: XCTestCase {
         let json = #"{"id":1,"isRated":true,"isNewSession":false,"questionIds":[],"quizQuestionWithSolutionDTO":{"id":1,"type":"short-answer","text":"[-spot 1]","spots":[{"id":913,"spotNr":1}]}}"#
         let question = try JSONDecoder().decode(DTO.QuizQuestionTraining.self, from: Data(json.utf8))
         let service = TrainingStub(pages: [.init(questions: [question], hasNext: false)])
-        let model = QuizTrainingViewModel(courseId: 7, transport: service)
+        let model = service.makeModel(courseId: 7)
         await model.loadQuestions()
         let answer = DTO.SubmittedAnswerFromLiveClient.shortAnswer(.init(quizQuestion: .init(id: 1), submittedTexts: [.init(text: "Answer", spot: .init(id: 913))], _type: .shortAnswer))
         await model.submitAnswer(questionId: 1, isRated: true, answer: answer)
@@ -139,7 +139,7 @@ final class TrainingSessionTests: XCTestCase {
             pages.append(.init(questions: questions, hasNext: true))
         }
         let service = TrainingStub(pages: pages)
-        let model = QuizTrainingViewModel(courseId: 14, transport: service)
+        let model = service.makeModel(courseId: 14)
         await model.loadQuestions()
         XCTAssertEqual(model.phase, .answering)
         guard model.phase == .answering else { return }
@@ -161,29 +161,5 @@ final class TrainingSessionTests: XCTestCase {
             return try JSONDecoder().decode(DTO.QuizQuestionTraining.self, from: Data(json.utf8))
         }
         return .init(questions: questions, hasNext: next)
-    }
-}
-
-final class TrainingStub: TrainingServing {
-    var isCurrent = true
-    var pages: [TrainingPage]
-    var requests: [TrainingPageRequest] = []
-    var submits = 0
-    var answers: [Data] = []
-    var failPage = false
-    var failSubmit = false
-    var pauseSubmit = false
-    var pendingSubmit: CheckedContinuation<Void, Never>?
-    init(pages: [TrainingPage]) { self.pages = pages }
-    func page(_ request: TrainingPageRequest) async throws -> TrainingPage {
-        requests.append(request)
-        if failPage { throw URLError(.notConnectedToInternet) }
-        return pages.removeFirst()
-    }
-    func submit(questionID: Int64, rated: Bool, answer: Data) async throws -> DTO.SubmittedAnswerAfterEvaluation {
-        submits += 1; answers.append(answer)
-        if pauseSubmit { await withCheckedContinuation { pendingSubmit = $0 } }
-        if failSubmit { throw URLError(.networkConnectionLost) }
-        return try JSONDecoder().decode(DTO.SubmittedAnswerAfterEvaluation.self, from: Data("{\"type\":\"multiple-choice\",\"quizQuestion\":{\"id\":\(questionID),\"type\":\"multiple-choice\"},\"scoreInPoints\":0}".utf8))
     }
 }

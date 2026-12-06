@@ -3,16 +3,17 @@ import SharedModels
 import SwiftUI
 
 @MainActor
-public class NavigationController: ObservableObject {
+@Observable
+public class NavigationController {
 
-    @Published public var outerPath: NavigationPath
-    @Published public var selectedCourse: CoursePath?
-    @Published public var tabPath: NavigationPath
-    @Published public var selectedPath: (any Hashable)?
+    public var outerPath: NavigationPath
+    public var selectedCourse: CoursePath?
+    public var tabPath: NavigationPath
+    public var selectedPath: (any Hashable)?
 
-    @Published public var courseTab = TabIdentifier.exercise
+    public var courseTab = TabIdentifier.exercise
 
-    @Published public var showDeeplinkNotSupported = false
+    public var showDeeplinkNotSupported = false
 
     public var notSupportedUrl: URL?
 
@@ -27,16 +28,16 @@ public class NavigationController: ObservableObject {
     /// Usage:
     /// ```swift
     /// private var selectedConversation: Binding<ConversationPath?> {
-    ///     navController.selectedPathBinding($navController.selectedPath)
+    ///     navController.selectedPathBinding()
     /// }
     /// …
     /// List(selection: selectedConversation, …)
     /// ```
-    public func selectedPathBinding<T: Hashable>(_ selectedPath: Binding<(any Hashable)?>) -> Binding<T?> {
+    public func selectedPathBinding<T: Hashable>() -> Binding<T?> {
         Binding {
-            selectedPath.wrappedValue as? T
+            self.selectedPath as? T
         } set: { newValue in
-            selectedPath.wrappedValue = newValue
+            self.selectedPath = newValue
         }
     }
 }

@@ -1,6 +1,4 @@
 import SharedModels
-import SwiftUI
-import UserStore
 import XCTest
 @testable import Quiz
 
@@ -8,7 +6,7 @@ import XCTest
 final class TrainingFixWaveTests: XCTestCase {
     func testMixedFirstPageCannotPresentOrSubmit() async throws {
         let service = TrainingStub(pages: [.init(questions: [try question(1), try question(2, rated: false)], hasNext: true)])
-        let model = QuizTrainingViewModel(courseId: 7, transport: service)
+        let model = service.makeModel(courseId: 7)
         await model.loadQuestions()
         XCTAssertEqual(model.phase, .pageFailure)
         XCTAssertNil(model.currentQuestion)
@@ -21,7 +19,7 @@ final class TrainingFixWaveTests: XCTestCase {
             .init(questions: [try question(2), try question(3, snapshot: [999])], hasNext: true),
             .init(questions: [try question(2)], hasNext: false)
         ])
-        let model = QuizTrainingViewModel(courseId: 7, transport: service)
+        let model = service.makeModel(courseId: 7)
         await model.loadQuestions(); await model.skip()
         XCTAssertEqual(model.phase, .pageFailure)
         XCTAssertNil(model.currentQuestion)
@@ -34,7 +32,7 @@ final class TrainingFixWaveTests: XCTestCase {
             .init(questions: [try question(1, snapshot: [93, 91]), try question(2, snapshot: [91, 93])], hasNext: true),
             .init(questions: [try question(3, snapshot: [91, 93])], hasNext: false)
         ])
-        let model = QuizTrainingViewModel(courseId: 7, transport: service)
+        let model = service.makeModel(courseId: 7)
         await model.loadQuestions()
         XCTAssertEqual(model.phase, .answering)
         await model.skip()
@@ -49,7 +47,7 @@ final class TrainingFixWaveTests: XCTestCase {
     func testHomogeneousChangedContinuationMetadataIsRejected() async throws {
         for changed in [try question(2, snapshot: [999]), try question(2, fresh: true), try question(2, rated: false)] {
             let service = TrainingStub(pages: [.init(questions: [try question(1)], hasNext: true), .init(questions: [changed], hasNext: false)])
-            let model = QuizTrainingViewModel(courseId: 7, transport: service)
+            let model = service.makeModel(courseId: 7)
             await model.loadQuestions(); await model.skip()
             XCTAssertEqual(model.phase, .pageFailure)
             XCTAssertNil(model.currentQuestion)
@@ -81,83 +79,6 @@ final class TrainingFixWaveTests: XCTestCase {
         XCTAssertNil(QuizReviewQuestionContent(presentation.question.quizQuestionWithSolutionDTO).explanation)
         guard case .multipleChoice(let answer) = presentation.answer else { XCTFail("Frozen selection missing"); return }
         XCTAssertEqual(answer.selectedOptions?.first?.id, 2)
-    }
-    func testLeagueAndCurrentRankAreAvailableOutsidePublicSlice() async throws {
-        let service = TrainingOverviewStub(settings: false)
-        let overview = TrainingOverview(transport: service)
-        let entry = try JSONDecoder().decode(TrainingLeaderboardEntry.self, from: Data(#"{"selectedLeague":5,"rank":72,"score":25}"#.utf8))
-        let league = try XCTUnwrap(TrainingLeague(selectedLeague: entry.selectedLeague))
-        XCTAssertEqual(league.name, "Bronze")
-        XCTAssertEqual(league.lowerBound, 0)
-        XCTAssertEqual(league.upperBound, 50)
-        service.entry = entry; await overview.load()
-        XCTAssertEqual(overview.currentRank, 72)
-        for rank: Int? in [0, nil, -1] {
-            var unranked = entry; unranked.rank = rank
-            service.entry = unranked; await overview.load()
-            XCTAssertNil(overview.currentRank, "Nonpositive or absent rank means unranked")
-        }
-        XCTAssertNil(TrainingLeague(selectedLeague: nil))
-        XCTAssertNil(TrainingLeague(selectedLeague: 99))
-        XCTAssertEqual(overview.data?.leaderboardEntries?.count ?? 0, 0)
-    }
-    func testChangedConfirmedProgressRefreshesOnlyGETAndRetainsOnboardingAndDraft() async throws {
-        let service = TrainingOverviewStub(settings: nil)
-        let overview = TrainingOverview(transport: service)
-        await overview.load()
-        let count = service.reads
-        let session = QuizTrainingViewModel(courseId: 7, transport: TrainingStub(pages: [.init(questions: [try question(1)], hasNext: false)]))
-        await session.loadQuestions(); session.updateDraft(mcAnswer)
-        await session.submitAnswer(questionId: 1, isRated: true, answer: mcAnswer)
-        await overview.refreshIfNeeded(after: session.progressRevision)
-        XCTAssertEqual(session.phase, .evaluated)
-        XCTAssertEqual(session.currentQuestion?.id, 1)
-        XCTAssertNotNil(session.draft)
-        session.finish()
-        XCTAssertEqual(session.progressRevision, 1)
-        XCTAssertEqual(service.reads, count + 1)
-        XCTAssertTrue(overview.needsPrivacyChoice)
-        await overview.refreshIfNeeded(after: 1)
-        XCTAssertEqual(service.reads, count + 1)
-        XCTAssertEqual(service.writes, [])
-    }
-    func testRealSDKNonrememberedLoginCapturesAuthenticatedAccountAndAssembledEntryLoads() async throws {
-        let account = UserSessionFactory.shared
-        let oldLoggedIn = account.isLoggedIn; let oldUsername = account.username; let oldInstitution = account.institution
-        let oldUserData = UserDefaults.standard.data(forKey: "User")
-        defer {
-            account.saveUsername(username: oldUsername); account.saveInstitution(identifier: oldInstitution)
-            account.setUserLoggedIn(isLoggedIn: oldLoggedIn)
-            if let oldUserData { UserDefaults.standard.set(oldUserData, forKey: "User") } else { UserDefaults.standard.removeObject(forKey: "User") }
-        }
-        account.saveInstitution(identifier: .custom(URL(string: "https://training.example")!))
-        account.saveUsername(username: nil); account.setUserLoggedIn(isLoggedIn: true)
-        var currentToken: String? = "synthetic-training-token"
-        account.user = .mock
-        let identity = try XCTUnwrap(TrainingIdentity.current(courseID: 14, token: { currentToken }))
-        XCTAssertEqual(identity.username, Account.mock.login)
-        XCTAssertNil(account.username, "Remembered-login preference must stay unset")
-        let loaded = expectation(description: "Real assembled entry performs scoped overview GET")
-        TrainingURLProtocol.handler = { request in
-            if request.url?.path.hasSuffix("training/leaderboard") == true { loaded.fulfill() }
-            let json = request.url?.path.hasSuffix("leaderboard-settings") == true ? #"{"showInLeaderboard":false}"# : #"{"hasUserSetSettings":false,"currentUserEntry":{},"leaderboardEntries":[]}"#
-            return (200, [:], Data(json.utf8))
-        }
-        defer { TrainingURLProtocol.handler = nil }
-        let view = TrainingFeatureView(courseId: 14, scorePrecision: 1, account: account, token: { currentToken }) { captured in
-            let configuration = URLSessionConfiguration.ephemeral; configuration.protocolClasses = [TrainingURLProtocol.self]
-            return TrainingTransport(captured: captured, current: { TrainingIdentity.current(courseID: 14, token: { currentToken }) }, configuration: configuration)
-        }
-        let host = UIHostingController(rootView: NavigationStack { view })
-        let window = try makeTestWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        window.rootViewController = host; window.makeKeyAndVisible()
-        defer { window.isHidden = true; window.rootViewController = nil }
-        await fulfillment(of: [loaded], timeout: 3)
-        XCTAssertEqual(TrainingIdentity.current(courseID: 14, token: { currentToken }), identity)
-        currentToken = nil
-        XCTAssertNil(TrainingIdentity.current(courseID: 14, token: { currentToken }), "A missing JWT must still block the capture")
-        account.setUserLoggedIn(isLoggedIn: false)
-        XCTAssertNil(TrainingIdentity.current(courseID: 14, token: { "synthetic-training-token" }))
     }
     private var mcAnswer: DTO.SubmittedAnswerFromLiveClient {
         .multipleChoice(.init(quizQuestion: .init(id: 1), selectedOptions: [.init(id: 2)], _type: .multipleChoice))

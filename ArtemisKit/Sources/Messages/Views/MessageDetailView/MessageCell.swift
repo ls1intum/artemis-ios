@@ -16,7 +16,7 @@ import Faq
 struct MessageCell: View {
     @Environment(\.isMessageOffline) var isMessageOffline: Bool
     @Environment(\.messageUseFullWidth) var useFullWidth: Bool
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
 
     @ObservedObject var conversationViewModel: ConversationViewModel
 
@@ -246,7 +246,7 @@ private extension MessageCell {
         if let retryButtonAction = viewModel.retryButtonAction {
             Button(action: retryButtonAction) {
                 Label {
-                    Text("Failed to send")
+                    Text(R.string.localizable.failedToSend())
                 } icon: {
                     Image(systemName: "arrow.clockwise")
                 }

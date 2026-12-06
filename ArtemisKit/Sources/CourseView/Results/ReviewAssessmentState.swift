@@ -33,13 +33,4 @@ enum ReviewAssessmentState: Equatable {
         if let rebuild, completion < rebuild { return .preliminary }
         return .assessed
     }
-    var localizationKey: String {
-        switch self {
-        case .assessed: "review.assessed"
-        case .preliminary: "review.preliminary"
-        case .feedbackPending: "review.feedbackPending"
-        case .feedbackFailed: "review.feedbackFailed"
-        case .feedbackTimedOut: "review.feedbackTimedOut"
-        }
-    }
 }

@@ -15,7 +15,7 @@ import Quiz
 
 public struct ExerciseDetailView: View {
     @Environment(\.availableTabs) private var tabs
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
 
     @State private var viewModel: ExerciseDetailViewModel
 
@@ -47,6 +47,17 @@ public struct ExerciseDetailView: View {
                         .font(.title2)
                         .padding(.m)
                         .frame(maxWidth: .infinity, alignment: .center)
+                    }
+                    if case .text = exercise {
+                        Button {
+                            viewModel.showTextParticipation = true
+                        } label: {
+                            Label(viewModel.participationId == nil ? R.string.localizable.startExercise() : R.string.localizable.openExercise(),
+                                  systemImage: "square.and.pencil")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .padding(.horizontal, .m)
+                        .frame(maxWidth: .infinity)
                     }
                     problem
                     detail(exercise: exercise)
@@ -91,6 +102,9 @@ public struct ExerciseDetailView: View {
             await viewModel.loadReviewMetadata()
         }
         .environment(\.resultScorePrecision, viewModel.scorePrecision)
+        .navigationDestination(isPresented: $viewModel.showTextParticipation) {
+            TextExerciseEntryView(exerciseId: viewModel.exerciseId, participationId: $viewModel.participationId)
+        }
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -120,7 +134,7 @@ private extension ExerciseDetailView {
                 NavigationLink {
                     ResultReviewPage(references: references)
                 } label: {
-                    Text(ReviewCopy.text("review.title"))
+                    Text(R.string.localizable.reviewTitle())
                 }
                 .buttonStyle(ArtemisButton())
             }

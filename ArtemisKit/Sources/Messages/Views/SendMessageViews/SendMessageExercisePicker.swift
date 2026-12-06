@@ -26,7 +26,10 @@ struct SendMessageExercisePicker: View {
                 ContentUnavailableView(R.string.localizable.exercisesUnavailable(), systemImage: "magnifyingglass")
             }
         }
-        .navigationTitle("Exercises")
+        .task {
+            await viewModel.loadExercises()
+        }
+        .navigationTitle(R.string.localizable.exercises())
         .navigationBarTitleDisplayMode(.inline)
     }
 }

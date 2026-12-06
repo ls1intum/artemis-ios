@@ -15,13 +15,13 @@ import SwiftUI
 
 public struct FaqListView: View {
     @Namespace var namespace
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
     @State private var columnVisibilty: NavigationSplitViewVisibility = .doubleColumn
     @State var viewModel: FaqViewModel
     private let showToolbar: Bool
 
     private var selectedFaq: Binding<FaqPath?> {
-        navController.selectedPathBinding($navController.selectedPath)
+        navController.selectedPathBinding()
     }
 
     public init(course: CourseForOverviewDTO, showToolbar: Bool = true) {
@@ -70,17 +70,17 @@ public struct FaqListView: View {
             }
             .courseToolbar(overrideWithDismiss: !showToolbar)
         } detail: {
-            NavigationStack(path: $navController.tabPath) {
+            NavigationStack(path: Bindable(navController).tabPath) {
                 Group {
                     if let path = navController.selectedPath as? FaqPath {
-                        FaqPathView(path: path)
+                        faqView(path: path)
                             .id(path.id)
                     } else {
                         SelectDetailView()
                     }
                 }
                 .navigationDestination(for: FaqPath.self) { path in
-                    FaqPathView(path: path)
+                    faqView(path: path)
                 }
             }
         }
@@ -88,12 +88,26 @@ public struct FaqListView: View {
             await viewModel.loadFaq()
         }
     }
+
+    @ViewBuilder
+    func faqView(path: FaqPath) -> some View {
+        if showToolbar {
+            FaqPathView(path: path)
+        } else {
+            // Explicity don't use zoom transition in "sheet mode"
+            if let faq = path.faq {
+                FaqPathView(path: FaqPath(faq: faq, namespace: nil))
+            } else {
+                FaqPathView(path: FaqPath(id: path.id, courseId: path.courseId ?? 0, namespace: nil))
+            }
+        }
+    }
 }
 
 private struct FaqListCell: View {
     let faq: FaqDTO
     let namespace: Namespace.ID
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
 
     var body: some View {
         ZStack {

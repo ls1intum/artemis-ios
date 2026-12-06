@@ -17,7 +17,7 @@ extension View {
 
 private struct NotificationNavigationHandler: ViewModifier {
     @Environment(\.dismiss) var dismiss
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
     let notification: CourseNotification
 
     func body(content: Content) -> some View {

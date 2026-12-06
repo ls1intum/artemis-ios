@@ -1,4 +1,3 @@
-import ReviewContent
 import SharedModels
 import SwiftUI
 
@@ -19,7 +18,7 @@ struct TrainingDropAnswers: View {
                     }
                 } label: {
                     HStack(alignment: .top) {
-                        Text("\(TrainingCopy.text("input")) \(index + 1)").font(.headline)
+                        Text(R.string.localizable.trainingDropTarget(index + 1)).font(.headline)
                         Spacer(minLength: 12)
                         if let selected = mappings.first(where: { $0.dropLocation?.id == location.id })?.dragItem?.id,
                            let item = question.dragItems?.first(where: { $0.id == selected }) {
@@ -27,8 +26,7 @@ struct TrainingDropAnswers: View {
                         } else { Image(systemName: "plus.circle") }
                     }.frame(minHeight: 44)
                 }
-                .accessibilityLabel("\(TrainingCopy.text("input")) \(index + 1)")
-                .accessibilityIdentifier("training.drop.\(location.id ?? Int64(index))")
+                .accessibilityLabel(R.string.localizable.trainingDropTarget(index + 1))
                 .accessibilityValue(selectedText(for: location.id))
                 .disabled(viewModel.locksAnswerEditing)
                 Divider()

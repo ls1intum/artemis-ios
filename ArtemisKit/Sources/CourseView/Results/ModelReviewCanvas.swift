@@ -1,6 +1,7 @@
 import SwiftUI
 import WebKit
 
+/// Shows a submitted model in the bundled read-only viewer.
 struct ModelReviewCanvas: View {
     @Environment(\.colorScheme) private var colorScheme
     let model: String
@@ -8,105 +9,194 @@ struct ModelReviewCanvas: View {
     let feedback: [StudentFeedback]
     let selectedReference: String?
     let onSelect: (String) -> Void
-    @State private var failure: String?
+    @State private var canvas = ModelReviewCanvasModel()
+
+    private var input: ModelReviewInput {
+        ModelReviewInput(model: model,
+                         diagramType: diagramType ?? "ClassDiagram",
+                         feedback: feedback.map(ModelReviewInput.Feedback.init),
+                         selectedReference: selectedReference,
+                         darkMode: colorScheme == .dark)
+    }
 
     var body: some View {
-        if let failure {
-            ContentUnavailableView(ReviewCopy.text("review.modelUnavailable"), systemImage: "square.3.layers.3d", description: Text(failure))
-        } else {
-            ModelCanvasWebView(model: model, diagramType: diagramType, feedback: feedback,
-                               selectedReference: selectedReference, darkMode: colorScheme == .dark,
-                               failure: $failure, onSelect: onSelect)
-                .accessibilityLabel(ReviewCopy.text("review.assessedDiagram"))
+        Group {
+            if canvas.failed {
+                ContentUnavailableView(R.string.localizable.reviewModelUnavailable(), systemImage: "square.3.layers.3d")
+            } else {
+                WebView(canvas.page)
+                    .accessibilityLabel(R.string.localizable.reviewAssessedDiagram())
+            }
+        }
+        .task {
+            await canvas.recoverFromTerminations()
+        }
+        .task(id: input) {
+            canvas.onSelect = onSelect
+            await canvas.render(input)
         }
     }
 }
 
-private struct ModelCanvasWebView: UIViewRepresentable {
+/// Everything the viewer needs to draw the model and to highlight the selected feedback.
+private struct ModelReviewInput: Hashable {
+    struct Feedback: Hashable {
+        let detailText: String
+        let reference: String?
+        let credits: Double?
+        let positive: Bool?
+
+        init(_ feedback: StudentFeedback) {
+            detailText = feedback.message
+            reference = feedback.reference
+            credits = feedback.credits
+            positive = feedback.positive
+        }
+
+        var json: [String: Any] {
+            var json: [String: Any] = ["detailText": detailText]
+            json["reference"] = reference
+            json["credits"] = credits
+            json["positive"] = positive
+            return json
+        }
+    }
+
     let model: String
-    let diagramType: String?
-    let feedback: [StudentFeedback]
+    let diagramType: String
+    let feedback: [Feedback]
     let selectedReference: String?
     let darkMode: Bool
-    @Binding var failure: String?
-    let onSelect: (String) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
-    func makeUIView(context: Context) -> WKWebView {
-        let configuration = WKWebViewConfiguration()
+    func encoded() throws -> String {
+        let payload: [String: Any] = [
+            "model": try JSONSerialization.jsonObject(with: Data(model.utf8)),
+            "diagramType": diagramType,
+            "feedback": feedback.map(\.json),
+            "selectedReference": selectedReference as Any? ?? NSNull(),
+            "darkMode": darkMode
+        ]
+        return try JSONSerialization.data(withJSONObject: payload, options: .sortedKeys).base64EncodedString()
+    }
+}
+
+@MainActor
+@Observable
+private final class ModelReviewCanvasModel {
+    private enum Message: String, CaseIterable {
+        case ready = "modelReady"
+        case error = "modelError"
+        case selection = "modelSelection"
+    }
+
+    let page: WebPage
+    private(set) var failed = false
+    @ObservationIgnored var onSelect: (String) -> Void = { _ in }
+    private var isReady = false
+    private var pending: ModelReviewInput?
+    private var rendered: String?
+    private let viewer: URL?
+    private static let maxRecoveries = 3
+
+    init() {
+        var configuration = WebPage.Configuration()
         configuration.websiteDataStore = .nonPersistent()
-        for name in ["modelSelection", "modelReady", "modelError"] { configuration.userContentController.add(context.coordinator, name: name) }
-        let view = WKWebView(frame: .zero, configuration: configuration)
-        view.navigationDelegate = context.coordinator
-        view.isInspectable = false
-        view.allowsLinkPreview = false
-        view.isOpaque = false
-        context.coordinator.webView = view
-        guard let file = Bundle.module.url(forResource: "index", withExtension: "html", subdirectory: "ModelReview") else {
-            DispatchQueue.main.async { failure = ReviewCopy.text("review.modelUnavailable") }
-            return view
+        let handler = MessageHandler()
+        for message in Message.allCases {
+            configuration.userContentController.add(handler, name: message.rawValue)
         }
-        context.coordinator.directory = file.deletingLastPathComponent()
-        view.loadFileURL(file, allowingReadAccessTo: file.deletingLastPathComponent())
-        return view
+        let viewer = Bundle.module.url(forResource: "index", withExtension: "html", subdirectory: "ModelReview")
+        self.viewer = viewer
+        page = WebPage(configuration: configuration,
+                       navigationDecider: ViewerNavigationDecider(directory: viewer?.deletingLastPathComponent()))
+        page.isInspectable = false
+        handler.onMessage = { [weak self] name, body in self?.receive(name, body: body) }
+        if let viewer {
+            page.load(URLRequest(url: viewer))
+        } else {
+            failed = true
+        }
     }
-    func updateUIView(_ view: WKWebView, context: Context) {
-        context.coordinator.parent = self
-        context.coordinator.render()
-    }
-    static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
-        view.stopLoading()
-        for name in ["modelSelection", "modelReady", "modelError"] { view.configuration.userContentController.removeScriptMessageHandler(forName: name) }
-        view.loadHTMLString("", baseURL: nil)
-        view.navigationDelegate = nil
-    }
-    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
-        var parent: ModelCanvasWebView
-        weak var webView: WKWebView?
-        var directory: URL?
-        var ready = false
-        var previous: String?
-        init(parent: ModelCanvasWebView) { self.parent = parent }
-        func render() {
-            guard ready, let webView else { return }
+
+    /// The system ends the web content process under memory pressure. The page is blank afterwards, so it is loaded and drawn again.
+    func recoverFromTerminations() async {
+        var recoveries = 0
+        while !Task.isCancelled, !failed {
             do {
-                let model = try JSONSerialization.jsonObject(with: Data(parent.model.utf8))
-                let feedback: [[String: Any]] = parent.feedback.map { item in
-                    var publicItem: [String: Any] = ["detailText": item.message]
-                    if let reference = item.reference { publicItem["reference"] = reference }
-                    if let credits = item.credits { publicItem["credits"] = credits }
-                    if let positive = item.positive { publicItem["positive"] = positive }
-                    return publicItem
+                for try await _ in page.navigations {}
+                return
+            } catch WebPage.NavigationError.webContentProcessTerminated {
+                recoveries += 1
+                guard recoveries <= Self.maxRecoveries else {
+                    failed = true
+                    return
                 }
-                let payload: [String: Any] = ["model": model, "diagramType": parent.diagramType ?? "ClassDiagram",
-                                              "feedback": feedback, "selectedReference": parent.selectedReference as Any? ?? NSNull(), "darkMode": parent.darkMode]
-                let base64 = try JSONSerialization.data(withJSONObject: payload, options: .sortedKeys).base64EncodedString()
-                guard previous != base64 else { return }
-                previous = base64
-                webView.evaluateJavaScript("window.ArtemisModelReview.renderBase64('\(base64)')") { [weak self] value, error in
-                    if error != nil || (value as? [String: Any])?["ok"] as? Bool == false { self?.parent.failure = ReviewCopy.text("review.modelUnavailable") }
-                }
-            } catch { parent.failure = ReviewCopy.text("review.modelUnavailable") }
-        }
-        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            webView.evaluateJavaScript("window.ArtemisModelReview?.isReady === true") { [weak self] value, _ in
-                if value as? Bool == true { self?.ready = true; self?.render() }
+                isReady = false
+                rendered = nil
+                if let viewer { page.load(URLRequest(url: viewer)) }
+            } catch {
+                return
             }
         }
-        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-            guard let url = navigationAction.request.url, url.isFileURL, let directory,
-                  url.standardizedFileURL.path.hasPrefix(directory.standardizedFileURL.path + "/") else { decisionHandler(.cancel); return }
-            decisionHandler(.allow)
+    }
+
+    func render(_ input: ModelReviewInput) async {
+        pending = input
+        guard isReady, !failed else { return }
+        do {
+            let payload = try input.encoded()
+            guard payload != rendered else { return }
+            rendered = payload
+            let result = try await page.callJavaScript("return window.ArtemisModelReview.renderBase64(payload)",
+                                                       arguments: ["payload": payload])
+            if (result as? [String: Any])?["ok"] as? Bool == false {
+                failed = true
+            }
+        } catch {
+            // A newer input cancels this task. Its result is not an error of the viewer.
+            if Task.isCancelled {
+                rendered = nil
+            } else {
+                failed = true
+            }
         }
+    }
+
+    private func receive(_ name: String, body: Any) {
+        switch Message(rawValue: name) {
+        case .ready:
+            isReady = true
+            if let pending {
+                Task { await render(pending) }
+            }
+        case .error:
+            failed = true
+        case .selection:
+            if let reference = (body as? [String: Any])?["reference"] as? String {
+                onSelect(reference)
+            }
+        case nil:
+            break
+        }
+    }
+
+    private final class MessageHandler: NSObject, WKScriptMessageHandler {
+        var onMessage: ((String, Any) -> Void)?
+
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
             guard message.frameInfo.isMainFrame else { return }
-            switch message.name {
-            case "modelReady": ready = true; render()
-            case "modelError": parent.failure = ReviewCopy.text("review.modelUnavailable")
-            case "modelSelection":
-                if let reference = (message.body as? [String: Any])?["reference"] as? String { parent.onSelect(reference) }
-            default: break
-            }
+            onMessage?(message.name, message.body)
+        }
+    }
+
+    /// The viewer is a local page. It never navigates to the web.
+    private struct ViewerNavigationDecider: WebPage.NavigationDeciding {
+        let directory: URL?
+
+        func decidePolicy(for action: WebPage.NavigationAction, preferences: inout WebPage.NavigationPreferences) async -> WKNavigationActionPolicy {
+            guard let url = action.request.url, url.isFileURL, let directory,
+                  url.standardizedFileURL.path.hasPrefix(directory.standardizedFileURL.path + "/") else { return .cancel }
+            return .allow
         }
     }
 }

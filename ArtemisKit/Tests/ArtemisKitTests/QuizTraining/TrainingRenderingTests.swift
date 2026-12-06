@@ -12,7 +12,7 @@ final class TrainingRenderingTests: XCTestCase {
         """
         let question = try JSONDecoder().decode(DTO.QuizQuestionTraining.self, from: Data(json.utf8))
         let service = TrainingStub(pages: [.init(questions: [question], hasNext: false)])
-        let model = QuizTrainingViewModel(courseId: 7, transport: service)
+        let model = service.makeModel(courseId: 7)
         await model.loadQuestions()
         let window = try makeTestWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         defer { window.isHidden = true; window.rootViewController = nil }

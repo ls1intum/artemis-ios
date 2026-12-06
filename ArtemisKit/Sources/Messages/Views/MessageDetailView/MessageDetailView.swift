@@ -15,7 +15,7 @@ import SwiftUI
 @MainActor
 struct MessageDetailView: View {
 
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
     @ObservedObject var viewModel: ConversationViewModel
     @Binding private var message: DataState<BaseMessage>
 
@@ -42,6 +42,7 @@ struct MessageDetailView: View {
                         answers(of: message, proxy: proxy)
                     }
                     .scrollDismissesKeyboard(.interactively)
+                    .scrollEdgeEffectStyle(.soft, for: .top)
                 }
                 if !((viewModel.conversation.baseConversation as? Channel)?.isArchived ?? false),
                    let message = message as? Message {

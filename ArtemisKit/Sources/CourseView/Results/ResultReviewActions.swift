@@ -13,18 +13,18 @@ extension ResultReviewPage {
                 if let previewURL {
                     QuickLookController(url: previewURL).frame(minHeight: 520)
                 } else {
-                    Button(ReviewCopy.text("review.openFile")) { Task { await loadFile(file) } }
+                    Button(R.string.localizable.reviewOpenFile()) { Task { await loadFile(file) } }
                         .buttonStyle(.borderedProminent).disabled(fileLoading)
                     if fileLoading { ProgressView() }
                     if let previewError { Text(previewError).foregroundStyle(.secondary) }
                 }
-            } else { unavailable("review.sourceUnavailable") }
+            } else { unavailable(R.string.localizable.reviewSourceUnavailable()) }
         }
     }
 
     func programmingWork(_ document: ReviewDocument) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(ReviewCopy.text("review.assessedCode")).font(.title2.bold())
+            Text(R.string.localizable.reviewAssessedCode()).font(.title2.bold())
             if let commit = document.submission.commitHash {
                 Text(commit).font(.caption.monospaced()).textSelection(.enabled)
             }
@@ -35,12 +35,12 @@ extension ResultReviewPage {
                       let reference = document.feedback[index].sourceReference else { return nil }
                     return ReviewCodeLocation(reference: reference)
                 }))
-            } else { unavailable("review.selectCodeFeedback") }
+            } else { unavailable(R.string.localizable.reviewSelectCodeFeedback()) }
             if sourceSelection.loading { ProgressView() }
-            if let sourceError = sourceSelection.error { Text(ReviewCopy.text("review.sourceUnavailable") + " " + ReviewCopy.error(sourceError)).foregroundStyle(.secondary) }
-            DisclosureGroup(ReviewCopy.text("review.logs")) {
+            if let sourceError = sourceSelection.error { Text(R.string.localizable.reviewSourceUnavailable() + " " + ReviewError.message(for: sourceError)).foregroundStyle(.secondary) }
+            DisclosureGroup(R.string.localizable.reviewLogs()) {
                 if let logs {
-                    if logs.isEmpty { unavailable("review.noLogs") }
+                    if logs.isEmpty { unavailable(R.string.localizable.reviewNoLogs()) }
                     ForEach(Array(logs.enumerated()), id: \.offset) { _, entry in
                         VStack(alignment: .leading, spacing: 4) {
                             if let time = entry.time { Text(time).font(.caption).foregroundStyle(.secondary) }
@@ -48,7 +48,7 @@ extension ResultReviewPage {
                         }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
                     }
                 } else {
-                    Button(ReviewCopy.text("review.loadLogs")) { Task { await loadLogs() } }.disabled(logsLoading)
+                    Button(R.string.localizable.reviewLoadLogs()) { Task { await loadLogs() } }.disabled(logsLoading)
                     if logsLoading { ProgressView() }
                     if let logsError { Text(logsError).foregroundStyle(.secondary) }
                 }
@@ -63,76 +63,65 @@ extension ResultReviewPage {
             if let submission = participation.submissions?.first(where: { $0.id == Int64(reference.submissionID) }),
                let questions = participation.exercise?.quizQuestions {
                 QuizResultReview(questions: questions, answers: submission.submittedAnswers ?? [])
-            } else { unavailable("review.sourceUnavailable") }
+            } else { unavailable(R.string.localizable.reviewSourceUnavailable()) }
         case .liveQuiz:
-            unavailable("review.quizWithheld")
-        default: unavailable("review.sourceUnavailable")
+            unavailable(R.string.localizable.reviewQuizWithheld())
+        default: unavailable(R.string.localizable.reviewSourceUnavailable())
         }
     }
 
     @MainActor
     func loadFile(_ path: String) async {
-        guard let transport, transport.isCurrent else { clear(); return }
         let selected = reference
         let generation = self.generation
         fileLoading = true; previewError = nil
         defer { if self.generation == generation { fileLoading = false } }
         do {
-            let normalized: String
-            if path.hasPrefix("/api/") || path.hasPrefix("api/") || path.hasPrefix("http") {
-                normalized = path
-            } else {
-                normalized = "/api/core/files/" + path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            }
-            let data = try await transport.data(normalized)
-            guard reference == selected, self.generation == generation, transport.isCurrent else { return }
+            let data = try await service.getSubmittedFile(path: path)
+            guard reference == selected, self.generation == generation else { return }
             let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let name = URL(string: path)?.lastPathComponent ?? "submission"
             let url = directory.appendingPathComponent(name.isEmpty ? "submission" : name)
             try data.write(to: url, options: [.atomic, .completeFileProtection])
-            guard reference == selected, self.generation == generation, transport.isCurrent else { try? FileManager.default.removeItem(at: directory); return }
+            guard reference == selected, self.generation == generation else { try? FileManager.default.removeItem(at: directory); return }
             previewURL = url
         } catch { handle(error, selected: selected, generation: generation) { previewError = $0 } }
     }
 
     @MainActor
     func loadSource(_ name: String) async {
-        guard let transport, transport.isCurrent else { clear(); return }
         guard let commit = document?.submission.commitHash else { sourceSelection.clear(); return }
         let selected = reference
         let generation = self.generation
-        await sourceSelection.load(file: name, reference: selected, commit: commit, reader: transport)
+        await sourceSelection.load(file: name, reference: selected, commit: commit, service: service)
         guard self.generation == generation, reference == selected else { return }
-        if !transport.isCurrent { clear() }
-        if let sourceError = sourceSelection.error, case ReviewError.denied = sourceError { clear(); error = ReviewCopy.text("review.denied") }
+        if let sourceError = sourceSelection.error, case ReviewError.denied = sourceError { clear(); error = R.string.localizable.reviewDenied() }
     }
 
     @MainActor
     func loadLogs() async {
-        guard let transport, transport.isCurrent else { clear(); return }
         let selected = reference
         let generation = self.generation
         logsLoading = true; logsError = nil
         defer { if self.generation == generation { logsLoading = false } }
         do {
-            let loaded = try await transport.read([ReviewBuildLog].self, path: "/api/programming/participations/\(selected.participationID)/buildlogs?resultId=\(selected.resultID)")
-            guard reference == selected, self.generation == generation, transport.isCurrent else { return }
+            let loaded = try await service.getBuildLogs(participationId: selected.participationID, resultId: selected.resultID)
+            guard reference == selected, self.generation == generation else { return }
             logs = loaded
         } catch { handle(error, selected: selected, generation: generation) { logsError = $0 } }
     }
 
     @MainActor
     func loadLong(_ index: Int) async {
-        guard let transport, transport.isCurrent, let document, document.feedback.indices.contains(index), let id = document.feedback[index].id else { return }
+        guard let document, document.feedback.indices.contains(index), let id = document.feedback[index].id else { return }
         let selected = reference
         let generation = self.generation
         longLoading.insert(index); longErrors.remove(index)
         defer { if self.generation == generation { longLoading.remove(index) } }
         do {
-            let data = try await transport.data("/api/assessment/feedbacks/\(id)/long-feedback")
-            guard reference == selected, self.generation == generation, transport.isCurrent, self.document?.feedback.indices.contains(index) == true else { return }
-            guard let fullMessage = String(bytes: data, encoding: .utf8) else { throw ReviewError.identity }
+            let fullMessage = try await service.getLongFeedback(feedbackId: id)
+            guard reference == selected, self.generation == generation, self.document?.feedback.indices.contains(index) == true else { return }
             self.document?.feedback[index].detailText = fullMessage
             self.document?.feedback[index].hasLongFeedbackText = false
         } catch { handle(error, selected: selected, generation: generation) { _ in longErrors.insert(index) } }
@@ -140,27 +129,25 @@ extension ResultReviewPage {
 
     @MainActor
     func loadSolution() async {
-        guard let transport, transport.isCurrent else { clear(); return }
         let selected = reference
         let generation = self.generation
         solutionLoading = true; solutionError = nil
         defer { if self.generation == generation { solutionLoading = false } }
         do {
-            let loaded = try await transport.read(ReviewExercise.self, path: "/api/exercise/exercises/\(selected.exerciseID)/example-solution")
-            guard reference == selected, self.generation == generation, transport.isCurrent, loaded.id == selected.exerciseID else { return }
+            let loaded = try await service.getExampleSolution(exerciseId: selected.exerciseID)
+            guard reference == selected, self.generation == generation else { return }
             solution = loaded
         } catch {
             // A solution can be independently withheld while the selected result remains available.
-            guard reference == selected, self.generation == generation, transport.isCurrent else { return }
-            solutionError = ReviewCopy.text("review.solutionUnavailable")
+            guard reference == selected, self.generation == generation else { return }
+            solutionError = R.string.localizable.reviewSolutionUnavailable()
         }
     }
 
     @MainActor
     func handle(_ error: Error, selected: ReviewReference, generation: UUID, display: (String) -> Void) {
         guard reference == selected, self.generation == generation else { return }
-        if !((transport?.isCurrent) ?? false) { clear(); return }
-        if case ReviewError.denied = error { clear(); self.error = ReviewCopy.text("review.denied"); return }
-        display(ReviewCopy.error(error))
+        if case ReviewError.denied = error { clear(); self.error = R.string.localizable.reviewDenied(); return }
+        display(ReviewError.message(for: error))
     }
 }
