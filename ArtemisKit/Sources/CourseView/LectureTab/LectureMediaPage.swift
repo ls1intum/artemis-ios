@@ -54,11 +54,11 @@ struct LectureMediaPage: View {
                 .onAppear { viewModel.completePresentedUnitIfNeeded() }
             } else {
                 ContentUnavailableView {
-                    Label("Lecture unit is unavailable", systemImage: "doc.questionmark")
+                    Label(R.string.localizable.lectureUnitUnavailable(), systemImage: "doc.questionmark")
                 } description: {
-                    Text("The referenced lecture unit could not be opened.")
+                    Text(R.string.localizable.lectureUnitCouldNotBeOpened())
                 } actions: {
-                    Button("Retry") { Task { await viewModel.retryTarget() } }
+                    Button(R.string.localizable.retry()) { Task { await viewModel.retryTarget() } }
                 }
             }
         }

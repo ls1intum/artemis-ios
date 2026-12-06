@@ -163,19 +163,19 @@ private struct MessageURLHandlerViewModifier: ViewModifier {
                                                 tabs: tabs)))
             .overlay(alignment: .topTrailing) {
                 if cellViewModel.lectureReferenceLookup?.loading == true {
-                    ProgressView().accessibilityLabel("Opening lecture")
+                    ProgressView().accessibilityLabel(R.string.localizable.openingLecture())
                 }
             }
             .onDisappear { cellViewModel.lectureReferenceLookup?.cancel() }
-            .alert("Lecture could not be opened", isPresented: Binding(
+            .alert(R.string.localizable.lectureCouldNotBeOpened(), isPresented: Binding(
                 get: { cellViewModel.lectureReferenceLookup?.failure != nil },
                 set: { if !$0 { cellViewModel.lectureReferenceLookup?.failure = nil } }
             )) {
-                Button("Retry") {
+                Button(R.string.localizable.retry()) {
                     if let lookup = cellViewModel.lectureReferenceLookup { Task { await lookup.retry() } }
                 }
-                Button("Open lectures") { cellViewModel.lectureReferenceLookup?.showLectures() }
-                Button("Cancel", role: .cancel) { cellViewModel.lectureReferenceLookup?.failure = nil }
+                Button(R.string.localizable.openLectures()) { cellViewModel.lectureReferenceLookup?.showLectures() }
+                Button(R.string.localizable.cancel(), role: .cancel) { cellViewModel.lectureReferenceLookup?.failure = nil }
             } message: {
                 Text(cellViewModel.lectureReferenceLookup?.failure?.message ?? "")
             }

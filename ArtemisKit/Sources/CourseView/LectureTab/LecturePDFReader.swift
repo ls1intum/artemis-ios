@@ -17,11 +17,11 @@ struct LecturePDFReader: View {
         Group {
             if restorationError {
                 ContentUnavailableView {
-                    Label("Reading position could not be restored", systemImage: "doc.questionmark")
+                    Label(R.string.localizable.pdfPositionNotRestored(), systemImage: "doc.questionmark")
                 } description: {
-                    Text("Try again, or export the PDF to another app.")
+                    Text(R.string.localizable.pdfTryAgainOrExport())
                 } actions: {
-                    Button("Retry") { readerGeneration = UUID(); restorationError = false }
+                    Button(R.string.localizable.retry()) { readerGeneration = UUID(); restorationError = false }
                 }
             } else if let document, document.pageCount > 0 {
                 VStack(spacing: 0) {
@@ -29,11 +29,11 @@ struct LecturePDFReader: View {
                         .id(readerGeneration)
                     Divider()
                     Stepper(value: $page, in: 0...(document.pageCount - 1)) {
-                        Text("Page \(page + 1) of \(document.pageCount)")
+                        Text(R.string.localizable.pdfPageOfCount(page + 1, document.pageCount))
                             .monospacedDigit()
                     }
                     .padding()
-                    .accessibilityLabel("PDF page")
+                    .accessibilityLabel(R.string.localizable.pdfPageLabel())
                     .accessibilityValue("\(page + 1) of \(document.pageCount)")
                 }
             } else if loaded {
@@ -43,12 +43,12 @@ struct LecturePDFReader: View {
                     : "Export the file to try another app."
                 ContentUnavailableView(title, systemImage: "doc.questionmark", description: Text(message))
             } else {
-                ProgressView("Opening PDF…")
+                ProgressView(R.string.localizable.pdfOpening())
             }
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
+                ShareLink(item: url) { Label(R.string.localizable.share(), systemImage: "square.and.arrow.up") }
             }
         }
         .task {

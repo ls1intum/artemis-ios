@@ -83,7 +83,7 @@ struct LectureAttachmentSheet: View {
             let normalized = link.hasPrefix("/api/core/files/") || URL(string: link)?.scheme != nil ? link : "/api/core/files/\(link)"
             result = await loadFile(normalized, selection.attachment?.name)
         } else {
-            result = .failure(error: UserFacingError(title: "There is no download link for this attachment."))
+            result = .failure(error: UserFacingError(title: R.string.localizable.lectureAttachmentNoDownloadLink()))
         }
         if selection.studentVersion != nil, case .done(let file) = result {
             result = .done(response: LectureAttachmentFile(url: file.url, studentVersion: true))
@@ -101,7 +101,7 @@ struct LectureAttachmentSheet: View {
         if let original = selection.originalSlideNumber, case .done(let file) = result {
             guard let page = LectureMediaSlidePage.page(original: original, visibleNumbers: selection.visibleSlideNumbers ?? [], studentVersion: file.studentVersion) else {
                 removeTemporaryFile(result.value)
-                previewState = .failure(error: UserFacingError(title: "The referenced slide is unavailable."))
+                previewState = .failure(error: UserFacingError(title: R.string.localizable.lectureSlideUnavailable()))
                 return
             }
             resolvedPage = page
@@ -113,7 +113,7 @@ struct LectureAttachmentSheet: View {
             previewState = .done(response: LectureAttachmentPreview(file: file, page: resolvedPage, identity: loadedIdentity))
         case .failure(let error): previewState = .failure(error: error)
         case .loading:
-            previewState = .failure(error: UserFacingError(title: "The attachment could not be loaded. Try again."))
+            previewState = .failure(error: UserFacingError(title: R.string.localizable.lectureAttachmentLoadFailed()))
         }
     }
     private func selection(for request: UUID, snapshot: LectureMediaSession) async -> LectureAttachmentSelection? {
@@ -134,7 +134,7 @@ struct LectureAttachmentSheet: View {
                                               originalSlideNumber: access.originalSlideNumber, visibleSlideNumbers: access.visibleSlideNumbers)
         case .failure(let error): previewState = .failure(error: error)
         case .loading:
-            previewState = .failure(error: UserFacingError(title: "Slide information could not be loaded. Try again."))
+            previewState = .failure(error: UserFacingError(title: R.string.localizable.lectureSlideInfoLoadFailed()))
         }
         return nil
     }
@@ -187,7 +187,8 @@ struct AttachmentUnitContent: View {
                     if let source = unit.videoSource, let url = URL(string: source), LectureMediaSource.classify(url) != .invalid {
                         LectureVideoContent(unit: unit, videoSource: url, identity: identity)
                     } else {
-                        ContentUnavailableView("Media is unavailable", systemImage: "video.slash", description: Text("The lecture has no valid video link. Try opening its slides."))
+                        ContentUnavailableView(R.string.localizable.lectureMediaUnavailable(), systemImage: "video.slash",
+                                               description: Text(R.string.localizable.lectureMediaUnavailableDescription()))
                     }
                 }
                 .toolbar {
@@ -205,14 +206,14 @@ struct AttachmentUnitContent: View {
                                 )
                                     .navigationTitle(attachment.name ?? "Slides")
                             } label: {
-                                Label("Slides", systemImage: "doc.richtext")
+                                Label(R.string.localizable.lectureSlides(), systemImage: "doc.richtext")
                             }
                         }
                     }
                 }
             }
         } else {
-            ContentUnavailableView("Attachment is unavailable", systemImage: "doc.questionmark")
+            ContentUnavailableView(R.string.localizable.lectureAttachmentUnavailable(), systemImage: "doc.questionmark")
         }
     }
 }

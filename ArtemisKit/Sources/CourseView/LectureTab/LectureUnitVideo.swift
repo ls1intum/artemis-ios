@@ -11,8 +11,8 @@ struct LectureVideoContent: View {
     let identity: String
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var session = UserSessionFactory.shared
-    @StateObject private var playback: LectureVideoPlayback
-    @StateObject private var providerPlayback = LectureProviderPlayback()
+    @State private var playback: LectureVideoPlayback
+    @State private var providerPlayback = LectureProviderPlayback()
     @State private var snapshot = LectureMediaSession.capture()
     @State private var sessionValid = true
 
@@ -20,7 +20,7 @@ struct LectureVideoContent: View {
         self.unit = unit
         self.videoSource = videoSource
         self.identity = identity
-        _playback = StateObject(wrappedValue: LectureVideoPlayback(source: videoSource, identity: identity))
+        _playback = State(initialValue: LectureVideoPlayback(source: videoSource, identity: identity))
     }
 
     var body: some View {
@@ -33,16 +33,16 @@ struct LectureVideoContent: View {
                     if let player = playback.player { LectureVideoPlayer(player: player, playback: playback) }
                     switch playback.state {
                     case .loading:
-                        ProgressView("Loading video…")
+                        ProgressView(R.string.localizable.videoLoading())
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background(.background)
                     case .failed(let message):
                         ContentUnavailableView {
-                            Label("Video could not be played", systemImage: "video.slash")
+                            Label(R.string.localizable.videoCouldNotBePlayed(), systemImage: "video.slash")
                         } description: {
                             Text(message)
                         } actions: {
-                            Button("Retry") { Task { await playback.load() } }
+                            Button(R.string.localizable.retry()) { Task { await playback.load() } }
                         }
                         .background(.background)
                     case .ready: EmptyView()
@@ -62,13 +62,13 @@ struct LectureVideoContent: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding()
                         }
-                        .navigationTitle("About video")
+                        .navigationTitle(R.string.localizable.aboutVideo())
                     } label: {
-                        Label("About video", systemImage: "info.circle")
+                        Label(R.string.localizable.aboutVideo(), systemImage: "info.circle")
                     }
                 }
                 if sessionValid {
-                    Link(destination: videoSource) { Label("Open in browser", systemImage: "safari") }
+                    Link(destination: videoSource) { Label(R.string.localizable.openInBrowser(), systemImage: "safari") }
                 }
             }
         }
@@ -168,13 +168,13 @@ private struct LectureProviderContent: View {
     var body: some View {
         ZStack {
             LectureProviderPlayer(url: url, active: active, playback: playback, loading: $loading, failed: $failed).id(attempt)
-            if loading { ProgressView("Loading provider…") }
+            if loading { ProgressView(R.string.localizable.providerLoading()) }
             if failed {
                 VStack(spacing: 12) {
-                    Label("Provider could not be opened", systemImage: "network.slash").font(.headline)
-                    Text("Try again, or use Open in browser if this provider requires a separate login.")
+                    Label(R.string.localizable.providerCouldNotBeOpened(), systemImage: "network.slash").font(.headline)
+                    Text(R.string.localizable.providerTryAgain())
                         .font(.callout).multilineTextAlignment(.center)
-                    Button("Retry") { loading = true; failed = false; attempt = UUID() }
+                    Button(R.string.localizable.retry()) { loading = true; failed = false; attempt = UUID() }
                 }
                 .padding()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -231,7 +231,7 @@ private struct LectureProviderPlayer: UIViewRepresentable {
 }
 
 @MainActor
-final class LectureProviderPlayback: ObservableObject {
+final class LectureProviderPlayback {
     private weak var webView: WKWebView?
     func attach(_ view: WKWebView) {
         if webView !== view { webView?.pauseAllMediaPlayback() }

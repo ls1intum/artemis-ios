@@ -356,7 +356,7 @@ struct LectureUnitContent: View {
         case .text(let text): TextUnitContent(textUnit: text)
         case .online(let online): OnlineUnitContent(onlineUnit: online)
         case .unknown, .exercise:
-            ContentUnavailableView("Lecture unit is unavailable", systemImage: "doc.questionmark")
+            ContentUnavailableView(R.string.localizable.lectureUnitUnavailable(), systemImage: "doc.questionmark")
         }
     }
 }

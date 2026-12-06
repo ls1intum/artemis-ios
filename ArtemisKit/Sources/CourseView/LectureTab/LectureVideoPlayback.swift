@@ -1,12 +1,12 @@
 import AVKit
-import Combine
 import Foundation
 
 @MainActor
-final class LectureVideoPlayback: ObservableObject {
+@Observable
+final class LectureVideoPlayback {
     enum State: Equatable { case loading, ready, failed(String) }
-    @Published private(set) var state: State = .loading
-    @Published private(set) var player: AVPlayer?
+    private(set) var state: State = .loading
+    private(set) var player: AVPlayer?
     private let source: URL
     private let snapshot: LectureMediaSession?
     private let progress: LectureMediaProgress?
