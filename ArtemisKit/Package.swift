@@ -231,7 +231,6 @@ let package = Package(
             name: "ArtemisKitTests",
             dependencies: [
                 "CourseView",
-                "Quiz",
                 "Messages",
                 "Notifications",
                 "Quiz",
