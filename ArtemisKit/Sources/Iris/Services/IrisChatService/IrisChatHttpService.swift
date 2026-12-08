@@ -23,6 +23,7 @@ protocol IrisChatHttpService {
     func sendMessage(sessionId: Int, request: IrisMessageRequestDTO) async -> DataState<IrisMessageResponseDTO>
     func resendMessage(sessionId: Int, messageId: Int) async -> DataState<IrisMessageResponseDTO>
     func rateMessage(sessionId: Int, messageId: Int, helpful: Bool) async -> DataState<IrisMessageResponseDTO>
+    func chooseSolution(sessionId: Int, messageId: Int, choice: IrisSolutionChoice) async -> DataState<IrisMessageResponseDTO>
 }
 
 enum IrisChatHttpServiceFactory: DependencyFactory {

@@ -50,6 +50,12 @@ struct IrisMessageRow: View {
                     if let text = block.textContent {
                         ArtemisMarkdownView(string: text)
                             .foregroundStyle(.primary)
+                    } else if case .solutionOffer(let offer)? = block.attributes {
+                        IrisSolutionOfferView(offer: offer) { choice in
+                            viewModel.canChooseSolution(choice, on: message)
+                        } onChoose: { choice in
+                            Task { await viewModel.chooseSolution(choice, on: message) }
+                        }
                     }
                 }
                 if message.id != nil {

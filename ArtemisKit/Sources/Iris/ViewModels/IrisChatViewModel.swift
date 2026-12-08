@@ -51,9 +51,29 @@ final class IrisChatViewModel {
 
     /// True while the last known message is the user's — i.e. we sent it but the
     /// reply (which only arrives over the websocket `MESSAGE` payload)
-    /// hasn't landed yet. Drives the inline loading indicator.
+    /// hasn't landed yet — or while Iris answers a clicked solution choice.
+    /// Drives the inline loading indicator.
     var isAwaitingResponse: Bool {
-        messages.value?.last?.sender == .user
+        messages.value?.last?.sender == .user || latestOfferMessage?.solutionOffer?.isAwaitingAnswer == true
+    }
+
+    /// True while the request of a clicked solution choice is in flight.
+    private(set) var isChoosingSolution = false
+
+    /// The message with the newest solution offer of Iris' current turn, that is
+    /// since the student's last own message or the last context switch. Only it
+    /// can still be answered; a later proactive message of Iris keeps it open.
+    /// Mirrors the server's `IrisSolutionOfferDTO.latestIn`.
+    private var latestOfferMessage: IrisMessageResponseDTO? {
+        messages.value?
+            .reversed()
+            .prefix { $0.sender != .user && $0.sender != .ctxswap }
+            .first { $0.solutionOffer != nil }
+    }
+
+    /// A choice belongs to the committed context, so it waits until a newly chosen one is sent.
+    private var hasUnsentContext: Bool {
+        pendingContext.map { $0 != committedContext } ?? false
     }
 
     /// First non-internal stage that isn't `done`/`skipped`. Covers `inProgress`,
@@ -184,6 +204,41 @@ final class IrisChatViewModel {
             case .loading:
                 break
             }
+        }
+    }
+
+    /// Whether the buttons of the solution offer in `message` can be tapped now.
+    func canChooseSolution(on message: IrisMessageResponseDTO) -> Bool {
+        guard let id = message.id, message.solutionOffer?.response == nil else { return false }
+        return id == latestOfferMessage?.id && !isChoosingSolution && !isAwaitingResponse && !hasUnsentContext
+    }
+
+    /// Whether `choice` can be tapped now. Declining the summary starts no
+    /// answer of Iris, so it stays available at the rate limit.
+    func canChooseSolution(_ choice: IrisSolutionChoice, on message: IrisMessageResponseDTO) -> Bool {
+        canChooseSolution(on: message) && (choice == .skipSummary || rateLimitInfo?.isExceeded != true)
+    }
+
+    /// Answers the solution offer in `message` with a button. The answer of Iris
+    /// arrives over the websocket like any other reply.
+    func chooseSolution(_ choice: IrisSolutionChoice, on message: IrisMessageResponseDTO) async {
+        guard let id = message.id, canChooseSolution(choice, on: message) else { return }
+        let offerBeforeChoice = messages.value?.first { $0.id == id }
+        isChoosingSolution = true
+        defer { isChoosingSolution = false }
+
+        let result = await httpService.chooseSolution(sessionId: sessionPath.sessionId, messageId: id, choice: choice)
+        switch result {
+        case .done(let response):
+            // The websocket may already have delivered a newer state of the offer,
+            // such as the id of its answer or its reopening after a failed run; keep that.
+            if messages.value?.first(where: { $0.id == id }) == offerBeforeChoice {
+                upsert(message: response)
+            }
+        case .failure(let error):
+            self.error = error
+        case .loading:
+            break
         }
     }
 
