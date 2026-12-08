@@ -5,6 +5,7 @@
 //  Created by Senan Aslan on 09.05.26.
 //
 
+import Common
 import Foundation
 import SharedModels
 
@@ -62,17 +63,17 @@ struct IrisMessageContentResponseDTO: Decodable, Hashable {
 }
 
 /// Decoded `attributes` object of a content block. The server keeps this field
-/// generic; which payload it carries is decided by a specific marker key —
-/// `transition` for context switches, the value of `type` for solution offers. If no known marker is present
-/// (e.g. a future payload type), it decodes to ``unknown`` instead of failing the
-/// message.
+/// generic; which payload it carries is decided by a marker — the key
+/// `transition` for context switches, the `type` value `solution-offer` for
+/// solution offers. A payload without a recognised marker (e.g. a future
+/// payload type) or a solution offer that cannot be decoded becomes
+/// ``unknown`` instead of failing the message.
 enum IrisContentAttributes: Hashable {
     case contextSwitch(IrisContextSwitchAttributes)
     case solutionOffer(IrisSolutionOffer)
     case unknown
 
-    /// Family-specific marker keys. None is treated as a fallback: their
-    /// absence is what defines ``unknown``.
+    /// Family-specific marker keys. None is treated as a fallback.
     private enum MarkerKey: String, CodingKey {
         case transition  // context-switch
         case type  // solution offer and other typed payloads
@@ -91,14 +92,16 @@ extension IrisContentAttributes: Decodable {
 
         // A missing or non-string `type` only means the block is no solution offer.
         if (try? markers.decode(String.self, forKey: .type)) == IrisSolutionOffer.type {
-            // A malformed offer only loses its buttons; the text of the answer must still render.
-            if let offer = try? IrisSolutionOffer(from: decoder) {
-                self = .solutionOffer(offer)
+            do {
+                self = .solutionOffer(try IrisSolutionOffer(from: decoder))
                 return
+            } catch {
+                // A malformed offer only loses its buttons; the text of the answer must still render.
+                log.error("Could not decode an Iris solution offer: \(error)")
             }
         }
 
-        // No known marker present → unknown/future family.
+        // No recognised or decodable payload → unknown/future family.
         self = .unknown
     }
 }

@@ -54,11 +54,41 @@ final class IrisChatViewModel {
     /// hasn't landed yet — or while Iris answers a clicked solution choice.
     /// Drives the inline loading indicator.
     var isAwaitingResponse: Bool {
-        messages.value?.last?.sender == .user || latestOfferMessage?.solutionOffer?.isAwaitingAnswer == true
+        messages.value?.last?.sender == .user || isAwaitingChoiceAnswer
     }
 
-    /// True while the request of a clicked solution choice is in flight.
-    private(set) var isChoosingSolution = false
+    /// Progress of a solution choice made in this chat.
+    private enum SolutionChoiceState {
+        case idle
+        /// The request is in flight.
+        case sending(messageId: Int, startsAnswer: Bool)
+        /// The server accepted the choice; the answer of Iris is on its way.
+        case awaitingAnswer(messageId: Int)
+    }
+
+    private var choiceState: SolutionChoiceState = .idle
+
+    /// Like the web client, only a choice made in this chat waits for Iris. An
+    /// unanswered click from an earlier visit shows no loading indicator, so a
+    /// run that never reports back cannot leave one spinning for good.
+    private var isAwaitingChoiceAnswer: Bool {
+        switch choiceState {
+        case .idle:
+            false
+        case .sending(_, let startsAnswer):
+            startsAnswer
+        case .awaitingAnswer(let messageId):
+            // Ends with the answer of Iris, or when a failed run reopens the offer.
+            messages.value?.first { $0.id == messageId }?.solutionOffer?.response.map { $0.answerMessageId == nil } ?? false
+        }
+    }
+
+    /// Counts the updates of each message and reloads of the whole list, so a
+    /// late HTTP response can tell whether a newer state arrived meanwhile.
+    /// Comparing values cannot: an offer reopened after a failed run equals its
+    /// state before the click.
+    @ObservationIgnored private var messageRevisions: [Int: Int] = [:]
+    @ObservationIgnored private var listRevision = 0
 
     /// The message with the newest solution offer of Iris' current turn, that is
     /// since the student's last own message or the last context switch. Only it
@@ -71,9 +101,13 @@ final class IrisChatViewModel {
             .first { $0.solutionOffer != nil }
     }
 
-    /// A choice belongs to the committed context, so it waits until a newly chosen one is sent.
-    private var hasUnsentContext: Bool {
-        pendingContext.map { $0 != committedContext } ?? false
+    /// A choice belongs to the context of its offer, so it waits while another
+    /// context is chosen but not sent yet. Compared by mode and entity only:
+    /// the pending context carries a display name, and the committed one is
+    /// unknown until the session list has loaded.
+    private func hasUnsentContext(for offer: IrisSolutionOffer) -> Bool {
+        guard let pending = pendingContext, let mode = offer.chatMode, let entityId = offer.entityId else { return false }
+        return pending.mode != mode || pending.entityId != entityId
     }
 
     /// First non-internal stage that isn't `done`/`skipped`. Covers `inProgress`,
@@ -110,6 +144,7 @@ final class IrisChatViewModel {
         let result = await httpService.getMessages(sessionId: sessionPath.sessionId)
         switch result {
         case .done(let response):
+            listRevision += 1
             messages = .done(response: response)
         case .failure(let error):
             messages = .failure(error: error)
@@ -126,6 +161,7 @@ final class IrisChatViewModel {
     /// is authoritative; the live stream dedupes via `upsert`.
     func refreshMessages() async {
         if case .done(let response) = await httpService.getMessages(sessionId: sessionPath.sessionId) {
+            listRevision += 1
             messages = .done(response: response)
         }
     }
@@ -207,39 +243,44 @@ final class IrisChatViewModel {
         }
     }
 
-    /// Whether the buttons of the solution offer in `message` can be tapped now.
-    func canChooseSolution(on message: IrisMessageResponseDTO) -> Bool {
-        guard let id = message.id, message.solutionOffer?.response == nil else { return false }
-        return id == latestOfferMessage?.id && !isChoosingSolution && !isAwaitingResponse && !hasUnsentContext
-    }
-
-    /// Whether `choice` can be tapped now. Declining the summary starts no
-    /// answer of Iris, so it stays available at the rate limit.
+    /// Whether `choice` can be tapped on the solution offer in `message` now.
+    /// Reads the current state of the offer rather than the row's copy, so a
+    /// tap on an offer the websocket has just answered does nothing.
     func canChooseSolution(_ choice: IrisSolutionChoice, on message: IrisMessageResponseDTO) -> Bool {
-        canChooseSolution(on: message) && (choice == .skipSummary || rateLimitInfo?.isExceeded != true)
+        if case .sending = choiceState { return false }
+        guard let latest = latestOfferMessage, latest.id != nil, latest.id == message.id,
+              let offer = latest.solutionOffer, offer.response == nil,
+              offer.knownChoices.contains(choice) else { return false }
+        // Declining the summary starts no answer of Iris, so it stays available at the rate limit.
+        return !hasUnsentContext(for: offer) && (!choice.startsAnswer || rateLimitInfo?.isExceeded != true)
     }
 
     /// Answers the solution offer in `message` with a button. The answer of Iris
     /// arrives over the websocket like any other reply.
     func chooseSolution(_ choice: IrisSolutionChoice, on message: IrisMessageResponseDTO) async {
         guard let id = message.id, canChooseSolution(choice, on: message) else { return }
-        let offerBeforeChoice = messages.value?.first { $0.id == id }
-        isChoosingSolution = true
-        defer { isChoosingSolution = false }
+        let revisionBeforeChoice = revision(of: id)
+        choiceState = .sending(messageId: id, startsAnswer: choice.startsAnswer)
 
         let result = await httpService.chooseSolution(sessionId: sessionPath.sessionId, messageId: id, choice: choice)
         switch result {
         case .done(let response):
-            // The websocket may already have delivered a newer state of the offer,
-            // such as the id of its answer or its reopening after a failed run; keep that.
-            if messages.value?.first(where: { $0.id == id }) == offerBeforeChoice {
+            choiceState = choice.startsAnswer ? .awaitingAnswer(messageId: id) : .idle
+            // Keep a newer state of the offer, such as the id of its answer or
+            // its reopening after a failed run.
+            if revision(of: id) == revisionBeforeChoice {
                 upsert(message: response)
             }
         case .failure(let error):
+            choiceState = .idle
             self.error = error
         case .loading:
-            break
+            choiceState = .idle
         }
+    }
+
+    private func revision(of messageId: Int) -> [Int] {
+        [listRevision, messageRevisions[messageId, default: 0]]
     }
 
     func deleteSession() async -> Bool {
@@ -271,6 +312,9 @@ final class IrisChatViewModel {
     /// A message can arrive both via the HTTP send response and the websocket,
     /// so plain append would duplicate.
     private func upsert(message: IrisMessageResponseDTO) {
+        if let id = message.id {
+            messageRevisions[id, default: 0] += 1
+        }
         if let id = message.id, let index = messages.value?.firstIndex(where: { $0.id == id }) {
             messages.value?[index] = message
         } else {

@@ -1,40 +1,35 @@
-//
-//  IrisSolutionOfferView.swift
-//  ArtemisKit
-//
-
 import DesignLibrary
 import SwiftUI
 
-/// The buttons of a solution offer. The first one is the suggested choice;
-/// once the student chose, only the chosen button remains.
+/// The buttons of a solution offer. The first one is the suggested choice.
+/// Once the student chose, the choice is shown with a checkmark instead.
 struct IrisSolutionOfferView: View {
     let offer: IrisSolutionOffer
     let isChoiceEnabled: (IrisSolutionChoice) -> Bool
     let onChoose: (IrisSolutionChoice) -> Void
 
-    private var shownChoices: [IrisSolutionChoice] {
-        offer.selectedChoice.map { [$0] } ?? offer.knownChoices
-    }
-
     var body: some View {
-        // Side by side while the labels fit, stacked at large text sizes and on narrow screens.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: .m) {
-                buttons
+        if let selected = offer.selectedChoice {
+            Label(selected.label, systemImage: "checkmark.circle.fill")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        } else if !offer.knownChoices.isEmpty {
+            // Side by side while the labels fit, stacked at large text sizes and on narrow screens.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: .m) {
+                    buttons
+                }
+                VStack(alignment: .leading, spacing: .m) {
+                    buttons
+                }
             }
-            VStack(alignment: .leading, spacing: .m) {
-                buttons
-            }
+            .controlSize(.large)
         }
-        .controlSize(.large)
     }
 
     private var buttons: some View {
-        ForEach(Array(shownChoices.enumerated()), id: \.element) { index, choice in
-            ChoiceButton(choice: choice,
-                         isSuggested: index == 0,
-                         isSelected: offer.selectedChoice == choice) {
+        ForEach(offer.knownChoices, id: \.self) { choice in
+            ChoiceButton(label: choice.label, isSuggested: choice == offer.knownChoices.first) {
                 onChoose(choice)
             }
             .disabled(!isChoiceEnabled(choice))
@@ -43,13 +38,24 @@ struct IrisSolutionOfferView: View {
 }
 
 private struct ChoiceButton: View {
-    let choice: IrisSolutionChoice
+    let label: String
     let isSuggested: Bool
-    let isSelected: Bool
     let action: () -> Void
 
-    private var label: String {
-        switch choice {
+    var body: some View {
+        if isSuggested {
+            Button(label, action: action)
+                .buttonStyle(.borderedProminent)
+        } else {
+            Button(label, action: action)
+                .buttonStyle(.bordered)
+        }
+    }
+}
+
+private extension IrisSolutionChoice {
+    var label: String {
+        switch self {
         case .tryMyself:
             R.string.localizable.solutionChoiceTryMyself()
         case .showSolution:
@@ -62,18 +68,5 @@ private struct ChoiceButton: View {
             // Filtered out by `IrisSolutionOffer.knownChoices`.
             ""
         }
-    }
-
-    var body: some View {
-        Group {
-            if isSuggested {
-                Button(label, action: action)
-                    .buttonStyle(.borderedProminent)
-            } else {
-                Button(label, action: action)
-                    .buttonStyle(.bordered)
-            }
-        }
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

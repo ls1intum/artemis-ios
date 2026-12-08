@@ -299,14 +299,9 @@ struct IrisChatHttpServiceImpl: IrisChatHttpService {
             "api/iris/sessions/\(sessionId)/messages/\(messageId)/solution-choice"
         }
 
+        /// The server expects only the choice in the body; the ids are part of the path.
         private enum CodingKeys: String, CodingKey {
             case choice
-        }
-
-        /// The server expects only the choice in the body; the ids are part of the path.
-        func encode(to encoder: Encoder) throws {
-            var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(choice.rawValue, forKey: .choice)
         }
     }
 
