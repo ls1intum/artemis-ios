@@ -19,6 +19,7 @@ struct HintButton: View {
             Label(R.string.localizable.hint(), systemImage: "questionmark.circle.fill")
         }
         .labelStyle(.iconOnly)
+        .frame(minWidth: 44, minHeight: 44)
         .popover(isPresented: $showHint, attachmentAnchor: .point(.bottom), arrowEdge: .top) {
             ScrollView(.vertical) {
                 VStack {
