@@ -29,7 +29,7 @@ struct SendMessageExercisePicker: View {
         .task {
             await viewModel.loadExercises()
         }
-        .navigationTitle("Exercises")
+        .navigationTitle(R.string.localizable.exercises())
         .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -14,6 +14,7 @@ import SharedModels
 class QuizParticipationViewModel: QuizViewModel {
     let exercise: QuizExercise
     let courseId: Int
+    private let quizService: QuizService
 
     var participation: DataState<DTO.StudentQuizParticipation> = .loading
     var loadingQuizStart = false
@@ -30,9 +31,10 @@ class QuizParticipationViewModel: QuizViewModel {
 
     var answers = [DTO.SubmittedAnswerFromLiveClient]()
 
-    init(exercise: QuizExercise, courseId: Int) {
+    init(exercise: QuizExercise, courseId: Int, quizService: QuizService = QuizServiceFactory.shared) {
         self.exercise = exercise
         self.courseId = courseId
+        self.quizService = quizService
         isLiveQuiz = exercise.canStartLiveQuiz || exercise.canResumeQuiz && !exercise.canStartPractice
     }
 
@@ -69,10 +71,7 @@ class QuizParticipationViewModel: QuizViewModel {
             loadingQuizStart = false
         }
 
-        let participation = await APIClient().call { client in
-            try await client.startParticipation(path: .init(exerciseId: Int64(exercise.id)))
-                .ok.body.json
-        }
+        let participation = await quizService.startParticipation(exerciseId: exercise.id)
 
         // Extract previous submission when quiz is re-opened
         if exercise.canResumeQuiz && !exercise.canStartPractice,
@@ -91,11 +90,7 @@ class QuizParticipationViewModel: QuizViewModel {
     }
 
     func joinBatch(password: String? = nil) async {
-        let response = await APIClient().call { client in
-            try await client.joinBatch(path: .init(quizExerciseId: Int64(exercise.id)),
-                                       body: .json(.init(password: password)))
-            .ok.body.json
-        }
+        let response = await quizService.joinBatch(exerciseId: exercise.id, password: password)
 
         switch response {
         case .done(let response):
@@ -115,7 +110,7 @@ class QuizParticipationViewModel: QuizViewModel {
             let stream = stompClient.subscribe(to: "/topic/courses/\(courseId)/quizExercises")
 
             for await message in stream {
-                print("Received Socket update for start")
+                log.debug("Received Socket update for start")
                 if let data = message as? Data,
                    let decoded = try? JSONDecoder().decode(DTO.StudentQuizParticipation.self, from: data) {
                     participation = .done(response: decoded)
@@ -132,7 +127,7 @@ class QuizParticipationViewModel: QuizViewModel {
             let stream = stompClient.subscribe(to: "/topic/courses/\(courseId)/quizExercises/\(batchId)")
 
             for await message in stream {
-                print("Received Socket update for start")
+                log.debug("Received Socket update for start")
                 if let decoded = JSONDecoder.getTypeFromSocketMessage(type: DTO.StudentQuizParticipation.self, message: message) {
                     participation = .done(response: decoded)
                 } else {
@@ -148,7 +143,7 @@ class QuizParticipationViewModel: QuizViewModel {
             let stream = stompClient.subscribe(to: "/user/topic/exercise/\(exercise.id)/participation")
 
             for await message in stream {
-                print("Received Socket update for solution")
+                log.debug("Received Socket update for solution")
                 if let decoded = JSONDecoder.getTypeFromSocketMessage(type: DTO.StudentQuizParticipation.self, message: message) {
                     participation = .done(response: decoded)
                     switch decoded {
@@ -203,7 +198,7 @@ class QuizParticipationViewModel: QuizViewModel {
 
             // Unsubmitted practice mode -> submit at deadline
             if !isLiveQuiz && !hasSubmitted {
-                Task.detached {
+                Task {
                     await self.submit()
                 }
             }
@@ -266,13 +261,8 @@ class QuizParticipationViewModel: QuizViewModel {
     }
 
     private func submitAnswers(submit: Bool) async {
-        let submission = await APIClient().call { client in
-            try await client
-                .saveOrSubmitForLiveMode(path: .init(exerciseId: Int64(exercise.id)),
-                                         query: .init(submit: submit),
-                                         body: .json(.init(submittedAnswers: answers)))
-                .ok.body.json
-        }
+        let submission = await quizService.saveOrSubmitForLiveMode(
+            exerciseId: exercise.id, submit: submit, answers: answers)
         switch submission {
         case .done(let response):
             savedResults = true
@@ -292,12 +282,7 @@ class QuizParticipationViewModel: QuizViewModel {
             $0.asAnswerFromStudent()
         }
 
-        let submission = await APIClient().call { client in
-            try await client
-                .submitForPractice(path: .init(exerciseId: Int64(exercise.id)),
-                                   body: .json(.init(submittedAnswers: studentAnswers)))
-                .ok.body.json
-        }
+        let submission = await quizService.submitForPractice(exerciseId: exercise.id, answers: studentAnswers)
 
         switch submission {
         case .done(let result):

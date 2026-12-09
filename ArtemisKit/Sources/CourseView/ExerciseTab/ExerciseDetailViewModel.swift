@@ -22,7 +22,7 @@ final class ExerciseDetailViewModel {
     var channel: DataState<Channel> = .loading
 
     var showQuizParticipation = false
-    var isFeedbackPresented = false
+    var showTextParticipation = false
     var latestResultId: Int?
     var participationId: Int?
 
@@ -32,13 +32,16 @@ final class ExerciseDetailViewModel {
 
     private let exerciseService: ExerciseService
     private let userSession: UserSession
+    private let reviewService: ReviewService
+    var scorePrecision = 1
 
     init(
         courseId: Int,
         exerciseId: Int,
         exercise: DataState<Exercise>,
         exerciseService: ExerciseService = ExerciseServiceFactory.shared,
-        userSession: UserSession = UserSessionFactory.shared
+        userSession: UserSession = UserSessionFactory.shared,
+        reviewService: ReviewService = ReviewServiceFactory.shared
     ) {
         self.courseId = courseId
         self.exerciseId = exerciseId
@@ -48,6 +51,7 @@ final class ExerciseDetailViewModel {
 
         self.exerciseService = exerciseService
         self.userSession = userSession
+        self.reviewService = reviewService
     }
 
     func loadExercise() async {
@@ -56,11 +60,17 @@ final class ExerciseDetailViewModel {
                 // Not enough data available to open quiz -> load new
                 await refreshExercise()
             } else {
-                setParticipationAndResultId(from: exercise)
+                setParticipationAndResultId(from: exercise, preserveKnownParticipation: true)
             }
         } else {
             await refreshExercise()
         }
+    }
+
+    func loadReviewMetadata() async {
+        guard let details = try? await reviewService.getExerciseDetails(exerciseId: exerciseId),
+              details.id == exerciseId, details.course?.id == courseId else { return }
+        scorePrecision = ReviewScore.clampedPrecision(details.course?.accuracyOfScores)
     }
 
     func refreshExercise() async {
@@ -92,11 +102,15 @@ final class ExerciseDetailViewModel {
         channel = await ExerciseChannelServiceFactory.shared.getAssociatedChannel(for: exerciseId, in: courseId)
     }
 
-    private func setParticipationAndResultId(from exercise: Exercise) {
+    private func setParticipationAndResultId(from exercise: Exercise, preserveKnownParticipation: Bool = false) {
         isWebViewLoading = true
 
         let participation = exercise.getSpecificStudentParticipation(testRun: false)
-        participationId = participation?.id
+        if let participation {
+            participationId = participation.id
+        } else if !preserveKnownParticipation {
+            participationId = nil
+        }
         // The latest result is the first rated result in the sorted array (=newest)
         if let latestResultId = exercise.baseExercise.latestRatedResult?.id {
             self.latestResultId = latestResultId
@@ -108,16 +122,30 @@ extension ExerciseDetailViewModel {
     var score: String {
         let latestRatedResult = exercise.value?.baseExercise.latestRatedResult
 
-        let resultScore = latestRatedResult?.score ?? 0
-        let maxPoints = exercise.value?.baseExercise.maxPoints ?? 0
-        let finalScore = round(resultScore * maxPoints / 10) / 10
+        guard let resultScore = latestRatedResult?.score else { return "—" }
+        return ReviewScore.points(score: resultScore, maximum: exercise.value?.baseExercise.maxPoints, precision: scorePrecision)?.clean ?? "—"
+    }
 
-        return finalScore.clean
+    var reviewReferences: [ReviewReference] {
+        guard let exercise = exercise.value else { return [] }
+        return (exercise.baseExercise.studentParticipations ?? []).flatMap { participation -> [ReviewReference] in
+            let source = participation.baseParticipation
+            return (source.submissions ?? []).flatMap { submission -> [ReviewReference] in
+                let work = submission.baseSubmission
+                guard let submissionID = work.id else { return [] }
+                return (work.results ?? []).compactMap { result -> ReviewReference? in
+                    guard let result, let resultID = result.id else { return nil }
+                    return ReviewReference(courseID: courseId, exerciseID: exerciseId, participationID: source.id,
+                                           submissionID: submissionID, resultID: resultID, submissionDate: work.submissionDate,
+                                           completionDate: result.completionDate, rated: result.rated)
+                }
+            }
+        }.sorted { ($0.completionDate ?? .distantPast) > ($1.completionDate ?? .distantPast) }
     }
 
     var isFeedbackButtonVisible: Bool {
         switch exercise.value {
-        case .fileUpload, .programming, .text:
+        case .fileUpload, .programming, .text, .modeling, .quiz:
             return true
         default:
             return false
@@ -126,7 +154,7 @@ extension ExerciseDetailViewModel {
 
     var isExerciseParticipationAvailable: Bool {
         switch exercise.value {
-        case .quiz: true
+        case .quiz, .text: true
         default: false
         }
     }

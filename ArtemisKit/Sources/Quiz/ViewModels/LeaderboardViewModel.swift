@@ -5,7 +5,6 @@
 //  Created by Anian Schleyer on 06.06.26.
 //
 
-import APIClient
 import Common
 import Foundation
 import SharedModels
@@ -13,17 +12,16 @@ import SharedModels
 @Observable
 class LeaderboardViewModel {
     let courseId: Int
+    private let quizService: QuizService
 
     var leaderboardData: DataState<DTO.LeaderboardWithCurrentUserEntry> = .loading
 
-    init(courseId: Int) {
+    init(courseId: Int, quizService: QuizService = QuizServiceFactory.shared) {
         self.courseId = courseId
+        self.quizService = quizService
     }
 
     func loadLeaderboard() async {
-        leaderboardData = await APIClient().call { client in
-            try await client.getQuizTrainingLeaderboard(path: .init(courseId: Int64(courseId)))
-                .ok.body.json
-        }
+        leaderboardData = await quizService.loadLeaderboard(courseId: courseId)
     }
 }

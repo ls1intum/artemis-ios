@@ -20,7 +20,7 @@ import UserStore
 /// If the user hasn't opted into AI yet, tapping routes to the Iris tab so they
 /// can choose there instead of creating a session.
 public struct AskIrisButton: View {
-    @EnvironmentObject private var navigationController: NavigationController
+    @Environment(NavigationController.self) private var navigationController
 
     private let courseId: Int
     /// `nil` for an exercise type Iris has no chat mode for.

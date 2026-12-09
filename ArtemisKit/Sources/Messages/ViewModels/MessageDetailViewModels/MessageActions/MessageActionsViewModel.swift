@@ -170,7 +170,7 @@ class MessageActionsViewModel {
                 }
                 conversationViewModel.selectedMessageId = nil
             case .failure(let error):
-                conversationViewModel.presentError(userFacingError: .init(title: "Failed to update bookmark status. \(error.localizedDescription)"))
+                conversationViewModel.presentError(userFacingError: .init(title: R.string.localizable.bookmarkUpdateFailed(error.localizedDescription)))
             default:
                 break
             }

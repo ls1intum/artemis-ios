@@ -15,7 +15,7 @@ import SwiftUI
 @MainActor
 struct MessageDetailView: View {
 
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
     @ObservedObject var viewModel: ConversationViewModel
     @Binding private var message: DataState<BaseMessage>
 

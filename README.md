@@ -65,6 +65,11 @@ Reference pills use the appearance and text size from when their content is load
 appearance or Dynamic Type while the same draft remains open does not currently redraw
 existing pills. Native editor text still follows system accessibility and appearance settings.
 
+## Developer guidelines
+
+The rules for architecture, networking, Swift and SwiftUI style, localization, testing and pull requests are in [`docs/development/`](docs/development/README.md).
+`AGENTS.md` summarizes them for AI coding agents and for a quick read. `CLAUDE.md` imports it for Claude Code.
+
 ## Development checks
 
 Run unit and native integration tests with the shared `ArtemisKitHostedTests` project scheme:
