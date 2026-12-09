@@ -39,12 +39,21 @@ struct ThreadPathView: View {
     @State private var viewModel: ThreadPathViewModel
 
     var body: some View {
-        DataStateView(data: $viewModel.message) {
-            await viewModel.loadMessage()
-        } content: { _ in
-            CoursePathView(path: viewModel.path.coursePath) { course, _ in
-                MessageDetailView(viewModel: .init(course: course, conversation: viewModel.path.conversation, skipLoadingData: true),
-                                  message: $viewModel.message)
+        Group {
+            if viewModel.message.isMessageUnavailable {
+                // Retrying cannot bring back a deleted message, so this offers no retry.
+                ContentUnavailableView(R.string.localizable.messageUnavailableTitle(),
+                                       systemImage: "trash",
+                                       description: Text(R.string.localizable.messageUnavailableDescription()))
+            } else {
+                DataStateView(data: $viewModel.message) {
+                    await viewModel.loadMessage()
+                } content: { _ in
+                    CoursePathView(path: viewModel.path.coursePath) { course, _ in
+                        MessageDetailView(viewModel: .init(course: course, conversation: viewModel.path.conversation, skipLoadingData: true),
+                                          message: $viewModel.message)
+                    }
+                }
             }
         }
         .task {

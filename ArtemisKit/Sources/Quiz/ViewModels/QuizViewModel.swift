@@ -16,6 +16,9 @@ class QuizViewModel {
 
     var isReadOnly = false
 
+    /// Whether the inputs of the current question reject changes.
+    @MainActor var locksAnswerEditing: Bool { hasSubmitted }
+
     var hasSubmitted: Bool {
         if isReadOnly { return true }
         if case .done = lastSubmissionResult {
