@@ -99,10 +99,11 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        guard handleNotificationResponse(response) else {
-            // If handleNotificationResponse returns false, we don't need to perform additional work
-            log.info("Handled notification action. Not opening deep link.")
-            completionHandler()
+        if let action = notificationAction(for: response) {
+            NotificationActionOperation.run(action) {
+                log.info("Handled notification action. Not opening deep link.")
+                completionHandler()
+            }
             return
         }
 
@@ -120,33 +121,25 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         completionHandler()
     }
 
-    /// Handles actions triggered from a user interacting with a notification.
-    /// Returns whether the corresponding deep link should be opened.
-    private func handleNotificationResponse(_ response: UNNotificationResponse) -> Bool {
+    /// The action a notification response asks for, or `nil` if the response should open its deep link.
+    private func notificationAction(for response: UNNotificationResponse) -> NotificationAction? {
         let userInfo = response.notification.request.content.userInfo
-        let communicationInfo = PushNotificationResponseHandler.getCommunicationInfo(userInfo: userInfo)
+        guard let communicationInfo = PushNotificationResponseHandler.getCommunicationInfo(userInfo: userInfo) else {
+            return nil
+        }
 
         switch response.actionIdentifier {
         case PushNotificationActionIdentifiers.reply:
-            guard let communicationInfo, let textResponse = response as? UNTextInputNotificationResponse else {
-                return true
+            guard let textResponse = response as? UNTextInputNotificationResponse else {
+                return nil
             }
-            NotificationMessageResponseHandler.handle(responseText: textResponse.userText,
-                                                      info: communicationInfo)
-            return false
-
+            return .reply(responseText: textResponse.userText, info: communicationInfo)
         case PushNotificationActionIdentifiers.muteChannel:
-            guard let communicationInfo else { return true }
-            NotificationMessageResponseHandler.muteChannel(info: communicationInfo)
-            return false
-
+            return .muteChannel(info: communicationInfo)
         case PushNotificationActionIdentifiers.saveMessage:
-            guard let communicationInfo else { return true }
-            NotificationMessageResponseHandler.saveMessage(info: communicationInfo)
-            return false
-
+            return .saveMessage(info: communicationInfo)
         default:
-            return true
+            return nil
         }
     }
 }

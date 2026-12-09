@@ -11,56 +11,51 @@ import UserNotifications
 import UserStore
 
 public struct NotificationMessageResponseHandler {
-    public static func handle(responseText: String, info: PushNotificationCommunicationInfo) {
+    /// Sends a reply from a notification. Returns whether the server accepted it.
+    public static func handle(responseText: String, info: PushNotificationCommunicationInfo) async -> Bool {
+        var message = Message(id: Int64(info.messageId))
+        message.conversation = .channel(conversation: .init(id: Int64(info.channelId)))
+        let result = await MessagesServiceFactory.shared.sendAnswerMessage(for: info.courseId,
+                                                                           message: message,
+                                                                           content: responseText)
+        if case .failure = result {
+            return false
+        }
+        return true
+    }
+
+    /// Keeps a reply that may not have been sent as a draft of its thread, so the user can send it later.
+    @MainActor
+    static func keepAsDraft(responseText: String,
+                            info: PushNotificationCommunicationInfo,
+                            repository: MessagesRepository) -> AppendedSegment? {
+        let host = UserSessionFactory.shared.institution?.baseURL?.host() ?? ""
+        let key = MessagesRepository.DraftKey(host: host,
+                                              courseId: info.courseId,
+                                              conversationId: info.channelId,
+                                              messageId: info.messageId)
+        // If the draft cannot be stored, the reply is lost with the failed send; there is nobody to tell in the background.
+        return try? repository.appendAnswerDraft(responseText, for: key)
+    }
+
+    public static func muteChannel(info: PushNotificationCommunicationInfo) async {
+        let service = MessagesServiceFactory.shared
         let courseId = info.courseId
-        let channelId = Int64(info.channelId)
-        let messageId = Int64(info.messageId)
-        Task {
-            var message = Message(id: messageId)
-            message.conversation = .channel(conversation: .init(id: channelId))
-            let result = await MessagesServiceFactory.shared.sendAnswerMessage(for: courseId,
-                                                                               message: message,
-                                                                               content: responseText)
-            switch result {
-            case .failure:
-                // Save message to try again later in case of failure
-                let host = UserSessionFactory.shared.institution?.baseURL?.host() ?? ""
-                let repository = await MessagesRepository.shared
-                _ = try? await repository.insertMessage(host: host,
-                                                        courseId: courseId,
-                                                        conversationId: Int(channelId),
-                                                        messageId: Int(messageId),
-                                                        answerMessageDraft: responseText)
-                await repository.save()
-            default:
-                break
-            }
-        }
+        let channelId = info.channelId
+        _ = await service.updateIsConversationMuted(for: courseId, and: Int64(channelId), isMuted: true)
+
+        // Remove all notifications from muted channel
+        let notifications = await UNUserNotificationCenter.current().deliveredNotifications()
+        let notificationsForChannel = notifications.filter {
+            PushNotificationResponseHandler.getConversationId(from: $0.request.content.userInfo) == channelId
+        }.map { $0.request.identifier }
+
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: notificationsForChannel)
     }
 
-    public static func muteChannel(info: PushNotificationCommunicationInfo) {
+    public static func saveMessage(info: PushNotificationCommunicationInfo) async {
         let service = MessagesServiceFactory.shared
-        Task {
-            let courseId = info.courseId
-            let channelId = info.channelId
-            _ = await service.updateIsConversationMuted(for: courseId, and: Int64(channelId), isMuted: true)
-
-            // Remove all notifications from muted channel
-            let notifications = await UNUserNotificationCenter.current().deliveredNotifications()
-            let notificationsForChannel = notifications.filter {
-                PushNotificationResponseHandler.getConversationId(from: $0.request.content.userInfo) == channelId
-            }.map { $0.request.identifier }
-
-            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: notificationsForChannel)
-        }
-    }
-
-    public static func saveMessage(info: PushNotificationCommunicationInfo) {
-        let service = MessagesServiceFactory.shared
-        Task {
-            let messageId = info.messageId
-            let type = info.isReply ? PostType.answer : PostType.post
-            _ = await service.addSavedPost(with: Int64(messageId), of: type)
-        }
+        let type = info.isReply ? PostType.answer : PostType.post
+        _ = await service.addSavedPost(with: Int64(info.messageId), of: type)
     }
 }
