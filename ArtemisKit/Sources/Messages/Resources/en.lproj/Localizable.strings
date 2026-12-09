@@ -254,6 +254,8 @@
 "expandMessageInput" = "Expand message input";
 "collapseMessageInput" = "Collapse message input";
 "resizeMessageInputHint" = "Drag up to expand or down to collapse. Double-tap to switch sizes.";
+"messageUnavailableTitle" = "This message is no longer available";
+"messageUnavailableDescription" = "It may have been deleted.";
 
 "forwardedFromChannel" = "Forwarded from #%@";
 "failedToSend" = "Failed to send";
@@ -261,7 +263,6 @@
 "bookmarkUpdateFailed" = "Failed to update bookmark status. %@";
 "bookmarkRemoveFailed" = "Failed to remove bookmark: %@";
 "statusUpdateFailed" = "Failed to update status: %@";
-"messageNotFound" = "Message not found";
 "fileReadFailed" = "Failed to read the selected file. Please try again.";
 "fileTooLarge" = "The file size exceeds the 5MB limit. Please choose a smaller file.";
 "fileTypeNotSupported" = "The file type '%@' is not supported.";
