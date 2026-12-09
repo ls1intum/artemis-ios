@@ -1,0 +1,108 @@
+//
+//  NotificationActionOperation.swift
+//  ArtemisKit
+//
+
+import UIKit
+
+/// Coordinates one notification action with the time iOS grants in the background.
+///
+/// The action result and the expiry of the background time both call `finish(_:)`; only the first one counts. A reply
+/// whose delivery failed or is unknown at expiry is kept as a draft exactly once. If a send that outlived the
+/// background time succeeds after all, the kept draft is removed again, unless the user has changed it since.
+@MainActor
+public final class NotificationActionOperation {
+    public enum Outcome {
+        case sent
+        case failed
+        /// The background time ended before the action finished; the reply may or may not have arrived.
+        case unconfirmed
+        /// An action without anything to keep, such as muting.
+        case done
+    }
+
+    private let repository: MessagesRepository
+    private let finalize: () -> Void
+    private var keep: (@MainActor (MessagesRepository) -> AppendedSegment?)?
+    private var keptDraft: AppendedSegment?
+    private var isFinished = false
+
+    /// `finalize` tells iOS that the response was handled and ends the background task; it runs exactly once.
+    public convenience init(finalize: @escaping () -> Void) {
+        self.init(repository: .shared, finalize: finalize)
+    }
+
+    init(repository: MessagesRepository, finalize: @escaping () -> Void) {
+        self.repository = repository
+        self.finalize = finalize
+    }
+
+    func keepOnFailure(_ keep: @escaping @MainActor (MessagesRepository) -> AppendedSegment?) {
+        self.keep = keep
+    }
+
+    public func finish(_ outcome: Outcome) {
+        guard !isFinished else {
+            if case .sent = outcome, let keptDraft {
+                // A draft that cannot be removed stays as a harmless duplicate the user can delete.
+                _ = try? repository.removeAppendedSegment(keptDraft)
+                self.keptDraft = nil
+            }
+            return
+        }
+        isFinished = true
+        switch outcome {
+        case .failed, .unconfirmed:
+            keptDraft = keep?(repository)
+        case .sent, .done:
+            break
+        }
+        finalize()
+    }
+}
+
+extension NotificationActionOperation {
+    /// Runs a notification action to its end before calling `completionHandler`. On a locked device the app only runs
+    /// in the background, so the work runs in a background task. The draft fallback of a reply is registered before
+    /// the task starts; if the system grants no background time or the time runs out, the operation finishes as
+    /// unconfirmed and keeps the reply as a draft.
+    public static func run(_ action: NotificationAction, completionHandler: @escaping () -> Void) {
+        run(action,
+            repository: .shared,
+            completionHandler: completionHandler,
+            beginBackgroundTask: { expirationHandler in
+                UIApplication.shared.beginBackgroundTask(withName: "NotificationAction", expirationHandler: expirationHandler)
+            },
+            endBackgroundTask: { UIApplication.shared.endBackgroundTask($0) })
+    }
+
+    static func run(_ action: NotificationAction,
+                    repository: MessagesRepository,
+                    completionHandler: @escaping () -> Void,
+                    beginBackgroundTask: (@escaping @Sendable () -> Void) -> UIBackgroundTaskIdentifier,
+                    endBackgroundTask: @escaping (UIBackgroundTaskIdentifier) -> Void) {
+        var backgroundTask = UIBackgroundTaskIdentifier.invalid
+        let operation = NotificationActionOperation(repository: repository) {
+            completionHandler()
+            if backgroundTask != .invalid {
+                endBackgroundTask(backgroundTask)
+                backgroundTask = .invalid
+            }
+        }
+        if let keep = action.keep {
+            operation.keepOnFailure(keep)
+        }
+        backgroundTask = beginBackgroundTask {
+            MainActor.assumeIsolated {
+                operation.finish(.unconfirmed)
+            }
+        }
+        if backgroundTask == .invalid {
+            // Without background time the request may be suspended at any moment.
+            operation.finish(.unconfirmed)
+        }
+        Task { @MainActor in
+            operation.finish(await action.perform())
+        }
+    }
+}
