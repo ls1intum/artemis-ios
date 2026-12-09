@@ -105,7 +105,7 @@ final class ConversationScrollLayoutTests: XCTestCase {
         let navigationController = NavigationController()
         navigationController.courseTab = .communication
         let content = ConversationView(viewModel: model)
-            .environmentObject(navigationController)
+            .environment(navigationController)
             // Measure final positions without the initial requested scroll animating into place.
             .transaction { transaction in
                 transaction.animation = nil

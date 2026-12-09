@@ -44,19 +44,19 @@ struct UploadFileProgressView: View {
             if viewModel.uploadState == .done {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
-                    .onAppear {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                            dismiss()
-                        }
+                    .task {
+                        // A cancelled sleep means that the view is already gone.
+                        guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
+                        dismiss()
                     }
             }
             if viewModel.error != nil {
                 Image(systemName: "xmark.circle.fill")
                     .foregroundStyle(.red)
-                    .onAppear {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                            dismiss()
-                        }
+                    .task {
+                        // A cancelled sleep means that the view is already gone.
+                        guard (try? await Task.sleep(for: .seconds(3))) != nil else { return }
+                        dismiss()
                     }
             }
         }

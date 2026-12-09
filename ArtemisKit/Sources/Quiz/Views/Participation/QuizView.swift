@@ -36,7 +36,7 @@ struct QuizView: View {
                 } else if let questionsWithoutSolution {
                     let asQuestionsWithSolution = questionsWithoutSolution.compactMap { $0.asQuestionWithSolution() }
                     if asQuestionsWithSolution.count != questionsWithoutSolution.count {
-                        Text("Some questions are not supported, this could cause strange issues! Please report this on GitHub.")
+                        Text(R.string.localizable.unsupportedQuestionsWarning())
                     } else {
                         QuizQuestionViews(questions: asQuestionsWithSolution)
                     }

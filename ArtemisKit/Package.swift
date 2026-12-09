@@ -21,7 +21,7 @@ let package = Package(
         .package(url: "https://github.com/onmyway133/Smile", revision: "6bacbf7"),
 //        .package(url: "https://github.com/ls1intum/apollon-ios-module", .upToNextMajor(from: "1.0.9")), // Disabled because not working
 //        .package(url: "https://github.com/ls1intum/artemis-ios-core-modules", .upToNextMajor(from: "21.1.0")),
-        .package(url: "https://github.com/ls1intum/artemis-ios-core-modules", .upToNextMajor(from: "21.2.2")),
+        .package(url: "https://github.com/ls1intum/artemis-ios-core-modules", .upToNextMajor(from: "21.3.0")),
         .package(url: "https://github.com/mac-cain13/R.swift.git", from: "7.8.0")
     ],
     targets: [
@@ -91,6 +91,7 @@ let package = Package(
                 .product(name: "UserStore", package: "artemis-ios-core-modules"),
                 .product(name: "RswiftLibrary", package: "R.swift")
             ],
+            resources: [.copy("Resources/ModelReview")],
             plugins: [
                 .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
             ]),
@@ -229,10 +230,13 @@ let package = Package(
         .testTarget(
             name: "ArtemisKitTests",
             dependencies: [
+                "CourseView",
                 "Messages",
                 "Notifications",
+                "Quiz",
                 .product(name: "PushNotifications", package: "artemis-ios-core-modules")
-            ])
+            ],
+            resources: [.copy("Results/Fixtures")])
     ],
     // Swift 5 language mode keeps the current modules compatible during concurrency migration.
     swiftLanguageModes: [.v5]

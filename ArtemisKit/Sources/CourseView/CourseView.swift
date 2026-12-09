@@ -10,7 +10,7 @@ import Search
 import DesignLibrary
 
 public struct CourseView: View {
-    @EnvironmentObject private var navigationController: NavigationController
+    @Environment(NavigationController.self) private var navigationController
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var viewModel: CourseViewModel
@@ -19,7 +19,7 @@ public struct CourseView: View {
     private let courseId: Int
 
     public var body: some View {
-        TabView(selection: $navigationController.courseTab) {
+        TabView(selection: Bindable(navigationController).courseTab) {
             if potentiallyVisibleTabs.contains(.exercise) {
                 Tab(R.string.localizable.exercisesTabLabel(),
                     systemImage: "list.bullet.clipboard.fill",
