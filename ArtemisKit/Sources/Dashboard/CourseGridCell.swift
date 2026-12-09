@@ -11,7 +11,7 @@ import SharedModels
 import SwiftUI
 
 struct CourseGridCell: View {
-    @EnvironmentObject private var navigationController: NavigationController
+    @Environment(NavigationController.self) private var navigationController
 
     let courseForDashboard: CourseForDashboardDTO
     let viewModel: DashboardViewModel
@@ -33,8 +33,9 @@ struct CourseGridCell: View {
     var body: some View {
         Button {
             navigationController.selectedCourse = CoursePath(id: courseForDashboard.id)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            Task {
                 // Update recents with a delay to not update grid during navigation transition
+                try? await Task.sleep(for: .seconds(1))
                 viewModel.addToRecents(courseId: courseForDashboard.id)
             }
         } label: {

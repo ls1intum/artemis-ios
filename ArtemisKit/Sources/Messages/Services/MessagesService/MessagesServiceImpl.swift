@@ -242,7 +242,7 @@ struct MessagesServiceImpl: MessagesService {
             if let message = messages.first {
                 return .done(response: message)
             } else {
-                return .failure(error: .init(title: "Message not found"))
+                return .failure(error: .init(title: R.string.localizable.messageNotFound()))
             }
         case let .failure(error):
             return DataState(error: error)
@@ -322,7 +322,7 @@ struct MessagesServiceImpl: MessagesService {
            // Check file size limit
            let maxFileSize = 5 * 1024 * 1024
            if file.count > maxFileSize {
-               return .failure(error: .init(title: "File too big to upload"))
+               return .failure(error: .init(title: R.string.localizable.fileTooBigToUpload()))
            }
 
            let request = MultipartFormDataRequest(path: "api/core/files/courses/\(courseId)/conversations/\(conversationId)")

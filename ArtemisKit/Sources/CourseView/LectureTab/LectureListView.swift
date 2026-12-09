@@ -15,7 +15,7 @@ import Messages
 
 struct LectureListView: View {
     @Environment(\.availableTabs) private var tabs
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
     var viewModel: CourseViewModel
     @State private var columnVisibilty: NavigationSplitViewVisibility = .doubleColumn
 
@@ -25,7 +25,7 @@ struct LectureListView: View {
     let showFaqButton: Bool
 
     private var selectedLecture: Binding<LecturePath?> {
-        navController.selectedPathBinding($navController.selectedPath)
+        navController.selectedPathBinding()
     }
 
     var body: some View {
@@ -94,7 +94,7 @@ struct LectureListView: View {
             }
             .courseToolbar()
         } detail: {
-            NavigationStack(path: $navController.tabPath) {
+            NavigationStack(path: Bindable(navController).tabPath) {
                 Group {
                     if let path = navController.selectedPath as? LecturePath {
                         Group {
@@ -249,7 +249,7 @@ struct WeeklyLectureView: View {
 
 private struct LectureListCellView: View {
     @Environment(\.availableTabs) private var tabs
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
 
     let course: CourseForOverviewDTO
     let lecture: Lecture
