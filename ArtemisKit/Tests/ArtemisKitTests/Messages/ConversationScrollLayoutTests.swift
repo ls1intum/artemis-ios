@@ -175,7 +175,9 @@ final class ConversationScrollLayoutTests: XCTestCase {
                                until mutationIsVisible: () -> Bool) async throws {
         let clock = ContinuousClock()
         let startedAt = clock.now
-        let deadline = startedAt.advanced(by: .seconds(3))
+        // The first hosted conversation in the test process pays one-off warm-up costs, which took
+        // almost 3 seconds on CI runners. The loop returns as soon as the layout is stable.
+        let deadline = startedAt.advanced(by: .seconds(15))
         var previousSample: LayoutSample?
         var stableSamples = 0
         var totalSamples = 0
