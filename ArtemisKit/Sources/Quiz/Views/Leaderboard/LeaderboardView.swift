@@ -20,6 +20,7 @@ struct LeaderboardView: View {
         } content: { leaderboard in
             LeaderboardScoreCard(entry: leaderboard.currentUserEntry)
             CurrentUserEntry(leaderboard: leaderboard)
+            LeaderboardVisibilitySection(viewModel: viewModel)
 
             Section(R.string.localizable.leaderboard()) {
                 ForEach(leaderboard.leaderboardEntries, id: \.userId) { entry in
@@ -30,6 +31,40 @@ struct LeaderboardView: View {
         .task(id: "loadLeaderboard") {
             await viewModel.loadLeaderboard()
         }
+    }
+}
+
+private struct LeaderboardVisibilitySection: View {
+    @Bindable var viewModel: LeaderboardViewModel
+
+    var body: some View {
+        if viewModel.needsVisibilityChoice || viewModel.isVisibleInLeaderboard != nil {
+            section
+        }
+    }
+
+    private var section: some View {
+        Section(R.string.localizable.leaderboardPrivacyTitle()) {
+            if viewModel.needsVisibilityChoice {
+                Text(R.string.localizable.leaderboardPrivacyInfo())
+                    .foregroundStyle(.secondary)
+                Button(R.string.localizable.leaderboardPrivacyPrivate()) {
+                    Task { await viewModel.setVisibility(false) }
+                }
+                Button(R.string.localizable.leaderboardPrivacyPublic()) {
+                    Task { await viewModel.setVisibility(true) }
+                }
+            } else if let isVisible = viewModel.isVisibleInLeaderboard {
+                Toggle(R.string.localizable.leaderboardPrivacyToggle(), isOn: Binding(
+                    get: { isVisible },
+                    set: { newValue in Task { await viewModel.setVisibility(newValue) } }))
+            }
+            if viewModel.visibilityUpdateFailed {
+                Text(R.string.localizable.leaderboardPrivacyError())
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .disabled(viewModel.isUpdatingVisibility)
     }
 }
 

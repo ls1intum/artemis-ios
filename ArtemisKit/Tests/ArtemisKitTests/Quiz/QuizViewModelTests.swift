@@ -7,42 +7,44 @@ import XCTest
 final class QuizViewModelTests: XCTestCase {
     private let failure = UserFacingError(title: "Request failed")
 
-    func testTrainingLoadsTheQuestionsOfTheCourseThroughTheService() async throws {
+    func testTrainingLoadsTheFirstPageOfTheCourseThroughTheService() async {
         let service = QuizServiceStub()
-        service.trainingQuestions = .done(response: [])
-        let viewModel = QuizTrainingViewModel(courseId: 7, quizService: service)
+        service.trainingPage = .done(response: TrainingPage(questions: [], hasNext: false))
+        let viewModel = trainingViewModel(courseId: 7, service: service)
 
         await viewModel.loadQuestions()
 
-        XCTAssertEqual(service.loadedTrainingCourseIds, [7])
-        XCTAssertEqual(try XCTUnwrap(viewModel.questions.value).count, 0)
+        XCTAssertEqual(service.loadedTrainingPages, [LoadedTrainingPage(courseId: 7, request: TrainingPageRequest())])
+        XCTAssertEqual(viewModel.phase, .empty)
     }
 
-    func testTrainingKeepsTheFailureWhenTheQuestionsCannotBeLoaded() async {
+    func testTrainingOffersARetryWhenThePageCannotBeLoaded() async {
         let service = QuizServiceStub()
-        service.trainingQuestions = .failure(error: failure)
-        let viewModel = QuizTrainingViewModel(courseId: 7, quizService: service)
+        service.trainingPage = .failure(error: failure)
+        let viewModel = trainingViewModel(courseId: 7, service: service)
 
         await viewModel.loadQuestions()
 
-        XCTAssertNil(viewModel.questions.value)
-        guard case .failure = viewModel.questions else {
-            XCTFail("Expected the failure of the service, got \(viewModel.questions)")
-            return
-        }
+        XCTAssertEqual(viewModel.phase, .pageFailure)
+        XCTAssertNil(viewModel.currentQuestion)
     }
 
-    func testTrainingSubmitsTheAnswerWithItsQuestionAndRating() async {
+    func testTrainingSubmitsTheAnswerWithItsQuestionAndRating() async throws {
         let service = QuizServiceStub()
+        service.trainingPage = .done(response: TrainingPage(questions: [try ratedQuestion(id: 42)], hasNext: false))
         service.trainingAnswer = .failure(error: failure)
-        let viewModel = QuizTrainingViewModel(courseId: 7, quizService: service)
+        let viewModel = trainingViewModel(courseId: 7, service: service)
+        await viewModel.loadQuestions()
         let answer = DTO.SubmittedAnswerFromLiveClient.multipleChoice(
             .init(selectedOptions: [], _type: .multipleChoice))
 
-        await viewModel.submitAnswer(questionId: 42, isRated: false, answer: answer)
+        await viewModel.submitAnswer(questionId: 42, isRated: true, answer: answer)
 
-        XCTAssertEqual(service.submittedTrainingAnswers,
-                       [TrainingAnswer(courseId: 7, questionId: 42, isRated: false, answer: answer)])
+        let submitted = try XCTUnwrap(service.submittedTrainingAnswers.first)
+        XCTAssertEqual(service.submittedTrainingAnswers.count, 1)
+        XCTAssertEqual([submitted.courseId, Int(submitted.questionId)], [7, 42])
+        XCTAssertTrue(submitted.isRated)
+        XCTAssertEqual(viewModel.phase, .uncertain)
         XCTAssertFalse(viewModel.hasSubmitted)
     }
 
@@ -102,6 +104,26 @@ final class QuizViewModelTests: XCTestCase {
     }
 }
 
+fileprivate extension QuizViewModelTests {
+    func trainingViewModel(courseId: Int, service: QuizService) -> QuizTrainingViewModel {
+        let identity = TrainingSessionIdentity(baseURL: URL(string: "https://quiz.example")!, login: "student")
+        return QuizTrainingViewModel(courseId: courseId, quizService: service, currentIdentity: { identity })
+    }
+
+    func ratedQuestion(id: Int) throws -> DTO.QuizQuestionTraining {
+        let json = """
+        {"id":\(id),"isRated":true,"isNewSession":false,"questionIds":[],
+        "quizQuestionWithSolutionDTO":{"type":"multiple-choice","id":\(id),"title":"Question","points":1,"answerOptions":[{"id":2}]}}
+        """
+        return try JSONDecoder().decode(DTO.QuizQuestionTraining.self, from: Data(json.utf8))
+    }
+}
+
+private struct LoadedTrainingPage: Equatable {
+    let courseId: Int
+    let request: TrainingPageRequest
+}
+
 private struct TrainingAnswer: Equatable {
     let courseId: Int
     let questionId: Int64
@@ -120,14 +142,14 @@ private final class QuizServiceStub: QuizService {
     var joinedBatch: DataState<DTO.QuizBatch> = .loading
     var liveSubmission: DataState<DTO.QuizSubmissionBeforeEvaluation> = .loading
     var practiceSubmission: DataState<DTO.ResultAfterEvaluationWithSubmission> = .loading
-    var trainingQuestions: DataState<[DTO.QuizQuestionTraining]> = .loading
+    var trainingPage: DataState<TrainingPage> = .loading
     var trainingAnswer: DataState<DTO.SubmittedAnswerAfterEvaluation> = .loading
     var leaderboard: DataState<DTO.LeaderboardWithCurrentUserEntry> = .loading
 
     private(set) var joinedBatches: [(exerciseId: Int, password: String?)] = []
     private(set) var liveSubmissions: [LiveSubmission] = []
     private(set) var practiceSubmissions: [Int] = []
-    private(set) var loadedTrainingCourseIds: [Int] = []
+    private(set) var loadedTrainingPages: [LoadedTrainingPage] = []
     private(set) var loadedLeaderboardCourseIds: [Int] = []
     private(set) var submittedTrainingAnswers: [TrainingAnswer] = []
 
@@ -157,9 +179,9 @@ private final class QuizServiceStub: QuizService {
         return practiceSubmission
     }
 
-    func loadTrainingQuestions(courseId: Int) async -> DataState<[DTO.QuizQuestionTraining]> {
-        loadedTrainingCourseIds.append(courseId)
-        return trainingQuestions
+    func loadTrainingPage(courseId: Int, request: TrainingPageRequest) async -> DataState<TrainingPage> {
+        loadedTrainingPages.append(LoadedTrainingPage(courseId: courseId, request: request))
+        return trainingPage
     }
 
     func submitTrainingAnswer(
@@ -177,4 +199,7 @@ private final class QuizServiceStub: QuizService {
         loadedLeaderboardCourseIds.append(courseId)
         return leaderboard
     }
+
+    func loadLeaderboardVisibility() async -> DataState<Bool?> { .loading }
+    func updateLeaderboardVisibility(_ isVisible: Bool) async -> DataState<Bool> { .loading }
 }

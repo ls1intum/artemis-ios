@@ -45,6 +45,8 @@ struct MCQuestionView: View {
                     } label: {
                         choiceLabel(option)
                     }
+                    .disabled(viewModel.locksAnswerEditing)
+                    .frame(minHeight: 44)
                 }
 
                 let correctness = QuizReviewCorrectness.resolve(submitted: viewModel.hasSubmitted, correct: option.isCorrect)
@@ -89,7 +91,7 @@ struct MCQuestionView: View {
                     }
                 }
 
-            QuizMarkdownText(option.text ?? "No text")
+            QuizMarkdownText(option.text ?? R.string.localizable.answerUnavailable())
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(selectedAnswers.contains(id) ? .isSelected : [])
