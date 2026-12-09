@@ -217,3 +217,32 @@
 "textExerciseNoAssignment" = "No assignment text is available.";
 
 "textExerciseEditorChanged" = "This exercise was opened in another editor. Reopen it to continue with the latest draft.";
+
+// MARK: Lecture media
+"lectureAttachmentNoDownloadLink" = "There is no download link for this attachment.";
+"lectureSlideUnavailable" = "The referenced slide is unavailable.";
+"lectureAttachmentLoadFailed" = "The attachment could not be loaded. Try again.";
+"lectureSlideInfoLoadFailed" = "Slide information could not be loaded. Try again.";
+"lectureReferenceChanged" = "The referenced slide or attachment changed or is unavailable. Try again.";
+"lectureAttachmentReferenceUnavailable" = "The referenced lecture attachment is unavailable.";
+"lectureUnitUpdateFailed" = "Could not update Lecture Unit";
+"lectureMediaUnavailable" = "Media is unavailable";
+"lectureMediaUnavailableDescription" = "The lecture has no valid video link. Try opening its slides.";
+"lectureSlides" = "Slides";
+"lectureAttachmentUnavailable" = "Attachment is unavailable";
+"lectureUnitUnavailable" = "Lecture unit is unavailable";
+"lectureUnitCouldNotBeOpened" = "The referenced lecture unit could not be opened.";
+"retry" = "Retry";
+"share" = "Share";
+"openInBrowser" = "Open in browser";
+"pdfPositionNotRestored" = "Reading position could not be restored";
+"pdfTryAgainOrExport" = "Try again, or export the PDF to another app.";
+"pdfPageOfCount" = "Page %d of %d";
+"pdfPageLabel" = "PDF page";
+"pdfOpening" = "Opening PDF…";
+"videoLoading" = "Loading video…";
+"videoCouldNotBePlayed" = "Video could not be played";
+"aboutVideo" = "About video";
+"providerLoading" = "Loading provider…";
+"providerCouldNotBeOpened" = "Provider could not be opened";
+"providerTryAgain" = "Try again, or use Open in browser if this provider requires a separate login.";
