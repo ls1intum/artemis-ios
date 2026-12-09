@@ -4,20 +4,21 @@ import Foundation
 import SharedModels
 
 @MainActor
-class CourseRegistrationViewModel: ObservableObject {
-    @Published var registrableCourses: DataState<[SemesterCourses]> = .loading
-    @Published var isLoading = false
+@Observable
+class CourseRegistrationViewModel {
+    var registrableCourses: DataState<[SemesterCourses]> = .loading
+    var isLoading = false
 
-    @Published var error: UserFacingError? {
+    var error: UserFacingError? {
         didSet {
             showError = error != nil
         }
     }
-    @Published var showError = false
+    var showError = false
 
-    var successCompletion: () -> Void
+    @ObservationIgnored var successCompletion: () -> Void
 
-    private let courseRegistrationService: CourseRegistrationService
+    @ObservationIgnored private let courseRegistrationService: CourseRegistrationService
 
     init(
         successCompletion: @escaping () -> Void,

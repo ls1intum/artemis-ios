@@ -13,7 +13,7 @@ struct IrisContextSwitchDivider: View {
     let info: IrisContextSwitchAttributes
     let courseId: Int
 
-    @EnvironmentObject private var navigationController: NavigationController
+    @Environment(NavigationController.self) private var navigationController
 
     private enum NavigationTarget {
         case exercise(Int)
