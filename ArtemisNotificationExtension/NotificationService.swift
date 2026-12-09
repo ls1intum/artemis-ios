@@ -36,6 +36,7 @@ class NotificationService: UNNotificationServiceExtension {
             // Add communication notification info. This also changes `content` in place, so publish it again.
             let intent = await PushNotificationHandler.getCommunicationIntent(for: content)
             completion.update(content)
+            // If the communication info cannot be added, the already transformed content is still delivered below.
             if let intent, let communicationContent = try? content.updating(from: intent) {
                 completion.complete(with: communicationContent)
                 return
