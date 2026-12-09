@@ -21,7 +21,7 @@ protocol QuizService {
         answers: [DTO.SubmittedAnswerFromStudent]
     ) async -> DataState<DTO.ResultAfterEvaluationWithSubmission>
 
-    func loadTrainingQuestions(courseId: Int) async -> DataState<[DTO.QuizQuestionTraining]>
+    func loadTrainingPage(courseId: Int, request: TrainingPageRequest) async -> DataState<TrainingPage>
     func submitTrainingAnswer(
         courseId: Int,
         questionId: Int64,
@@ -30,6 +30,8 @@ protocol QuizService {
     ) async -> DataState<DTO.SubmittedAnswerAfterEvaluation>
 
     func loadLeaderboard(courseId: Int) async -> DataState<DTO.LeaderboardWithCurrentUserEntry>
+    func loadLeaderboardVisibility() async -> DataState<Bool?>
+    func updateLeaderboardVisibility(_ isVisible: Bool) async -> DataState<Bool>
 }
 
 enum QuizServiceFactory {

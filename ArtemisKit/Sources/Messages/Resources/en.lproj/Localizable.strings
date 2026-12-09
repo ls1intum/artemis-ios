@@ -267,3 +267,8 @@
 "fileTooLarge" = "The file size exceeds the 5MB limit. Please choose a smaller file.";
 "fileTypeNotSupported" = "The file type '%@' is not supported.";
 "fileTooBigToUpload" = "File too big to upload";
+
+"openingLecture" = "Opening lecture";
+"lectureCouldNotBeOpened" = "Lecture could not be opened";
+"openLectures" = "Open lectures";
+"retry" = "Retry";
