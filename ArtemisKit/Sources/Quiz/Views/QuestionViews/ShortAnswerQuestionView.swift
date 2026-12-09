@@ -61,7 +61,7 @@ struct ShortAnswerQuestionView: View {
                             .padding(.vertical, 8).padding(.leading, 8).padding(.trailing, 40)
                             .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 8))
                     } else {
-                TextField(R.string.localizable.shortAnswerInput("\(spot)"), text: textBinding(for: spot))
+                TextField(R.string.localizable.shortAnswerInput("\(inputNumber(of: spot))"), text: textBinding(for: spot))
                     .disabled(viewModel.locksAnswerEditing)
                     .focused($focus, equals: segment)
                     .textFieldStyle(.roundedBorder)
@@ -111,6 +111,11 @@ struct ShortAnswerQuestionView: View {
 
     private var answer: DTO.SubmittedAnswerFromLiveClient {
         .shortAnswer(.init(quizQuestion: .init(id: question.id), submittedTexts: textInputs, _type: .shortAnswer))
+    }
+
+    /// Spot ids are server ids in training and can be large, so the field label uses the position among the inputs.
+    private func inputNumber(of spot: Int64) -> Int {
+        (segments.filter(\.isInput).firstIndex(of: .input(spot: spot)) ?? 0) + 1
     }
 
     private func solutions(for spot: Int64) -> [String]? {

@@ -62,7 +62,7 @@
 
 // MARK: Training session
 "answerUnavailable" = "Answer text unavailable";
-"trainingAnsweredCount" = "%d answers confirmed";
+"trainingAnsweredCount" = "Confirmed answers: %d";
 "trainingRated" = "Rated revision";
 "trainingPractice" = "Extra practice";
 "trainingPracticeInfo" = "No training points are earned in this practice. Your course exercise grades are unchanged.";

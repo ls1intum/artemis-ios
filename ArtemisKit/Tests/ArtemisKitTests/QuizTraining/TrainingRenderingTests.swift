@@ -20,6 +20,7 @@ final class TrainingRenderingTests: XCTestCase {
         window.rootViewController = host; window.makeKeyAndVisible()
         let fields = try await textFields(in: host.view)
         XCTAssertEqual(fields.count, 2)
+        XCTAssertEqual(fields.map(\.placeholder), ["Input 1", "Input 2"])
         fields[0].text = "BINARY SEARCH"
         fields[0].sendActions(for: .editingChanged)
         for _ in 0..<20 {
