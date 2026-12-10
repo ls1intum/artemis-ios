@@ -1,13 +1,13 @@
 {
-  "originHash" : "999992dbacc10882e1ba4bb5e259270547c6f319c939c51ecdc3eafd5f827c21",
+  "originHash" : "8cc6be710c19f1e98cdf174a1115c5d6205db25443a88ec89d35f729560dd15f",
   "pins" : [
     {
       "identity" : "artemis-ios-core-modules",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ls1intum/artemis-ios-core-modules",
       "state" : {
-        "revision" : "fcf137a740d1f194e23c38bc8020d17c7ed20adc",
-        "version" : "21.4.0"
+        "revision" : "95df8959e5df0baa8bb8603d0c484fb2811f16ed",
+        "version" : "21.5.0"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/onevcat/Kingfisher.git",
       "state" : {
-        "revision" : "21caad71af5d1cb34ab174786e75c864fd2417bd",
-        "version" : "8.16.0"
+        "revision" : "46e639b1ad2e1ae04ed546aded9193994bc33eae",
+        "version" : "8.17.1"
       }
     },
     {
