@@ -9,10 +9,11 @@ import SwiftUI
 import SharedModels
 import DesignLibrary
 import Navigation
+import Extensions
 
 struct BrowseChannelsView: View {
 
-    @StateObject private var viewModel: BrowseChannelsViewModel
+    @LazyViewModel private var viewModel: BrowseChannelsViewModel
 
     @State private var searchText = ""
 
@@ -25,7 +26,7 @@ struct BrowseChannelsView: View {
     @Environment(\.dismiss) var dismiss
 
     init(courseId: Int) {
-        _viewModel = StateObject(wrappedValue: BrowseChannelsViewModel(courseId: courseId))
+        _viewModel = LazyViewModel(wrappedValue: BrowseChannelsViewModel(courseId: courseId))
     }
 
     var body: some View {
@@ -64,7 +65,7 @@ private struct ChannelRow: View {
 
     @Environment(NavigationController.self) var navigationController
 
-    @ObservedObject var viewModel: BrowseChannelsViewModel
+    @Bindable var viewModel: BrowseChannelsViewModel
 
     let channel: Channel
     let dismissAction: DismissAction

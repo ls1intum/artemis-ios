@@ -9,15 +9,17 @@ import APIClient
 import Combine
 import Common
 import Foundation
+import Observation
 import SharedModels
 import SwiftUI
 import UserStore
 
 @MainActor
+@Observable
 class MessagesAvailableViewModel: BaseViewModel {
 
-    @Published var allConversations: DataState<[Conversation]> = .loading
-    @Published var isCodeOfConductPresented = false
+    var allConversations: DataState<[Conversation]> = .loading
+    var isCodeOfConductPresented = false
 
     var isDirectMessagingEnabled: Bool {
         course.courseInformationSharingConfiguration == .communicationAndMessaging
@@ -26,10 +28,10 @@ class MessagesAvailableViewModel: BaseViewModel {
     let course: CourseForOverviewDTO
     let courseId: Int
 
-    private let messagesService: MessagesService
-    private let userSession: UserSession
+    @ObservationIgnored private let messagesService: MessagesService
+    @ObservationIgnored private let userSession: UserSession
 
-    private var subscriptions = Set<AnyCancellable>()
+    @ObservationIgnored private var subscriptions = Set<AnyCancellable>()
 
     init(
         course: CourseForOverviewDTO,

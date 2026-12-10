@@ -11,9 +11,10 @@ import ApollonShared
 import ApollonEdit
 import SharedModels
 import DesignLibrary
+import Extensions
 
 struct EditModelingExerciseView: View {
-    @StateObject var modelingViewModel: ModelingExerciseViewModel
+    @LazyViewModel var modelingViewModel: ModelingExerciseViewModel
 
     @State private var isSubmissionAlertPresented = false
     @State private var isSubmissionSuccessful = false

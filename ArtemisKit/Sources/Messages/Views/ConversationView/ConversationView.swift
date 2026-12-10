@@ -11,12 +11,13 @@ import DesignLibrary
 import Navigation
 import SharedModels
 import SwiftUI
+import Extensions
 
 public struct ConversationView: View {
 
     @Environment(NavigationController.self) var navigationController
 
-    @StateObject var viewModel: ConversationViewModel
+    @LazyViewModel var viewModel: ConversationViewModel
     @State private var scrollPosition: Int64?
 
     var dailyMessages: [(key: Date?, value: [Message])] {

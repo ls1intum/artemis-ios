@@ -9,13 +9,14 @@ import ArtemisMarkdown
 import DesignLibrary
 import SharedModels
 import SwiftUI
+import Extensions
 
 struct CodeOfConductView: View {
 
-    @StateObject private var viewModel: CodeOfConductViewModel
+    @LazyViewModel private var viewModel: CodeOfConductViewModel
 
     init(course: CourseForOverviewDTO) {
-        self._viewModel = StateObject(wrappedValue: CodeOfConductViewModel(course: course))
+        self._viewModel = LazyViewModel(wrappedValue: CodeOfConductViewModel(course: course))
     }
 
     var body: some View {

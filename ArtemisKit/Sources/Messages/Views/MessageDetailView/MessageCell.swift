@@ -18,7 +18,7 @@ struct MessageCell: View {
     @Environment(\.messageUseFullWidth) var useFullWidth: Bool
     @Environment(NavigationController.self) var navigationController
 
-    @ObservedObject var conversationViewModel: ConversationViewModel
+    @Bindable var conversationViewModel: ConversationViewModel
 
     @Binding var message: DataState<BaseMessage>
 

@@ -11,13 +11,14 @@ import ApollonShared
 import ApollonView
 import SharedModels
 import DesignLibrary
+import Extensions
 
 struct ViewModelingExerciseResultView: View {
-    @StateObject var modelingViewModel: ModelingExerciseViewModel
+    @LazyViewModel var modelingViewModel: ModelingExerciseViewModel
     @State var isAssessmentPresented = false
 
     init(exercise: Exercise, participationId: Int) {
-        self._modelingViewModel = StateObject(wrappedValue: ModelingExerciseViewModel(exercise: exercise,
+        self._modelingViewModel = LazyViewModel(wrappedValue: ModelingExerciseViewModel(exercise: exercise,
                                                                                       participationId: participationId))
     }
 
@@ -68,7 +69,7 @@ struct ViewModelingExerciseResultView: View {
 }
 
 private struct FeedbackViewPopOver: View {
-    @ObservedObject var modelingViewModel: ModelingExerciseViewModel
+    @Bindable var modelingViewModel: ModelingExerciseViewModel
 
     var body: some View {
         if modelingViewModel.showFeedback,
@@ -123,7 +124,7 @@ private struct FeedbackViewPopOver: View {
 }
 
 private struct AssessmentView: View {
-    @ObservedObject var modelingViewModel: ModelingExerciseViewModel
+    @Bindable var modelingViewModel: ModelingExerciseViewModel
     @Binding var isAssessmentPresented: Bool
 
     var body: some View {

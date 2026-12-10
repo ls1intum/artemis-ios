@@ -11,12 +11,13 @@ import ApollonShared
 import ApollonView
 import SharedModels
 import DesignLibrary
+import Extensions
 
 struct ViewModelingExerciseView: View {
-    @StateObject var modelingViewModel: ModelingExerciseViewModel
+    @LazyViewModel var modelingViewModel: ModelingExerciseViewModel
 
     init(exercise: Exercise, participationId: Int) {
-        self._modelingViewModel = StateObject(wrappedValue: ModelingExerciseViewModel(exercise: exercise,
+        self._modelingViewModel = LazyViewModel(wrappedValue: ModelingExerciseViewModel(exercise: exercise,
                                                                                       participationId: participationId))
     }
 

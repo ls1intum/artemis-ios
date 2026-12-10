@@ -12,21 +12,22 @@ import Foundation
 import SwiftUI
 import SharedModels
 
+@Observable
 class ModelingExerciseViewModel: BaseViewModel {
-    @Published var submission: BaseSubmission?
-    @Published var umlModel: UMLModel?
-    @Published var loading = false
-    @Published var diagramTypeUnsupported = false
+    var submission: BaseSubmission?
+    var umlModel: UMLModel?
+    var loading = false
+    var diagramTypeUnsupported = false
 
-    @Published var result: Result?
-    @Published var referencedFeedbacks: [Feedback] = []
-    @Published var unreferencedFeedbacks: [Feedback] = []
-    @Published var highlights: [UMLHighlight] = []
-    @Published var selectedItem: SelectableUMLItem?
-    @Published var selectedFeedbackId: Int?
-    @Published var showFeedback = false
-    @Published var diagramOffset = CGPoint(x: 15, y: 15)
-    private var symbolSize = 30.0
+    var result: Result?
+    var referencedFeedbacks: [Feedback] = []
+    var unreferencedFeedbacks: [Feedback] = []
+    var highlights: [UMLHighlight] = []
+    var selectedItem: SelectableUMLItem?
+    var selectedFeedbackId: Int?
+    var showFeedback = false
+    var diagramOffset = CGPoint(x: 15, y: 15)
+    @ObservationIgnored private var symbolSize = 30.0
 
     var exercise: Exercise
     var participationId: Int

@@ -5,7 +5,6 @@
 //  Created by Anian Schleyer on 18.12.24.
 //
 
-import Combine
 import Common
 import DesignLibrary
 import SharedModels
@@ -32,8 +31,6 @@ class ConversationListViewModel {
     var unresolvedIds = [Int64]()
     var showUnresolvedLoadingIndicator = false
     var allChannelsResolved = false
-
-    var cancellables = Set<AnyCancellable>()
 
     init(parentViewModel: MessagesAvailableViewModel, conversations: [Conversation]) {
         self.parentViewModel = parentViewModel
@@ -67,18 +64,22 @@ class ConversationListViewModel {
 
     /// Track updates to `parentViewModel.allConversations` and call `updateConversations()` on change
     private func trackConversationUpdates() {
-        parentViewModel.$allConversations
-            .dropFirst()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] updated in
-                if let newValue = updated.value,
-                   newValue != self?.conversations {
+        withObservationTracking {
+            _ = parentViewModel.allConversations
+        } onChange: { [weak self] in
+            // The change handler runs before the new value is stored. The task reads it afterwards.
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                defer { trackConversationUpdates() }
+                if let newValue = parentViewModel.allConversations.value,
+                   newValue != conversations {
                     withAnimation {
-                        self?.conversations = newValue
-                        self?.updateConversations()
+                        self.conversations = newValue
+                        self.updateConversations()
                     }
                 }
-            }.store(in: &cancellables)
+            }
+        }
     }
 
     /// Update list of conversations to show correct ones

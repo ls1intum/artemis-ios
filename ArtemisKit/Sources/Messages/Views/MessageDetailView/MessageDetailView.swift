@@ -16,7 +16,7 @@ import SwiftUI
 struct MessageDetailView: View {
 
     @Environment(NavigationController.self) var navController
-    @ObservedObject var viewModel: ConversationViewModel
+    @Bindable var viewModel: ConversationViewModel
     @Binding private var message: DataState<BaseMessage>
 
     @State private var viewRerenderWorkaround = false
@@ -229,7 +229,7 @@ private extension MessageDetailView {
 
 private struct MessageCellWrapper: View {
 
-    @ObservedObject var viewModel: ConversationViewModel
+    @Bindable var viewModel: ConversationViewModel
 
     let message: Binding<DataState<BaseMessage>>
     let answerMessage: AnswerMessage

@@ -12,7 +12,7 @@ import SwiftUI
 
 struct ConversationDaySection: View {
     @Environment(\.availableTabs) private var tabs
-    @ObservedObject var viewModel: ConversationViewModel
+    @Bindable var viewModel: ConversationViewModel
 
     let day: Date
     let messages: [Message]
@@ -49,7 +49,7 @@ struct ConversationDaySection: View {
 }
 
 private struct MessageCellWrapper: View {
-    @ObservedObject var viewModel: ConversationViewModel
+    @Bindable var viewModel: ConversationViewModel
 
     let day: Date
     let message: Message
