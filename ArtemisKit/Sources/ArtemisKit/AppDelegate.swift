@@ -133,7 +133,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             guard let textResponse = response as? UNTextInputNotificationResponse else {
                 return nil
             }
-            return .reply(responseText: textResponse.userText, info: communicationInfo)
+            return .reply(responseText: textResponse.userText, info: communicationInfo, userInfo: userInfo)
         case PushNotificationActionIdentifiers.muteChannel:
             return .muteChannel(info: communicationInfo)
         case PushNotificationActionIdentifiers.saveMessage:
