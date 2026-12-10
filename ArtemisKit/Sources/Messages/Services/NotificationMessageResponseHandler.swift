@@ -11,9 +11,11 @@ import UserNotifications
 import UserStore
 
 public struct NotificationMessageResponseHandler {
-    /// Sends a reply from a notification. Returns whether the server accepted it.
-    public static func handle(responseText: String, info: PushNotificationCommunicationInfo) async -> Bool {
-        var message = Message(id: Int64(info.messageId))
+    /// Sends a reply from a notification to the thread of `parentPostId`. Returns whether the server accepted it.
+    public static func handle(responseText: String,
+                              info: PushNotificationCommunicationInfo,
+                              parentPostId: Int) async -> Bool {
+        var message = Message(id: Int64(parentPostId))
         message.conversation = .channel(conversation: .init(id: Int64(info.channelId)))
         let result = await MessagesServiceFactory.shared.sendAnswerMessage(for: info.courseId,
                                                                            message: message,
@@ -28,14 +30,20 @@ public struct NotificationMessageResponseHandler {
     @MainActor
     static func keepAsDraft(responseText: String,
                             info: PushNotificationCommunicationInfo,
+                            parentPostId: Int,
                             repository: MessagesRepository) -> AppendedSegment? {
         let host = UserSessionFactory.shared.institution?.baseURL?.host() ?? ""
-        let key = MessagesRepository.DraftKey(host: host,
-                                              courseId: info.courseId,
-                                              conversationId: info.channelId,
-                                              messageId: info.messageId)
+        let key = draftKey(host: host, info: info, parentPostId: parentPostId)
         // If the draft cannot be stored, the reply is lost with the failed send; there is nobody to tell in the background.
         return try? repository.appendAnswerDraft(responseText, for: key)
+    }
+
+    /// Answer drafts belong to the root post of a thread, which is not the notified message for replies.
+    static func draftKey(host: String, info: PushNotificationCommunicationInfo, parentPostId: Int) -> MessagesRepository.DraftKey {
+        MessagesRepository.DraftKey(host: host,
+                                    courseId: info.courseId,
+                                    conversationId: info.channelId,
+                                    messageId: parentPostId)
     }
 
     public static func muteChannel(info: PushNotificationCommunicationInfo) async {
