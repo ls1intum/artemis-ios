@@ -64,6 +64,12 @@ protocol MessagesService {
     func uploadFile(for courseId: Int, and conversationId: Int64, file: Data, filename: String, mimeType: String) async -> DataState<String>
 
     /**
+     * Perform a get request for a file of the server the user is signed in to, for example a message attachment.
+     * Only the path and query of the URL are used, so the request always goes to the signed-in server.
+     */
+    func downloadFile(at url: URL) async -> DataState<Data>
+
+    /**
      * Perform a delete request for a message in a specific course to the server.
      */
     func deleteMessage(for courseId: Int, messageId: Int64) async -> NetworkResponse

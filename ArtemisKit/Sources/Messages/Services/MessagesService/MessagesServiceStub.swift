@@ -219,6 +219,10 @@ extension MessagesServiceStub: MessagesService {
         .loading
     }
 
+    func downloadFile(at url: URL) async -> DataState<Data> {
+        .loading
+    }
+
     func getUnresolvedChannelIds(for courseId: Int, and channelIds: [Int64]) async -> DataState<[Int64]> {
         .loading
     }

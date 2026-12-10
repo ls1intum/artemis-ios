@@ -330,6 +330,7 @@ func makeDraftViewModel(
 struct DraftMessagesService: MessagesService {
     let answer: (String) async -> NetworkResponse
     var editResponse: NetworkResponse = .loading
+    var downloadResponse: DataState<Data> = .loading
 
     func getConversations(for courseId: Int) async -> DataState<[Conversation]> { .loading }
     func updateIsConversationFavorite(for courseId: Int, and conversationId: Int64, isFavorite: Bool) async -> NetworkResponse { .loading }
@@ -341,6 +342,7 @@ struct DraftMessagesService: MessagesService {
     func sendMessage(for courseId: Int, conversation: Conversation, content: String, hasForwardedMessages: Bool?) async -> DataState<Message> { .loading }
     func sendAnswerMessage(for courseId: Int, message: Message, content: String) async -> NetworkResponse { await answer(content) }
     func uploadFile(for courseId: Int, and conversationId: Int64, file: Data, filename: String, mimeType: String) async -> DataState<String> { .loading }
+    func downloadFile(at url: URL) async -> DataState<Data> { downloadResponse }
     func deleteMessage(for courseId: Int, messageId: Int64) async -> NetworkResponse { .loading }
     func deleteAnswerMessage(for courseId: Int, anserMessageId: Int64) async -> NetworkResponse { .loading }
     func updateMessageDisplayPriority(for courseId: Int64, messageId: Int64, displayPriority: DisplayPriority) async -> DataState<any BaseMessage> { .loading }
