@@ -10,11 +10,24 @@ public struct NotificationAction {
     let keep: (@MainActor (MessagesRepository) -> AppendedSegment?)?
     let perform: () async -> NotificationActionOperation.Outcome
 
-    public static func reply(responseText: String, info: PushNotificationCommunicationInfo) -> NotificationAction {
-        NotificationAction(keep: { repository in
-            NotificationMessageResponseHandler.keepAsDraft(responseText: responseText, info: info, repository: repository)
+    /// A reply to the thread of the notified message, or `nil` if the thread cannot be determined. The caller then
+    /// opens the message instead, because an answer sent to a guessed post would end up in the wrong thread.
+    public static func reply(responseText: String,
+                             info: PushNotificationCommunicationInfo,
+                             userInfo: [AnyHashable: Any]) -> NotificationAction? {
+        guard let parentPostId = PushNotificationResponseHandler.parentPostId(info: info, userInfo: userInfo) else {
+            return nil
+        }
+        return NotificationAction(keep: { repository in
+            NotificationMessageResponseHandler.keepAsDraft(responseText: responseText,
+                                                           info: info,
+                                                           parentPostId: parentPostId,
+                                                           repository: repository)
         }, perform: {
-            await NotificationMessageResponseHandler.handle(responseText: responseText, info: info) ? .sent : .failed
+            let sent = await NotificationMessageResponseHandler.handle(responseText: responseText,
+                                                                       info: info,
+                                                                       parentPostId: parentPostId)
+            return sent ? .sent : .failed
         })
     }
 
