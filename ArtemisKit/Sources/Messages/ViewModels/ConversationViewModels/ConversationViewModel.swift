@@ -8,7 +8,6 @@
 import APIClient
 import Foundation
 import Common
-import Combine
 import Extensions
 import Observation
 import PushNotifications
@@ -63,7 +62,7 @@ class ConversationViewModel: BaseViewModel {
     }
 
     @ObservationIgnored var shouldScrollToId: String?
-    @ObservationIgnored var subscription: AnyCancellable?
+    @ObservationIgnored var socketTask: Task<Void, Never>?
 
     let messagesRepository: MessagesRepository
     let messagesService: MessagesService
@@ -107,7 +106,20 @@ class ConversationViewModel: BaseViewModel {
     }
 
     deinit {
-        subscription?.cancel()
+        socketTask?.cancel()
+    }
+
+    /// Applies the messages of this conversation that arrive on `messages` until the stream ends.
+    func listen(to messages: AsyncStream<MessageWebsocketDTO>) {
+        socketTask?.cancel()
+        socketTask = Task { [weak self] in
+            for await messageWebsocketDTO in messages {
+                guard let self else {
+                    return
+                }
+                onMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
+            }
+        }
     }
 
     /// Saves changes to offline saved data. Call this whenever the view is dismissed.
@@ -246,14 +258,7 @@ private extension ConversationViewModel {
 
     func subscribeToConversationTopic() {
         let socketConnection = SocketConnectionHandler.shared
-        subscription = socketConnection
-            .messagePublisher
-            .sink { [weak self] messageWebsocketDTO in
-                guard let self else {
-                    return
-                }
-                onMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
-            }
+        listen(to: socketConnection.messages())
 
         if conversation.baseConversation.type == .channel,
            let channel = conversation.baseConversation as? Channel,
@@ -290,17 +295,15 @@ private extension ConversationViewModel {
         guard messageWebsocketDTO.post.conversation?.id == conversation.id else {
             return
         }
-        DispatchQueue.main.async {
-            switch messageWebsocketDTO.action {
-            case .create:
-                self.handle(new: messageWebsocketDTO.post)
-            case .update:
-                self.handle(update: messageWebsocketDTO.post)
-            case .delete:
-                self.handle(delete: messageWebsocketDTO.post)
-            default:
-                return
-            }
+        switch messageWebsocketDTO.action {
+        case .create:
+            handle(new: messageWebsocketDTO.post)
+        case .update:
+            handle(update: messageWebsocketDTO.post)
+        case .delete:
+            handle(delete: messageWebsocketDTO.post)
+        default:
+            return
         }
     }
 
