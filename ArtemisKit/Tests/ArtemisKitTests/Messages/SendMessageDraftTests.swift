@@ -331,6 +331,7 @@ struct DraftMessagesService: MessagesService {
     let answer: (String) async -> NetworkResponse
     var editResponse: NetworkResponse = .loading
     var downloadResponse: DataState<Data> = .loading
+    var unresolvedChannelIds: DataState<[Int64]> = .loading
 
     func getConversations(for courseId: Int) async -> DataState<[Conversation]> { .loading }
     func updateIsConversationFavorite(for courseId: Int, and conversationId: Int64, isFavorite: Bool) async -> NetworkResponse { .loading }
@@ -366,7 +367,7 @@ struct DraftMessagesService: MessagesService {
     func archiveChannel(for courseId: Int, channelId: Int64) async -> NetworkResponse { .loading }
     func unarchiveChannel(for courseId: Int, channelId: Int64) async -> NetworkResponse { .loading }
     func editConversation(for courseId: Int, conversation: Conversation, newName: String?, newTopic: String?, newDescription: String?) async -> DataState<Conversation> { .loading }
-    func getUnresolvedChannelIds(for courseId: Int, and channelIds: [Int64]) async -> DataState<[Int64]> { .loading }
+    func getUnresolvedChannelIds(for courseId: Int, and channelIds: [Int64]) async -> DataState<[Int64]> { unresolvedChannelIds }
     func deleteChannel(for courseId: Int, channelId: Int64) async -> NetworkResponse { .loading }
     func toggleChannelPrivacy(for courseId: Int, channelId: Int64) async -> NetworkResponse { .loading }
     func addSavedPost(with postId: Int64, of type: PostType) async -> NetworkResponse { .loading }
