@@ -30,7 +30,7 @@ enum LectureMediaOrigin {
     }
 }
 
-struct LectureMediaRequestPolicy {
+struct LectureMediaRequestPolicy: Sendable {
     let origin: URL
     let token: String?
 
