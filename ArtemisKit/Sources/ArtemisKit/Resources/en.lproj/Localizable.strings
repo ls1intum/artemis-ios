@@ -5,5 +5,7 @@
 "notNow" = "Not now";
 
 "deeplinkNotSupported" = "Link not supported by App";
+"deeplinkOtherServerTitle" = "Link to another server";
+"deeplinkOtherServerMessage" = "This link belongs to %@, but you are signed in to %@.";
 "ok" = "OK";
 "openInBrowser" = "Open in Browser";

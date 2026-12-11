@@ -36,7 +36,7 @@ public struct RootView: View {
                             }
                             .environment(navigationController)
                             .onOpenURL { url in
-                                DeeplinkHandler.shared.handle(url: url)
+                                DeeplinkHandler.shared.receive(url: url)
                             }
                             .environment(\.openURL, OpenURLAction { url in
                                 if DeeplinkHandler.shared.handle(url: url) {
@@ -63,6 +63,16 @@ public struct RootView: View {
                 }
             }
         })
+        .alert(R.string.localizable.deeplinkOtherServerTitle(),
+               isPresented: Bindable(navigationController).isShowingOtherServerLink,
+               presenting: navigationController.otherServerLink) { link in
+            Button(R.string.localizable.ok(), role: .cancel) {}
+            Button(R.string.localizable.openInBrowser()) {
+                UIApplication.shared.open(link.url)
+            }
+        } message: { link in
+            Text(R.string.localizable.deeplinkOtherServerMessage(link.linkHost, link.serverHost))
+        }
         .modifier(ForceAppUpdateViewModifier(updateRequirement: $viewModel.updateRequirement))
         .onChange(of: scenePhase) {
             if scenePhase == .active {
