@@ -1,5 +1,6 @@
 import ArtemisMarkdown
 import DesignLibrary
+import Extensions
 import SwiftUI
 import UIKit
 import UserStore
@@ -7,7 +8,6 @@ import UserStore
 struct EditTextExerciseView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
-    @ObservedObject private var userSession = UserSessionFactory.shared
     @State var viewModel: EditTextExerciseViewModel
     @FocusState private var answerFocused: Bool
 
@@ -56,11 +56,8 @@ struct EditTextExerciseView: View {
             }
         }
         .task { await viewModel.load() }
-        .onReceive(userSession.objectWillChange) {
-            Task { @MainActor in
-                await Task.yield()
-                viewModel.validateSession()
-            }
+        .onUserSessionChange {
+            viewModel.validateSession()
         }
         .onChange(of: viewModel.canEdit) {
             if !viewModel.canEdit { answerFocused = false }

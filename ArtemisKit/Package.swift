@@ -187,6 +187,7 @@ let package = Package(
         .target(
             name: "Notifications",
             dependencies: [
+                "Extensions",
                 "Navigation",
                 .product(name: "APIClient", package: "artemis-ios-core-modules"),
                 .product(name: "DesignLibrary", package: "artemis-ios-core-modules"),

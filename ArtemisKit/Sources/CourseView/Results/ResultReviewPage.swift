@@ -1,7 +1,7 @@
 import ArtemisMarkdown
-import Combine
 import Common
 import DesignLibrary
+import Extensions
 import Quiz
 import SharedModels
 import SwiftUI
@@ -9,7 +9,7 @@ import UserStore
 
 struct ResultReviewPage: View {
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ObservedObject private var session = UserSessionFactory.shared
+    private let session = UserSessionFactory.shared
     let references: [ReviewReference]
     let service: any ReviewService
     @State var reference: ReviewReference
@@ -81,7 +81,7 @@ struct ResultReviewPage: View {
         .navigationTitle(R.string.localizable.reviewTitle())
         .navigationBarTitleDisplayMode(.inline)
         .task(id: reference) { await load() }
-        .onReceive(session.$isLoggedIn) { if !$0 { clear() } }
+        .onUserSessionChange { if !session.isLoggedIn { clear() } }
         .onDisappear { clear() }
     }
 
