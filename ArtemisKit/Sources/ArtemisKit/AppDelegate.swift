@@ -114,7 +114,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             return
         }
 
-        DeeplinkHandler.shared.handle(path: targetURL)
+        DeeplinkHandler.shared.receive(path: targetURL)
 
         // Badge values belong to delivered notification content; opening a notification
         // does not create another unread notification.

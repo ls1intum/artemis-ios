@@ -32,8 +32,6 @@ struct LectureHandler: Deeplink {
     }
 
     func handle(with navigationController: NavigationController) {
-        Task(priority: .userInitiated) {
-            await navigationController.goToLecture(courseId: courseId, lectureId: lectureId, target: target)
-        }
+        navigationController.goToLecture(courseId: courseId, lectureId: lectureId, target: target)
     }
 }

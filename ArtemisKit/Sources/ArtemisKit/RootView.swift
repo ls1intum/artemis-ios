@@ -35,9 +35,6 @@ public struct RootView: View {
                                 log.debug("NavigationController count: \(navigationController.outerPath.count)")
                             }
                             .environment(navigationController)
-                            .onOpenURL { url in
-                                DeeplinkHandler.shared.receive(url: url)
-                            }
                             .environment(\.openURL, OpenURLAction { url in
                                 if DeeplinkHandler.shared.handle(url: url) {
                                     return .handled
@@ -52,6 +49,13 @@ public struct RootView: View {
                     LoginView()
                 }
             }
+        }
+        // Outside the content, so that links also arrive during the launch, the login and the notification setup.
+        .onOpenURL { url in
+            DeeplinkHandler.shared.receive(url: url)
+        }
+        .onChange(of: viewModel.isContentReady, initial: true) { _, isReady in
+            DeeplinkHandler.shared.setContentReady(isReady)
         }
         .alert(R.string.localizable.deeplinkNotSupported(), isPresented: Bindable(navigationController).showDeeplinkNotSupported, actions: {
             Button(R.string.localizable.ok(), role: .cancel) {

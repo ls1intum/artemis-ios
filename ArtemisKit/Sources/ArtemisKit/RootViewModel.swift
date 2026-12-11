@@ -8,6 +8,7 @@
 
 import Common
 import Foundation
+import Navigation
 import Observation
 import PushNotifications
 import ProfileInfo
@@ -23,6 +24,11 @@ class RootViewModel {
     var isLoggedIn = false
     var didSetupNotifications = false
     var updateRequirement: UpdateRequirement = .upToDate
+
+    /// Whether the content that links navigate to is shown.
+    var isContentReady: Bool {
+        !isLoading && isLoggedIn && didSetupNotifications
+    }
 
     @ObservationIgnored private let userSession: UserSession
     @ObservationIgnored private let accountService: AccountService
@@ -109,6 +115,10 @@ private extension RootViewModel {
             Task {
                 await checkFeaturesAndUpdates(forceCheck: true)
             }
+        }
+        if isLoggedIn && !userSession.isLoggedIn {
+            // A link of the ended session must not open in the next one.
+            DeeplinkHandler.shared.discardPendingLink()
         }
         isLoggedIn = userSession.isLoggedIn
         didSetupNotifications = userSession.getCurrentNotificationDeviceConfiguration() != nil

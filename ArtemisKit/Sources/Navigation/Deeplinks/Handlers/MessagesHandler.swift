@@ -21,8 +21,6 @@ struct MessagesHandler: Deeplink {
     }
 
     func handle(with navigationController: NavigationController) {
-        Task(priority: .userInitiated) {
-            await navigationController.goToCourseConversations(courseId: courseId)
-        }
+        navigationController.goToCourseConversations(courseId: courseId)
     }
 }

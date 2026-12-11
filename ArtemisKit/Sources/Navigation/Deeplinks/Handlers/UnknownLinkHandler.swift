@@ -16,8 +16,6 @@ struct UnknownLinkHandler: Deeplink {
     }
 
     func handle(with navigationController: NavigationController) {
-        Task(priority: .userInitiated) {
-            await navigationController.showDeeplinkNotSupported(url: url)
-        }
+        navigationController.showDeeplinkNotSupported(url: url)
     }
 }
