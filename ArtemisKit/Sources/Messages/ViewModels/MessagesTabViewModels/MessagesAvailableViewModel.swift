@@ -194,8 +194,8 @@ class MessagesAvailableViewModel: BaseViewModel {
 
 // MARK: Functions to handle new conversation received socket
 
-private extension MessagesAvailableViewModel {
-    func onConversationMembershipMessageReceived(conversationWebsocketDTO: ConversationWebsocketDTO) {
+extension MessagesAvailableViewModel {
+    private func onConversationMembershipMessageReceived(conversationWebsocketDTO: ConversationWebsocketDTO) {
         switch conversationWebsocketDTO.action {
         case .create, .update:
             handleUpdateOrCreate(updatedOrNewConversation: conversationWebsocketDTO.conversation)
@@ -206,14 +206,14 @@ private extension MessagesAvailableViewModel {
         }
     }
 
-    func onNewSocketMessageReceived(messageWebsocketDTO: MessageWebsocketDTO) {
+    private func onNewSocketMessageReceived(messageWebsocketDTO: MessageWebsocketDTO) {
         if case .create = messageWebsocketDTO.action,
            let conversation = messageWebsocketDTO.post.conversation {
             handleNewMessage(conversationWithNewMessage: conversation)
         }
     }
 
-    func handleUpdateOrCreate(updatedOrNewConversation: Conversation) {
+    private func handleUpdateOrCreate(updatedOrNewConversation: Conversation) {
         guard var conversations = allConversations.value else {
             // conversations not loaded yet
             return
@@ -229,7 +229,7 @@ private extension MessagesAvailableViewModel {
         allConversations = .done(response: conversations)
     }
 
-    func handleDelete(deletedConversation: Conversation) {
+    private func handleDelete(deletedConversation: Conversation) {
         guard var conversations = allConversations.value else {
             // conversations not loaded yet
             return
@@ -238,6 +238,8 @@ private extension MessagesAvailableViewModel {
         allConversations = .done(response: conversations)
     }
 
+    /// Counts a new message as unread unless the conversation is muted: the server does not count messages for muted
+    /// participants, so a count here would disagree with the next reload.
     func handleNewMessage(conversationWithNewMessage: Conversation) {
         guard var conversations = allConversations.value else {
             // conversations not loaded yet
@@ -250,7 +252,9 @@ private extension MessagesAvailableViewModel {
         var conversation = conversations[conversationIndex].baseConversation
 
         conversation.lastMessageDate = conversationWithNewMessage.baseConversation.lastMessageDate
-        conversation.unreadMessagesCount = (conversation.unreadMessagesCount ?? 0) + 1
+        if !(conversation.isMuted ?? false) {
+            conversation.unreadMessagesCount = (conversation.unreadMessagesCount ?? 0) + 1
+        }
 
         guard let updatedConversation = Conversation(conversation: conversation) else {
             log.error("Error adding new message to conversation")
