@@ -96,7 +96,14 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             UserSessionFactory.shared.setTokenExpired(expired: true)
             UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
         }
-        completionHandler(NotificationMessageResponseHandler.foregroundPresentation(of: notification.request))
+        // A restored notification only returns to the list; everything else is hidden while the user sees its message.
+        let presentation = NotificationMessageResponseHandler.foregroundPresentation(of: notification.request)
+        guard presentation.contains(.banner) else {
+            completionHandler(presentation)
+            return
+        }
+        completionHandler(NotificationPresentation.options(for: notification.request.content.userInfo,
+                                                           isShowing: { DeeplinkHandler.shared.isShowing($0) }))
     }
 
     /// UserNotifications does not promise to call this on the main actor, so everything but the target of the link is

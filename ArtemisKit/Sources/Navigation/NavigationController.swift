@@ -21,6 +21,10 @@ public class NavigationController {
     /// A link of another server that the user opened from outside the app.
     public var otherServerLink: OtherServerLink?
 
+    /// The conversations and threads on screen in an active scene, keyed by the view that reports them. Views report
+    /// themselves because `selectedPath` stays set while its conversation is covered, on another tab or in the background.
+    @ObservationIgnored private(set) var visibleCommunications: [UUID: VisibleCommunication] = [:]
+
     public init() {
         self.outerPath = NavigationPath()
         self.tabPath = NavigationPath()
@@ -176,6 +180,21 @@ public extension NavigationController {
                 otherServerLink = nil
             }
         }
+    }
+
+    /// Counts `communication` as visible until the calling task is cancelled.
+    func show(_ communication: VisibleCommunication) async {
+        let token = UUID()
+        visibleCommunications[token] = communication
+        // A stream that never yields ends only when the task is cancelled, which `.task` does when the view disappears.
+        let (untilCancelled, continuation) = AsyncStream<Never>.makeStream()
+        for await _ in untilCancelled {}
+        continuation.finish()
+        visibleCommunications[token] = nil
+    }
+
+    func isShowing(_ communication: VisibleCommunication) -> Bool {
+        visibleCommunications.values.contains(communication)
     }
 }
 

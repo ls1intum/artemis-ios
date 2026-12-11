@@ -159,6 +159,7 @@ public struct ConversationView: View {
                 }
             }
         }
+        .reportsVisibleCommunication(.conversation(id: viewModel.conversation.id))
         .sheet(isPresented: $viewModel.isConversationInfoSheetPresented) {
             ConversationInfoSheetView(course: viewModel.course, conversation: $viewModel.conversation)
         }
