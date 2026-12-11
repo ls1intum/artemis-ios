@@ -6,7 +6,6 @@
 //
 
 import APIClient
-import Combine
 import Common
 import Foundation
 import Observation
@@ -31,7 +30,7 @@ class MessagesAvailableViewModel: BaseViewModel {
     private let messagesService: MessagesService
     private let userSession: UserSession
 
-    @ObservationIgnored private var subscriptions = Set<AnyCancellable>()
+    @ObservationIgnored private var socketTasks: [Task<Void, Never>] = []
 
     init(
         course: CourseForOverviewDTO,
@@ -54,10 +53,9 @@ class MessagesAvailableViewModel: BaseViewModel {
 
     deinit {
         SocketConnectionHandler.shared.cancelSubscriptions()
-        subscriptions.forEach {
+        socketTasks.forEach {
             $0.cancel()
         }
-        subscriptions = []
     }
 
     func subscribeToWebsocketUpdates() {
@@ -66,34 +64,33 @@ class MessagesAvailableViewModel: BaseViewModel {
             return
         }
 
-        guard subscriptions.isEmpty else {
+        guard socketTasks.isEmpty else {
             // Already subscribed
             return
         }
 
         let socketConnection = SocketConnectionHandler.shared
 
-        socketConnection
-            .conversationPublisher
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] conversationWebsocketDTO in
-                guard let self else {
-                    return
+        let conversations = socketConnection.conversations()
+        let messages = socketConnection.messages()
+        socketTasks = [
+            Task { [weak self] in
+                for await conversationWebsocketDTO in conversations {
+                    guard let self else {
+                        return
+                    }
+                    onConversationMembershipMessageReceived(conversationWebsocketDTO: conversationWebsocketDTO)
                 }
-                onConversationMembershipMessageReceived(conversationWebsocketDTO: conversationWebsocketDTO)
-            }
-            .store(in: &subscriptions)
-
-        socketConnection
-            .messagePublisher
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] messageWebsocketDTO in
-                guard let self else {
-                    return
+            },
+            Task { [weak self] in
+                for await messageWebsocketDTO in messages {
+                    guard let self else {
+                        return
+                    }
+                    onNewSocketMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
                 }
-                onNewSocketMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
             }
-            .store(in: &subscriptions)
+        ]
 
         socketConnection.subscribeToMembershipNotifications(courseId: courseId, userId: userId)
         socketConnection.subscribeToChannelNotifications(courseId: courseId)

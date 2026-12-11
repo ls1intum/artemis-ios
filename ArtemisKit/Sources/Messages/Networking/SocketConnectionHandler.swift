@@ -6,13 +6,12 @@
 //
 
 import APIClient
-import Combine
 import Foundation
 
 class SocketConnectionHandler {
     private let stompClient = ArtemisStompClient.shared
-    let messagePublisher = PassthroughSubject<MessageWebsocketDTO, Never>()
-    let conversationPublisher = PassthroughSubject<ConversationWebsocketDTO, Never>()
+    private let messageBroadcast = SocketBroadcast<MessageWebsocketDTO>()
+    private let conversationBroadcast = SocketBroadcast<ConversationWebsocketDTO>()
 
     private var channelSubscription: Task<(), Never>?
     private var conversationSubscription: Task<(), Never>?
@@ -21,6 +20,16 @@ class SocketConnectionHandler {
     static let shared = SocketConnectionHandler()
 
     private init() {}
+
+    /// Messages of the channel and conversation topics. Every call returns a stream of its own.
+    func messages() -> AsyncStream<MessageWebsocketDTO> {
+        messageBroadcast.stream()
+    }
+
+    /// Changes of the membership in conversations. Every call returns a stream of its own.
+    func conversations() -> AsyncStream<ConversationWebsocketDTO> {
+        conversationBroadcast.stream()
+    }
 
     func cancelSubscriptions() {
         channelSubscription?.cancel()
@@ -50,7 +59,7 @@ class SocketConnectionHandler {
                 guard let messageWebsocketDTO = JSONDecoder.getTypeFromSocketMessage(type: MessageWebsocketDTO.self, message: message) else {
                     continue
                 }
-                messagePublisher.send(messageWebsocketDTO)
+                messageBroadcast.send(messageWebsocketDTO)
             }
         }
     }
@@ -73,7 +82,7 @@ class SocketConnectionHandler {
                 guard let messageWebsocketDTO = JSONDecoder.getTypeFromSocketMessage(type: MessageWebsocketDTO.self, message: message) else {
                     continue
                 }
-                messagePublisher.send(messageWebsocketDTO)
+                messageBroadcast.send(messageWebsocketDTO)
             }
         }
     }
@@ -95,7 +104,7 @@ class SocketConnectionHandler {
                 guard let conversationWebsocketDTO = JSONDecoder.getTypeFromSocketMessage(type: ConversationWebsocketDTO.self, message: message) else {
                     continue
                 }
-                conversationPublisher.send(conversationWebsocketDTO)
+                conversationBroadcast.send(conversationWebsocketDTO)
             }
         }
     }

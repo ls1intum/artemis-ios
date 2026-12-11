@@ -5,7 +5,6 @@
 //  Created by Nityananda Zbil on 05.03.24.
 //
 
-import Combine
 import Common
 import Extensions
 import Navigation
@@ -58,7 +57,7 @@ final class ThreadPathViewModel {
     let path: ThreadPath
     var message: DataState<BaseMessage>
 
-    private var subscription: AnyCancellable?
+    @ObservationIgnored private(set) var socketTask: Task<Void, Never>?
     private let loader: MessageLoader
     /// Counts deletions of the shown message, so a load that started before a deletion cannot restore it.
     private var deletions = 0
@@ -73,6 +72,10 @@ final class ThreadPathViewModel {
         if subscribeToSocket {
             subscribeToUpdates()
         }
+    }
+
+    deinit {
+        socketTask?.cancel()
     }
 
     @MainActor
@@ -96,14 +99,7 @@ final class ThreadPathViewModel {
     /// Ensure we receive updates to the displayed message
     private func subscribeToUpdates() {
         let socketConnection = SocketConnectionHandler.shared
-        subscription = socketConnection
-            .messagePublisher
-            .sink { [weak self] messageWebsocketDTO in
-                guard let self else {
-                    return
-                }
-                onMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
-            }
+        listen(to: socketConnection.messages())
 
         if path.conversation.baseConversation.type == .channel,
            let channel = path.conversation.baseConversation as? Channel,
@@ -114,14 +110,25 @@ final class ThreadPathViewModel {
         }
     }
 
+    /// Applies the messages of this conversation that arrive on `messages` until the stream ends.
+    func listen(to messages: AsyncStream<MessageWebsocketDTO>) {
+        socketTask = Task { @MainActor [weak self] in
+            for await messageWebsocketDTO in messages {
+                guard let self else {
+                    return
+                }
+                onMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
+            }
+        }
+    }
+
+    @MainActor
     private func onMessageReceived(messageWebsocketDTO: MessageWebsocketDTO) {
         // Guard message corresponds to conversation
         guard messageWebsocketDTO.post.conversation?.id == path.conversation.id else {
             return
         }
-        DispatchQueue.main.async {
-            self.handle(messageWebsocketDTO)
-        }
+        handle(messageWebsocketDTO)
     }
 
     @MainActor
