@@ -345,6 +345,32 @@ struct MessagesServiceImpl: MessagesService {
            }
        }
 
+    struct DownloadFileRequest: APIRequest {
+        typealias Response = DataResponse
+
+        /// Percent-encoded path and query, relative to the server the user is signed in to.
+        let resourceName: String
+
+        var method: HTTPMethod {
+            return .get
+        }
+    }
+
+    func downloadFile(at url: URL) async -> DataState<Data> {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return .failure(error: UserFacingError(error: APIClientError.wrongParameters))
+        }
+        let query = components.percentEncodedQuery.map { "?" + $0 } ?? ""
+        let result = await client.sendRequest(DownloadFileRequest(resourceName: components.percentEncodedPath + query))
+
+        switch result {
+        case let .success((response, _)):
+            return .done(response: response.data)
+        case let .failure(error):
+            return .failure(error: UserFacingError(error: error))
+        }
+    }
+
     struct DeleteMessageRequest: APIRequest {
         typealias Response = RawResponse
 
