@@ -357,11 +357,11 @@ struct MessagesServiceImpl: MessagesService {
     }
 
     func downloadFile(at url: URL) async -> DataState<Data> {
-        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+        guard let baseURL = UserSessionFactory.shared.institution?.baseURL,
+              let resourceName = Self.attachmentResourceName(for: url, baseURL: baseURL) else {
             return .failure(error: UserFacingError(error: APIClientError.wrongParameters))
         }
-        let query = components.percentEncodedQuery.map { "?" + $0 } ?? ""
-        let result = await client.sendRequest(DownloadFileRequest(resourceName: components.percentEncodedPath + query))
+        let result = await client.sendRequest(DownloadFileRequest(resourceName: resourceName))
 
         switch result {
         case let .success((response, _)):
@@ -369,6 +369,22 @@ struct MessagesServiceImpl: MessagesService {
         case let .failure(error):
             return .failure(error: UserFacingError(error: error))
         }
+    }
+
+    /// `APIClient` signs the request, and a link in a message is written by someone else. So the link only becomes a
+    /// request for the files endpoint of the server the user is signed in to. A path that starts with `//` or that
+    /// contains dot segments would be resolved to another host or another endpoint.
+    static func attachmentResourceName(for url: URL, baseURL: URL) -> String? {
+        guard url.scheme == baseURL.scheme,
+              url.host()?.lowercased() == baseURL.host()?.lowercased(),
+              url.port == baseURL.port,
+              url.user == nil, url.password == nil,
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.percentEncodedPath.hasPrefix("/api/core/files/"),
+              !url.pathComponents.contains(where: { $0 == "." || $0 == ".." }) else {
+            return nil
+        }
+        return components.percentEncodedPath + (components.percentEncodedQuery.map { "?" + $0 } ?? "")
     }
 
     struct DeleteMessageRequest: APIRequest {
