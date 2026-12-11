@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 22.02.25.
 //
 
+import APIClient
+import Common
 import PushNotifications
 import SharedModels
 import UserNotifications
@@ -46,19 +48,63 @@ public struct NotificationMessageResponseHandler {
                                     messageId: parentPostId)
     }
 
-    public static func muteChannel(info: PushNotificationCommunicationInfo) async {
-        let service = MessagesServiceFactory.shared
-        let courseId = info.courseId
-        let channelId = info.channelId
-        _ = await service.updateIsConversationMuted(for: courseId, and: Int64(channelId), isMuted: true)
+    /// Mutes the channel of the notification `request` and returns whether the server accepted it. Only then are the
+    /// channel's notifications removed. Otherwise the tapped notification is delivered again without sound, so the
+    /// message stays visible and the user can mute again; iOS may have removed it when the action was chosen.
+    static func muteChannel(info: PushNotificationCommunicationInfo,
+                            request: UNNotificationRequest,
+                            notifications: DeliveredNotifications = UNUserNotificationCenter.current(),
+                            retryDelay: Duration = .seconds(2),
+                            mute: () async -> NetworkResponse) async -> Bool {
+        var response = await mute()
+        if case .failure(let error) = response, isTransient(error) {
+            // Muting sets a state, so a second request cannot do harm. It covers a short outage of the network or server.
+            // Sleeping only throws when the task is cancelled, and then the second request fails fast anyway.
+            try? await Task.sleep(for: retryDelay)
+            response = await mute()
+        }
+        guard case .success = response else {
+            await restore(request, in: notifications)
+            return false
+        }
+        let identifiers = await notifications.deliveredRequests().filter {
+            PushNotificationResponseHandler.getConversationId(from: $0.content.userInfo) == info.channelId
+        }.map(\.identifier)
+        notifications.removeDeliveredNotifications(withIdentifiers: identifiers)
+        return true
+    }
 
-        // Remove all notifications from muted channel
-        let notifications = await UNUserNotificationCenter.current().deliveredNotifications()
-        let notificationsForChannel = notifications.filter {
-            PushNotificationResponseHandler.getConversationId(from: $0.request.content.userInfo) == channelId
-        }.map { $0.request.identifier }
+    /// Whether a failed request may succeed when it is sent again: no connection, a timeout, throttling or a server
+    /// error. A status that `HTTPStatusCode` does not name, such as 408, 429 or 503, arrives without a code and counts
+    /// as transient too, because repeating the request once is harmless.
+    static func isTransient(_ error: Error) -> Bool {
+        switch error as? APIClientError {
+        case .networkError:
+            return true
+        case .httpURLResponseError(let statusCode, _):
+            return statusCode == nil || statusCode == .internalServerError
+        case .jhipsterError(let error):
+            guard let status = error.status else {
+                return false
+            }
+            return status == 408 || status == 429 || (500..<600).contains(status)
+        default:
+            return false
+        }
+    }
 
-        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: notificationsForChannel)
+    /// Delivers `request` again under its identifier, so it replaces the notification if iOS kept it.
+    private static func restore(_ request: UNNotificationRequest, in notifications: DeliveredNotifications) async {
+        guard let content = request.content.mutableCopy() as? UNMutableNotificationContent else {
+            return
+        }
+        content.sound = nil
+        content.interruptionLevel = .passive
+        do {
+            try await notifications.add(UNNotificationRequest(identifier: request.identifier, content: content, trigger: nil))
+        } catch {
+            log.error("Could not restore the notification of a channel that was not muted: \(error)")
+        }
     }
 
     public static func saveMessage(info: PushNotificationCommunicationInfo) async {

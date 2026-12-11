@@ -4,6 +4,7 @@
 //
 
 import PushNotifications
+import UserNotifications
 
 /// An action triggered from a notification: its work, and for replies how to keep the text if it may not have arrived.
 public struct NotificationAction {
@@ -31,10 +32,13 @@ public struct NotificationAction {
         })
     }
 
-    public static func muteChannel(info: PushNotificationCommunicationInfo) -> NotificationAction {
+    /// Mutes the channel of the notification `request`; its notifications go away only if the server muted it.
+    public static func muteChannel(info: PushNotificationCommunicationInfo, request: UNNotificationRequest) -> NotificationAction {
         NotificationAction(keep: nil) {
-            await NotificationMessageResponseHandler.muteChannel(info: info)
-            return .done
+            let muted = await NotificationMessageResponseHandler.muteChannel(info: info, request: request) {
+                await MessagesServiceFactory.shared.updateIsConversationMuted(for: info.courseId, and: Int64(info.channelId), isMuted: true)
+            }
+            return muted ? .done : .failed
         }
     }
 

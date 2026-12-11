@@ -135,7 +135,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             }
             return .reply(responseText: textResponse.userText, info: communicationInfo, userInfo: userInfo)
         case PushNotificationActionIdentifiers.muteChannel:
-            return .muteChannel(info: communicationInfo)
+            return .muteChannel(info: communicationInfo, request: response.notification.request)
         case PushNotificationActionIdentifiers.saveMessage:
             return .saveMessage(info: communicationInfo)
         default:
