@@ -11,6 +11,7 @@ import SharedModels
 import DesignLibrary
 import UserStore
 import Navigation
+import Extensions
 
 // swiftlint:disable:next identifier_name
 private var PAGINATION_SIZE = 20
@@ -19,7 +20,7 @@ struct ConversationInfoSheetView: View {
     @Environment(NavigationController.self) var navigationController
     @Environment(\.dismiss) var dismiss
 
-    @StateObject private var viewModel: ConversationInfoSheetViewModel
+    @LazyViewModel private var viewModel: ConversationInfoSheetViewModel
 
     // Triggers view update
     @Binding private var conversation: Conversation
@@ -273,7 +274,7 @@ private extension ConversationInfoSheetView {
 // MARK: - InfoSection
 
 private struct InfoSection: View {
-    @ObservedObject var viewModel: ConversationInfoSheetViewModel
+    @Bindable var viewModel: ConversationInfoSheetViewModel
 
     // Triggers view update
     @Binding var conversation: Conversation

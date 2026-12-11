@@ -12,11 +12,12 @@ import Navigation
 import Notifications
 import SharedModels
 import SwiftUI
+import Extensions
 
 public struct MessagesAvailableView: View {
 
     @Environment(NavigationController.self) var navController
-    @StateObject private var viewModel: MessagesAvailableViewModel
+    @LazyViewModel private var viewModel: MessagesAvailableViewModel
 
     @State var columnVisibilty: NavigationSplitViewVisibility = .doubleColumn
 
@@ -25,7 +26,7 @@ public struct MessagesAvailableView: View {
     }
 
     public init(course: CourseForOverviewDTO) {
-        self._viewModel = StateObject(wrappedValue: MessagesAvailableViewModel(course: course))
+        self._viewModel = LazyViewModel(wrappedValue: MessagesAvailableViewModel(course: course))
     }
 
     public var body: some View {

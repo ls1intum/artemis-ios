@@ -10,28 +10,30 @@ import Foundation
 import Common
 import Combine
 import Extensions
+import Observation
 import PushNotifications
 import SharedModels
 import SharedServices
 import UserStore
 import UserNotifications
 
+@Observable
 class ConversationViewModel: BaseViewModel {
 
     let course: CourseForOverviewDTO
 
-    @Published var conversation: Conversation
+    var conversation: Conversation
 
-    @Published var messages: Set<IdentifiableMessage> = []
+    var messages: Set<IdentifiableMessage> = []
     /// Tracks added and removed messages.
-    var diff = 0
-    private var page = 0
+    @ObservationIgnored var diff = 0
+    @ObservationIgnored private var page = 0
 
-    @Published var forwardedSourcePosts: [ForwardedMessagesGroupDTO] = []
+    var forwardedSourcePosts: [ForwardedMessagesGroupDTO] = []
 
-    @Published var offlineMessages: [ConversationOfflineMessageModel] = []
+    var offlineMessages: [ConversationOfflineMessageModel] = []
 
-    @Published var filter: MessageRequestFilter = .init() {
+    var filter: MessageRequestFilter = .init() {
         didSet {
             isLoadingMessages = true
             diff = 0
@@ -41,9 +43,9 @@ class ConversationViewModel: BaseViewModel {
             }
         }
     }
-    @Published var isConversationInfoSheetPresented = false
-    @Published var selectedMessageId: Int64?
-    @Published var isLoadingMessages = true
+    var isConversationInfoSheetPresented = false
+    var selectedMessageId: Int64?
+    var isLoadingMessages = true
 
     var isAllowedToPost: Bool {
         guard let channel = conversation.baseConversation as? Channel else {
@@ -60,10 +62,10 @@ class ConversationViewModel: BaseViewModel {
         return true
     }
 
-    var shouldScrollToId: String?
-    var subscription: AnyCancellable?
+    @ObservationIgnored var shouldScrollToId: String?
+    @ObservationIgnored var subscription: AnyCancellable?
 
-    fileprivate let messagesRepository: MessagesRepository
+    let messagesRepository: MessagesRepository
     let messagesService: MessagesService
     private let userSession: UserSession
 
@@ -382,18 +384,5 @@ private extension ConversationViewModel {
 extension SendMessageViewModelDelegate {
     init(_ conversationViewModel: ConversationViewModel) {
         self.init(presentError: conversationViewModel.presentError, sendMessageWithResult: conversationViewModel.sendMessage)
-    }
-}
-
-// MARK: - ConversationViewModel+ConversationOfflineSectionModelDelegate
-
-extension ConversationOfflineSectionModelDelegate {
-    init(_ conversationViewModel: ConversationViewModel) {
-        self.didSendOfflineMessage = { message in
-            if let index = conversationViewModel.offlineMessages.firstIndex(of: message) {
-                let message = conversationViewModel.offlineMessages.remove(at: index)
-                conversationViewModel.messagesRepository.delete(conversationOfflineMessage: message)
-            }
-        }
     }
 }

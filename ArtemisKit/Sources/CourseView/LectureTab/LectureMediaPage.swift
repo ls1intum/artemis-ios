@@ -3,6 +3,7 @@ import DesignLibrary
 import Navigation
 import SharedModels
 import SwiftUI
+import Extensions
 
 /// This stack sits above the course's tab/split views so study pages use the
 /// entire window on iPad while retaining the exact originating view underneath.
@@ -27,7 +28,7 @@ struct LectureMediaNavigation: View {
 
 struct LectureMediaPage: View {
     let path: LectureMediaPath
-    @StateObject private var viewModel: LectureDetailViewModel
+    @LazyViewModel private var viewModel: LectureDetailViewModel
 
     init(course: CourseForOverviewDTO, path: LectureMediaPath) {
         self.init(viewModel: LectureDetailViewModel(course: course, lectureId: path.lectureId), path: path)
@@ -35,7 +36,7 @@ struct LectureMediaPage: View {
 
     init(viewModel: LectureDetailViewModel, path: LectureMediaPath) {
         self.path = path
-        _viewModel = StateObject(wrappedValue: viewModel)
+        _viewModel = LazyViewModel(wrappedValue: viewModel)
     }
 
     var body: some View {
