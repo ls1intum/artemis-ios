@@ -109,6 +109,19 @@ class ConversationViewModel: BaseViewModel {
         socketTask?.cancel()
     }
 
+    /// Applies the messages of this conversation that arrive on `messages` until the stream ends.
+    func listen(to messages: AsyncStream<MessageWebsocketDTO>) {
+        socketTask?.cancel()
+        socketTask = Task { [weak self] in
+            for await messageWebsocketDTO in messages {
+                guard let self else {
+                    return
+                }
+                onMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
+            }
+        }
+    }
+
     /// Saves changes to offline saved data. Call this whenever the view is dismissed.
     func saveContext() {
         messagesRepository.save()
@@ -245,15 +258,7 @@ private extension ConversationViewModel {
 
     func subscribeToConversationTopic() {
         let socketConnection = SocketConnectionHandler.shared
-        let messages = socketConnection.messages()
-        socketTask = Task { [weak self] in
-            for await messageWebsocketDTO in messages {
-                guard let self else {
-                    return
-                }
-                onMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
-            }
-        }
+        listen(to: socketConnection.messages())
 
         if conversation.baseConversation.type == .channel,
            let channel = conversation.baseConversation as? Channel,

@@ -1,0 +1,60 @@
+import SharedModels
+import XCTest
+@testable import Messages
+
+/// The websocket updates of an open conversation arrive on a stream and are applied on the main actor.
+@MainActor
+final class ConversationSocketTests: XCTestCase {
+    private func viewModel() throws -> ConversationViewModel {
+        try ConversationViewModel(
+            course: MessagesServiceStub.course,
+            conversation: MessagesServiceStub.conversation,
+            messagesRepository: MessagesRepository(inMemory: true),
+            messagesService: MessagesServiceStub(),
+            skipLoadingData: true)
+    }
+
+    private func message(id: Int64, in conversationId: Int64) -> Message {
+        var message = Message(id: id)
+        message.content = "pushed"
+        message.conversation = Conversation.oneToOneChat(conversation: OneToOneChat(id: conversationId))
+        return message
+    }
+
+    private func deliver(_ dto: MessageWebsocketDTO, to model: ConversationViewModel) async {
+        let (stream, continuation) = AsyncStream.makeStream(of: MessageWebsocketDTO.self)
+        model.listen(to: stream)
+        continuation.yield(dto)
+        continuation.finish()
+        await model.socketTask?.value
+    }
+
+    func testNewMessageOfTheConversationIsInserted() async throws {
+        let model = try viewModel()
+
+        await deliver(.init(post: message(id: 70, in: MessagesServiceStub.conversation.id), action: .create, notification: nil), to: model)
+
+        XCTAssertTrue(model.messages.contains(.of(id: 70)))
+    }
+
+    func testNewMessageOfAnotherConversationIsIgnored() async throws {
+        let model = try viewModel()
+
+        await deliver(.init(post: message(id: 70, in: MessagesServiceStub.conversation.id + 1), action: .create, notification: nil), to: model)
+
+        XCTAssertFalse(model.messages.contains(.of(id: 70)))
+    }
+
+    func testListeningAgainEndsTheEarlierSubscription() async throws {
+        let model = try viewModel()
+        let (earlier, earlierContinuation) = AsyncStream.makeStream(of: MessageWebsocketDTO.self)
+        model.listen(to: earlier)
+        let earlierTask = model.socketTask
+
+        model.listen(to: AsyncStream.makeStream(of: MessageWebsocketDTO.self).stream)
+        await earlierTask?.value
+
+        XCTAssertEqual(earlierTask?.isCancelled, true)
+        earlierContinuation.finish()
+    }
+}

@@ -112,6 +112,7 @@ final class ThreadPathViewModel {
 
     /// Applies the messages of this conversation that arrive on `messages` until the stream ends.
     func listen(to messages: AsyncStream<MessageWebsocketDTO>) {
+        socketTask?.cancel()
         socketTask = Task { @MainActor [weak self] in
             for await messageWebsocketDTO in messages {
                 guard let self else {
