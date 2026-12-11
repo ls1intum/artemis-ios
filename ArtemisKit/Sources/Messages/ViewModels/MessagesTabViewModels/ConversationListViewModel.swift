@@ -15,7 +15,13 @@ import SwiftUI
 class ConversationListViewModel {
     let parentViewModel: MessagesAvailableViewModel
 
-    var filter: ConversationFilter = .all
+    var filter: ConversationFilter = .all {
+        didSet {
+            if filter != oldValue {
+                filterChanged()
+            }
+        }
+    }
 
     var conversations: [Conversation]
 
@@ -32,51 +38,52 @@ class ConversationListViewModel {
     var showUnresolvedLoadingIndicator = false
     var allChannelsResolved = false
 
-    init(parentViewModel: MessagesAvailableViewModel, conversations: [Conversation]) {
+    @ObservationIgnored private var conversationsTask: Task<Void, Never>?
+    private let messagesService: MessagesService
+
+    init(parentViewModel: MessagesAvailableViewModel,
+         conversations: [Conversation],
+         messagesService: MessagesService = MessagesServiceFactory.shared) {
         self.parentViewModel = parentViewModel
         self.conversations = conversations
-        trackFilterUpdates()
+        self.messagesService = messagesService
         trackConversationUpdates()
         updateConversations()
     }
 
-    /// Track updates to `filter` and call `updateConversations()` on change
-    private func trackFilterUpdates() {
-        withObservationTracking {
-            _ = filter
-        } onChange: { [weak self] in
-            DispatchQueue.main.async { [weak self] in
-                defer {
-                    self?.trackFilterUpdates()
-                }
-                if self?.filter == .unresolved {
-                    Task {
-                        await self?.loadUnresolvedChannels()
-                    }
-                    return
-                }
-                withAnimation {
-                    self?.updateConversations()
-                }
+    deinit {
+        conversationsTask?.cancel()
+    }
+
+    /// Shows the conversations of the new filter, or loads the unresolved channels first.
+    private func filterChanged() {
+        if filter == .unresolved {
+            Task {
+                await loadUnresolvedChannels()
             }
+            return
+        }
+        withAnimation {
+            updateConversations()
         }
     }
 
-    /// Track updates to `parentViewModel.allConversations` and call `updateConversations()` on change
+    /// Applies the conversations that `parentViewModel` loads or updates.
     private func trackConversationUpdates() {
-        withObservationTracking {
-            _ = parentViewModel.allConversations
-        } onChange: { [weak self] in
-            // The change handler runs before the new value is stored. The task reads it afterwards.
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                defer { trackConversationUpdates() }
-                if let newValue = parentViewModel.allConversations.value,
-                   newValue != conversations {
-                    withAnimation {
-                        self.conversations = newValue
-                        self.updateConversations()
-                    }
+        let updates = Observations { [parentViewModel] in
+            parentViewModel.allConversations.value
+        }
+        conversationsTask = Task { [weak self] in
+            for await newValue in updates {
+                guard let self else {
+                    return
+                }
+                guard let newValue, newValue != conversations else {
+                    continue
+                }
+                withAnimation {
+                    self.conversations = newValue
+                    self.updateConversations()
                 }
             }
         }
@@ -137,13 +144,12 @@ class ConversationListViewModel {
 
     func loadUnresolvedChannels() async {
         showUnresolvedLoadingIndicator = true
-        let service = MessagesServiceFactory.shared
         let courseWideChannelIds = conversations
             .compactMap { $0.baseConversation as? Channel }
             .filter { !($0.isAnnouncementChannel ?? false) && $0.isCourseWide ?? false }
             .map { $0.id }
 
-        let response = await service.getUnresolvedChannelIds(for: parentViewModel.courseId, and: courseWideChannelIds)
+        let response = await messagesService.getUnresolvedChannelIds(for: parentViewModel.courseId, and: courseWideChannelIds)
         showUnresolvedLoadingIndicator = false
         switch response {
         case .done(let ids):

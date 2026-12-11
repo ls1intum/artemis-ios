@@ -63,6 +63,7 @@ class ConversationViewModel: BaseViewModel {
 
     @ObservationIgnored var shouldScrollToId: String?
     @ObservationIgnored var socketTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var ownMessageTask: Task<Void, Never>?
 
     let messagesRepository: MessagesRepository
     let messagesService: MessagesService
@@ -107,6 +108,7 @@ class ConversationViewModel: BaseViewModel {
 
     deinit {
         socketTask?.cancel()
+        ownMessageTask?.cancel()
     }
 
     /// Applies the messages of this conversation that arrive on `messages` until the stream ends.
@@ -268,10 +270,22 @@ private extension ConversationViewModel {
             socketConnection.subscribeToConversationNotifications(userId: id)
         }
 
-        NotificationCenter.default.addObserver(self,
-                                               selector: #selector(onOwnMessageSent(notification:)),
-                                               name: .newMessageSent,
-                                               object: nil)
+        listenForOwnMessages()
+    }
+
+    /// Shows the messages that this user sends, without waiting for the websocket to deliver them.
+    func listenForOwnMessages() {
+        ownMessageTask = Task { [weak self] in
+            for await notification in NotificationCenter.default.notifications(named: .newMessageSent) {
+                guard let self else {
+                    return
+                }
+                guard let message = notification.userInfo?["message"] as? Message else {
+                    continue
+                }
+                onMessageReceived(messageWebsocketDTO: .init(post: message, action: .create, notification: nil))
+            }
+        }
     }
 
     func fetchOfflineMessages() {
@@ -304,15 +318,6 @@ private extension ConversationViewModel {
             handle(delete: messageWebsocketDTO.post)
         default:
             return
-        }
-    }
-
-    @objc
-    func onOwnMessageSent(notification: Foundation.Notification) {
-        if let message = notification.userInfo?["message"] as? Message {
-            DispatchQueue.main.async {
-                self.onMessageReceived(messageWebsocketDTO: .init(post: message, action: .create, notification: nil))
-            }
         }
     }
 
