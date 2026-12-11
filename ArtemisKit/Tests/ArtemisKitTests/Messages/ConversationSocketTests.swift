@@ -45,6 +45,23 @@ final class ConversationSocketTests: XCTestCase {
         XCTAssertFalse(model.messages.contains(.of(id: 70)))
     }
 
+    func testOwnSentMessageIsInsertedWithoutTheWebsocket() async throws {
+        let model = try viewModel()
+        let ownMessage = message(id: 71, in: MessagesServiceStub.conversation.id)
+
+        // The model starts listening in a task, so post until it has. Inserting the same message again changes nothing.
+        let sender = Task {
+            while !Task.isCancelled {
+                NotificationCenter.default.post(name: .newMessageSent, object: nil, userInfo: ["message": ownMessage])
+                await Task.yield()
+            }
+        }
+        await waitUntil("own message is shown") { [model] in model.messages.contains(.of(id: 71)) }
+        sender.cancel()
+
+        XCTAssertTrue(model.messages.contains(.of(id: 71)))
+    }
+
     func testListeningAgainEndsTheEarlierSubscription() async throws {
         let model = try viewModel()
         let (earlier, earlierContinuation) = AsyncStream.makeStream(of: MessageWebsocketDTO.self)
