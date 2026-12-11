@@ -3,9 +3,10 @@ import SwiftUI
 
 /// Creates a model the first time it is read and keeps that one instance for the lifetime of the view.
 ///
-/// `@State` evaluates its initial value every time the parent creates the view, so a view model that loads data
-/// in its initializer would load it again on every update of the parent. `@LazyViewModel` only runs the closure for
-/// the view that SwiftUI keeps, as `@StateObject` did.
+/// A default value of `@State` (`@State private var model = Model()`) is evaluated once, but a model that needs
+/// arguments from the view's initializer cannot use one. `@State` evaluates a model that the initializer assigns every
+/// time the parent creates the view, so a model that loads data in its initializer would load it again on every
+/// update of the parent. `@LazyViewModel` only runs the closure for the view that SwiftUI keeps, as `@StateObject` did.
 @MainActor
 final class LazyModelBox<Model: AnyObject> {
     private enum Content {

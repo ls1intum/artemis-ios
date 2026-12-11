@@ -65,9 +65,9 @@ class ConversationViewModel: BaseViewModel {
     @ObservationIgnored var shouldScrollToId: String?
     @ObservationIgnored var subscription: AnyCancellable?
 
-    @ObservationIgnored let messagesRepository: MessagesRepository
-    @ObservationIgnored let messagesService: MessagesService
-    @ObservationIgnored private let userSession: UserSession
+    let messagesRepository: MessagesRepository
+    let messagesService: MessagesService
+    private let userSession: UserSession
 
     init(
         course: CourseForOverviewDTO,

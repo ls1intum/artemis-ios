@@ -19,7 +19,7 @@ import Observation
 class ConversationInfoSheetViewModel: BaseViewModel {
     let course: CourseForOverviewDTO
 
-    @ObservationIgnored private let _conversation: Binding<Conversation>
+    private let _conversation: Binding<Conversation>
     var conversation: Conversation {
         get {
             _conversation.wrappedValue
@@ -33,7 +33,7 @@ class ConversationInfoSheetViewModel: BaseViewModel {
     var members: DataState<[ConversationUser]> = .loading
     var page = 0
 
-    @ObservationIgnored private let messagesService: MessagesService
+    private let messagesService: MessagesService
 
     init(course: CourseForOverviewDTO, conversation: Binding<Conversation>, messagesService: MessagesService = MessagesServiceFactory.shared) {
         self.course = course

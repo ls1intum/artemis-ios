@@ -25,11 +25,46 @@ private struct CountingView: View {
     }
 }
 
+private struct DefaultValueStateView: View {
+    @State private var model = CountingModel()
+
+    var body: some View {
+        Text(String(describing: ObjectIdentifier(model)))
+    }
+}
+
+private struct InitializerStateView: View {
+    @State private var model: CountingModel
+
+    init() {
+        model = CountingModel()
+    }
+
+    var body: some View {
+        Text(String(describing: ObjectIdentifier(model)))
+    }
+}
+
 @MainActor
 final class LazyViewModelTests: XCTestCase {
     override func setUp() {
         super.setUp()
         CountingModel.created = 0
+    }
+
+    /// Shows the initial view and then replaces it three times, as a parent does whenever its body is evaluated.
+    private func showAndRebuild<Content: View>(_ make: () -> Content) throws {
+        let window = try makeTestWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 300))
+        let controller = UIHostingController(rootView: make())
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        controller.view.layoutIfNeeded()
+
+        for _ in 0..<3 {
+            controller.rootView = make()
+            controller.view.layoutIfNeeded()
+        }
+        window.isHidden = true
     }
 
     func testModelIsOnlyCreatedWhenItIsRead() {
@@ -49,19 +84,22 @@ final class LazyViewModelTests: XCTestCase {
     }
 
     func testViewsThatTheParentCreatesAgainShareOneModel() throws {
-        let window = try makeTestWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 300))
-        let controller = UIHostingController(rootView: CountingView())
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-        controller.view.layoutIfNeeded()
-
-        // Each assignment builds a new view value, as a parent does whenever its body is evaluated.
-        for _ in 0..<3 {
-            controller.rootView = CountingView()
-            controller.view.layoutIfNeeded()
-        }
+        try showAndRebuild { CountingView() }
 
         XCTAssertEqual(CountingModel.created, 1)
-        window.isHidden = true
+    }
+
+    func testStateDefaultValueIsEvaluatedOnce() throws {
+        try showAndRebuild { DefaultValueStateView() }
+
+        XCTAssertEqual(CountingModel.created, 1)
+    }
+
+    /// The reason for `LazyViewModel`: a model that needs the view's arguments cannot be a default value. If this
+    /// starts to fail because SwiftUI evaluates it once, `LazyViewModel` can be replaced by plain `@State`.
+    func testStateThatTheInitializerAssignsIsEvaluatedAgainWhenTheParentRebuildsTheView() throws {
+        try showAndRebuild { InitializerStateView() }
+
+        XCTAssertGreaterThan(CountingModel.created, 1)
     }
 }

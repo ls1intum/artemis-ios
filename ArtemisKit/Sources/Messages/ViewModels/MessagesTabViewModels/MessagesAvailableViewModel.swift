@@ -28,8 +28,8 @@ class MessagesAvailableViewModel: BaseViewModel {
     let course: CourseForOverviewDTO
     let courseId: Int
 
-    @ObservationIgnored private let messagesService: MessagesService
-    @ObservationIgnored private let userSession: UserSession
+    private let messagesService: MessagesService
+    private let userSession: UserSession
 
     @ObservationIgnored private var subscriptions = Set<AnyCancellable>()
 
