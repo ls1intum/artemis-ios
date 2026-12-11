@@ -12,8 +12,10 @@ import SharedModels
 import SwiftUI
 import APIClient
 import Navigation
+import Observation
 
 @MainActor
+@Observable
 class ConversationInfoSheetViewModel: BaseViewModel {
     let course: CourseForOverviewDTO
 
@@ -27,9 +29,9 @@ class ConversationInfoSheetViewModel: BaseViewModel {
         }
     }
 
-    @Published var isAddMemberSheetPresented = false
-    @Published var members: DataState<[ConversationUser]> = .loading
-    @Published var page = 0
+    var isAddMemberSheetPresented = false
+    var members: DataState<[ConversationUser]> = .loading
+    var page = 0
 
     private let messagesService: MessagesService
 

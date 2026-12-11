@@ -12,27 +12,28 @@ import ArtemisMarkdown
 import DesignLibrary
 import Iris
 import Navigation
+import Extensions
 
 public struct LectureDetailView: View {
 
     @Environment(\.availableTabs) private var tabs
     @Environment(NavigationController.self) private var navigationController
-    @StateObject private var viewModel: LectureDetailViewModel
+    @LazyViewModel private var viewModel: LectureDetailViewModel
     private let target: LectureMediaTarget?
 
     public init(course: CourseForOverviewDTO, lectureId: Int, target: LectureMediaTarget? = nil) {
         self.target = target
-        self._viewModel = StateObject(wrappedValue: LectureDetailViewModel(course: course, lectureId: lectureId))
+        self._viewModel = LazyViewModel(wrappedValue: LectureDetailViewModel(course: course, lectureId: lectureId))
     }
 
     public init(courseId: Int, lectureId: Int, target: LectureMediaTarget? = nil) {
         self.target = target
-        self._viewModel = StateObject(wrappedValue: LectureDetailViewModel(courseId: courseId, lectureId: lectureId))
+        self._viewModel = LazyViewModel(wrappedValue: LectureDetailViewModel(courseId: courseId, lectureId: lectureId))
     }
 
     init(viewModel: LectureDetailViewModel, target: LectureMediaTarget?) {
         self.target = target
-        self._viewModel = StateObject(wrappedValue: viewModel)
+        self._viewModel = LazyViewModel(wrappedValue: viewModel)
     }
 
     public var body: some View {
@@ -103,8 +104,8 @@ public struct LectureDetailView: View {
             viewModel.configureTarget(target)
             await viewModel.loadLecture()
         }
-        .onReceive(viewModel.$targetPresentation) { presentation in
-            guard let presentation, let target = presentation.target else { return }
+        .onChange(of: viewModel.targetPresentation?.id, initial: true) {
+            guard let presentation = viewModel.targetPresentation, let target = presentation.target else { return }
             navigationController.openLectureMedia(courseId: viewModel.courseId, lectureId: viewModel.lectureId, target: target)
             viewModel.targetPresentation = nil
         }
@@ -119,7 +120,7 @@ public struct LectureDetailView: View {
 
 struct CompletePdfDownloadButton: View {
     @Environment(NavigationController.self) private var navigationController
-    @ObservedObject var viewModel: LectureDetailViewModel
+    @Bindable var viewModel: LectureDetailViewModel
 
     var body: some View {
         Button(R.string.localizable.downloadCompletePdf()) {
@@ -171,7 +172,7 @@ private struct ChannelCell: View {
 
 private struct LectureUnitCell: View {
 
-    @ObservedObject var viewModel: LectureDetailViewModel
+    @Bindable var viewModel: LectureDetailViewModel
 
     let lectureUnit: LectureUnit
 
@@ -197,7 +198,7 @@ private struct LectureUnitCell: View {
 
 struct BaseLectureUnitCell: View {
 
-    @ObservedObject var viewModel: LectureDetailViewModel
+    @Bindable var viewModel: LectureDetailViewModel
 
     @State private var lectureUnit: LectureUnit
     @State private var isLoading = false

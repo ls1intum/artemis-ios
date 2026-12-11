@@ -12,7 +12,7 @@ import SwiftUI
 import UserStore
 
 struct MessageActionsBar: View {
-    @ObservedObject var viewModel: ConversationViewModel
+    @Bindable var viewModel: ConversationViewModel
     @Binding var message: DataState<BaseMessage>
     let conversationPath: ConversationPath?
 
@@ -23,7 +23,7 @@ struct MessageActionsBar: View {
 }
 
 struct MessageActionsMenu: View {
-    @ObservedObject var viewModel: ConversationViewModel
+    @Bindable var viewModel: ConversationViewModel
     @Binding var message: DataState<BaseMessage>
     let conversationPath: ConversationPath?
 
@@ -35,7 +35,7 @@ struct MessageActionsMenu: View {
 }
 
 private struct MessageActions: View {
-    @ObservedObject var viewModel: ConversationViewModel
+    @Bindable var viewModel: ConversationViewModel
     @Binding var message: DataState<BaseMessage>
     let conversationPath: ConversationPath?
 
@@ -57,7 +57,7 @@ private struct MessageActions: View {
 
     struct ReplyButton: View {
         @Environment(NavigationController.self) var navigationController
-        @ObservedObject var viewModel: ConversationViewModel
+        @Bindable var viewModel: ConversationViewModel
         @Binding var message: DataState<BaseMessage>
         let conversationPath: ConversationPath?
 
@@ -106,7 +106,7 @@ private struct MessageActions: View {
 
     struct CopyTextButton: View {
         @Environment(NavigationController.self) var navController
-        @ObservedObject var viewModel: ConversationViewModel
+        @Bindable var viewModel: ConversationViewModel
         @Binding var message: DataState<BaseMessage>
         @State private var showSuccess = false
 
@@ -220,7 +220,7 @@ private struct MessageActions: View {
 
     struct MarkResolvingButton: View {
         @Environment(NavigationController.self) var navigationController
-        @ObservedObject var viewModel: ConversationViewModel
+        @Bindable var viewModel: ConversationViewModel
         @Binding var message: DataState<BaseMessage>
 
         @Environment(\.isOriginalMessageAuthor) var isOriginalMessageAuthor

@@ -12,7 +12,7 @@ import Smile
 import SwiftUI
 
 struct MessageReactionsPopover: View {
-    @ObservedObject var viewModel: ConversationViewModel
+    @Bindable var viewModel: ConversationViewModel
     @State var reactionsViewModel: ReactionsViewModel
 
     init(viewModel: ConversationViewModel, message: Binding<DataState<BaseMessage>>, conversationPath: ConversationPath?) {

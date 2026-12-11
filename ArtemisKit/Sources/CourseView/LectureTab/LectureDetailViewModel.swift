@@ -10,29 +10,31 @@ import Common
 import SharedModels
 import SharedServices
 import Navigation
+import Observation
 
 extension Notification.Name {
     static let lectureUnitCompletionDidChange = Notification.Name("lectureUnitCompletionDidChange")
 }
 
+@Observable
 class LectureDetailViewModel: BaseViewModel {
 
-    @Published var lecture: DataState<Lecture> = .loading
-    @Published var targetPresentation: LectureUnitPresentation?
-    private var pendingTarget: LectureMediaTarget?
-    private var requestedTarget: LectureMediaTarget?
-    private var targetConsumed = false
-    private var completionStarted = false
-    private var lectureService: LectureService = LectureServiceFactory.shared
-    private var sessionCheck: (() -> Bool)?
+    var lecture: DataState<Lecture> = .loading
+    var targetPresentation: LectureUnitPresentation?
+    @ObservationIgnored private var pendingTarget: LectureMediaTarget?
+    @ObservationIgnored private var requestedTarget: LectureMediaTarget?
+    @ObservationIgnored private var targetConsumed = false
+    @ObservationIgnored private var completionStarted = false
+    @ObservationIgnored private var lectureService: LectureService = LectureServiceFactory.shared
+    @ObservationIgnored private var sessionCheck: (() -> Bool)?
     private var isCurrent: Bool { sessionCheck?() ?? (mediaSession?.isCurrent == true) }
 
-    @Published var studentVersions: [Int: String] = [:]
-    @Published var course: DataState<CourseForOverviewDTO> = .loading
-    @Published var channel: DataState<Channel> = .loading
+    var studentVersions: [Int: String] = [:]
+    var course: DataState<CourseForOverviewDTO> = .loading
+    var channel: DataState<Channel> = .loading
 
     private let mediaSession = LectureMediaSession.capture()
-    private var lectureGeneration = LectureMediaLoadGeneration()
+    @ObservationIgnored private var lectureGeneration = LectureMediaLoadGeneration()
 
     let lectureId: Int
     let courseId: Int
