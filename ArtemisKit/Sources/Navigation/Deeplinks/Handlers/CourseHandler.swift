@@ -42,25 +42,23 @@ struct CourseHandler: Deeplink {
     }
 
     func handle(with navigationController: NavigationController) {
-        Task(priority: .userInitiated) {
-            if let courseTab {
-                switch courseTab {
-                case .exercises:
-                    await navigationController.setTab(identifier: .exercise)
-                case .lectures:
-                    await navigationController.setTab(identifier: .exercise)
-                case .messages:
-                    await navigationController.setTab(identifier: .exercise)
-                case .unknown:
-                    await navigationController.popToRoot()
-                    await navigationController.showDeeplinkNotSupported(url: url)
-                    return
-                }
-            } else {
-                await navigationController.setTab(identifier: .exercise)
+        if let courseTab {
+            switch courseTab {
+            case .exercises:
+                navigationController.setTab(identifier: .exercise)
+            case .lectures:
+                navigationController.setTab(identifier: .exercise)
+            case .messages:
+                navigationController.setTab(identifier: .exercise)
+            case .unknown:
+                navigationController.popToRoot()
+                navigationController.showDeeplinkNotSupported(url: url)
+                return
             }
-
-            await navigationController.goToCourse(id: courseId)
+        } else {
+            navigationController.setTab(identifier: .exercise)
         }
+
+        navigationController.goToCourse(id: courseId)
     }
 }
