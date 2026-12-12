@@ -331,13 +331,15 @@ struct DraftMessagesService: MessagesService {
     let answer: (String) async -> NetworkResponse
     var editResponse: NetworkResponse = .loading
     var downloadResponse: DataState<Data> = .loading
+    var search: (String) async -> DataState<[Message]> = { _ in .loading }
+    var unresolvedChannelIds: DataState<[Int64]> = .loading
 
     func getConversations(for courseId: Int) async -> DataState<[Conversation]> { .loading }
     func updateIsConversationFavorite(for courseId: Int, and conversationId: Int64, isFavorite: Bool) async -> NetworkResponse { .loading }
     func updateIsConversationMuted(for courseId: Int, and conversationId: Int64, isMuted: Bool) async -> NetworkResponse { .loading }
     func updateIsConversationHidden(for courseId: Int, and conversationId: Int64, isHidden: Bool) async -> NetworkResponse { .loading }
     func getMessages(for courseId: Int, and conversationId: Int64, filter: MessageRequestFilter, page: Int) async -> DataState<[Message]> { .loading }
-    func searchMessages(for courseId: Int, channelIds: [Int64], searchTerm: String) async -> DataState<[Message]> { .loading }
+    func searchMessages(for courseId: Int, channelIds: [Int64], searchTerm: String) async -> DataState<[Message]> { await search(searchTerm) }
     func getMessage(with messageId: Int64, for courseId: Int, and conversationId: Int64) async -> DataState<Message> { .loading }
     func sendMessage(for courseId: Int, conversation: Conversation, content: String, hasForwardedMessages: Bool?) async -> DataState<Message> { .loading }
     func sendAnswerMessage(for courseId: Int, message: Message, content: String) async -> NetworkResponse { await answer(content) }
@@ -366,7 +368,7 @@ struct DraftMessagesService: MessagesService {
     func archiveChannel(for courseId: Int, channelId: Int64) async -> NetworkResponse { .loading }
     func unarchiveChannel(for courseId: Int, channelId: Int64) async -> NetworkResponse { .loading }
     func editConversation(for courseId: Int, conversation: Conversation, newName: String?, newTopic: String?, newDescription: String?) async -> DataState<Conversation> { .loading }
-    func getUnresolvedChannelIds(for courseId: Int, and channelIds: [Int64]) async -> DataState<[Int64]> { .loading }
+    func getUnresolvedChannelIds(for courseId: Int, and channelIds: [Int64]) async -> DataState<[Int64]> { unresolvedChannelIds }
     func deleteChannel(for courseId: Int, channelId: Int64) async -> NetworkResponse { .loading }
     func toggleChannelPrivacy(for courseId: Int, channelId: Int64) async -> NetworkResponse { .loading }
     func addSavedPost(with postId: Int64, of type: PostType) async -> NetworkResponse { .loading }
