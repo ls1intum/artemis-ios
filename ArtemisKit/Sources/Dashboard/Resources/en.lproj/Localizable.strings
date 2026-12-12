@@ -5,5 +5,5 @@
 "dashboardNextExerciseLabel" = "Next Exercise";
 "dashboardNoExercisePlannedLabel" = "No exercise planned";
 "dashboardNoStatisticsAvailable" = "No statistics available";
-"dashboardScoreLabel" = "%s / %s Points";
+"dashboardScoreLabel" = "%@ / %@ Points";
 "dashboardScoreTitle" = "Score";
