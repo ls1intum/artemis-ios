@@ -26,6 +26,7 @@ class RootViewModel {
 
     @ObservationIgnored private let userSession: UserSession
     @ObservationIgnored private let accountService: AccountService
+    @ObservationIgnored private let removeNotifications: @MainActor () -> Void
 
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
     /// The values of the session that were last handled, so that a change of another value of the session is ignored.
@@ -33,10 +34,12 @@ class RootViewModel {
 
     init(
         userSession: UserSession = UserSessionFactory.shared,
-        accountService: AccountService = AccountServiceFactory.shared
+        accountService: AccountService = AccountServiceFactory.shared,
+        removeNotifications: @escaping @MainActor () -> Void = RootViewModel.removeAllNotifications
     ) {
         self.userSession = userSession
         self.accountService = accountService
+        self.removeNotifications = removeNotifications
         self.handledSessionState = SessionState(userSession)
 
         start()
@@ -79,6 +82,11 @@ private extension RootViewModel {
                 guard state != handledSessionState else {
                     continue
                 }
+                // Delivered notifications show the content of the account that logged out, and pending ones
+                // include its session-expired reminder.
+                if handledSessionState.isLoggedIn && !state.isLoggedIn {
+                    removeNotifications()
+                }
                 handledSessionState = state
                 sessionChanged()
             }
@@ -112,6 +120,12 @@ private extension RootViewModel {
         }
         isLoggedIn = userSession.isLoggedIn
         didSetupNotifications = userSession.getCurrentNotificationDeviceConfiguration() != nil
+    }
+
+    nonisolated static func removeAllNotifications() {
+        let center = UNUserNotificationCenter.current()
+        center.removeAllDeliveredNotifications()
+        center.removeAllPendingNotificationRequests()
     }
 
     func updateDeviceToken() {
