@@ -36,7 +36,7 @@ public struct RootView: View {
                             }
                             .environment(navigationController)
                             .onOpenURL { url in
-                                DeeplinkHandler.shared.handle(url: url)
+                                DeeplinkHandler.shared.receive(url: url)
                             }
                             .environment(\.openURL, OpenURLAction { url in
                                 if DeeplinkHandler.shared.handle(url: url) {
@@ -63,6 +63,8 @@ public struct RootView: View {
                 }
             }
         })
+        .modifier(OtherServerLinkAlertModifier(navigationController: navigationController,
+                                               isPresenter: navigationController.selectedCourse == nil))
         .modifier(ForceAppUpdateViewModifier(updateRequirement: $viewModel.updateRequirement))
         .onChange(of: scenePhase) {
             if scenePhase == .active {
@@ -82,6 +84,7 @@ extension RootView {
                 CoursePathView(path: coursePath)
                     .navigationTransition(.zoom(sourceID: coursePath.id, in: namespace))
                     .disableSwipeDownToDismiss()
+                    .modifier(OtherServerLinkAlertModifier(navigationController: navigationController, isPresenter: true))
             }
             .zIndex(0)
 
