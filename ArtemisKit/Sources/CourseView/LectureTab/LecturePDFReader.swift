@@ -169,7 +169,7 @@ private struct LecturePDFView: UIViewRepresentable {
             guard active, restoring, !scheduled, view.bounds.width > 0, view.bounds.height > 0 else { return }
             scheduled = true
             let request = restorationID
-            DispatchQueue.main.async { [weak self, weak view] in
+            Task { @MainActor [weak self, weak view] in
                 guard let self, let view, self.active, self.restorationID == request else { return }
                 guard view.bounds.size == self.lastSize else { self.scheduled = false; view.setNeedsLayout(); return }
                 view.layoutDocumentView()
@@ -179,7 +179,7 @@ private struct LecturePDFView: UIViewRepresentable {
                 view.go(to: target)
                 // Allow PDFKit's deferred initial/rotation layout to finish before
                 // accepting reading notifications or persisting its current page.
-                DispatchQueue.main.async { [weak self, weak view] in
+                Task { @MainActor [weak self, weak view] in
                     guard let self, let view, self.active, self.restorationID == request else { return }
                     self.scheduled = false
                     if let current = view.currentPage, self.parent.document.index(for: current) == self.desiredPage {
