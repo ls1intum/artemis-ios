@@ -1,5 +1,6 @@
 import AVKit
 import DesignLibrary
+import Extensions
 import SharedModels
 import SwiftUI
 import UserStore
@@ -10,7 +11,6 @@ struct LectureVideoContent: View {
     let videoSource: URL
     let identity: String
     @Environment(\.scenePhase) private var scenePhase
-    @ObservedObject private var session = UserSessionFactory.shared
     @State private var playback: LectureVideoPlayback
     @State private var providerPlayback = LectureProviderPlayback()
     @State private var snapshot = LectureMediaSession.capture()
@@ -79,12 +79,9 @@ struct LectureVideoContent: View {
         .onDisappear { playback.viewDidDisappear(); providerPlayback.pause() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { playback.pause(); providerPlayback.pause() } }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { _ in playback.pause(); providerPlayback.pause() }
-        .onReceive(session.objectWillChange) { _ in
-            Task { @MainActor in
-                await Task.yield()
-                playback.sessionChanged()
-                sessionValid = snapshot?.isCurrent == true
-            }
+        .onUserSessionChange {
+            playback.sessionChanged()
+            sessionValid = snapshot?.isCurrent == true
         }
     }
 }
