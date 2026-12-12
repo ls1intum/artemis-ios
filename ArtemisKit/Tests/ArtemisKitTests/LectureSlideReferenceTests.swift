@@ -58,6 +58,19 @@ final class LectureSlideReferenceTests: XCTestCase {
         XCTAssertEqual(LectureSlideReference.rendering("Unrelated ![image](image.png)"), "Unrelated ![image](image.png)")
     }
 
+    func testSlideReferenceStartsAtTheLastOpeningTagBeforeIt() {
+        XCTAssertEqual(LectureSlideReference.rendering("[slide]a [slide]Inheritance(#42)[/slide]"), "[slide]a [Inheritance](mention://slide-id/42)")
+        XCTAssertEqual(LectureSlideReference.rendering("[slide]A (1)(#4)[/slide] [slide]B(#5)[/slide]"),
+                       "[A (1)](mention://slide-id/4) [B](mention://slide-id/5)")
+    }
+
+    /// Sized so that even the former pattern, which scanned to the end of the line from every opening tag, finishes in
+    /// well under a second.
+    func testUnclosedSlideReferencesStayPlainText() {
+        let input = String(repeating: "[slide]a", count: 60) + String(repeating: "(#1", count: 150)
+        XCTAssertEqual(LectureSlideReference.rendering(input), input)
+    }
+
     func testModernIdAndLegacyNumberResolveToActualUnitWithOriginalNumber() throws {
         let lecture = try JSONDecoder().decode(Lecture.self, from: Data(#"""
         {"id":2,"lectureUnits":[
