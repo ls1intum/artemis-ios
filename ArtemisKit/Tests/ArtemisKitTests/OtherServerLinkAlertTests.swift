@@ -9,6 +9,16 @@ final class OtherServerLinkAlertTests: XCTestCase {
     private let link = URL(string: "https://other.example.org/courses/3/communication?conversationId=275")
     private let server = URL(string: "https://artemis.example.org")
 
+    /// Without animations the cover and the alert are on screen as soon as they are presented, so the test does not
+    /// depend on how long UIKit needs for a transition while other tests have windows open.
+    override func setUp() async throws {
+        UIView.setAnimationsEnabled(false)
+    }
+
+    override func tearDown() async throws {
+        UIView.setAnimationsEnabled(true)
+    }
+
     func testAlertAppearsAboveOpenCourseWithoutClosingIt() async throws {
         let navigation = NavigationController()
         navigation.selectedCourse = CoursePath(id: 3)
