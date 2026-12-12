@@ -41,6 +41,8 @@ final class PushRegistrationFailureTests: XCTestCase {
 
         delegate.application(UIApplication.shared, didFailToRegisterForRemoteNotificationsWithError: TokenRequestFailure())
 
-        XCTAssertEqual(session.notificationSetupError, UserFacingError(title: "No connection to the push service"))
+        XCTAssertEqual(session.notificationSetupError?.title,
+                       "Push notifications could not be set up. Try again or choose Skip.",
+                       "The user sees our message, not the system's description of the error")
     }
 }
