@@ -24,19 +24,22 @@ class RootViewModel {
     var didSetupNotifications = false
     var updateRequirement: UpdateRequirement = .upToDate
 
-    @ObservationIgnored private let userSession: UserSession
+    @ObservationIgnored private let userSession: RootViewModelSession
     @ObservationIgnored private let accountService: AccountService
+    private let removeNotifications: @MainActor () -> Void
 
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
     /// The values of the session that were last handled, so that a change of another value of the session is ignored.
     @ObservationIgnored private var handledSessionState: SessionState
 
     init(
-        userSession: UserSession = UserSessionFactory.shared,
-        accountService: AccountService = AccountServiceFactory.shared
+        userSession: RootViewModelSession = UserSessionFactory.shared,
+        accountService: AccountService = AccountServiceFactory.shared,
+        removeNotifications: @escaping @MainActor () -> Void = RootViewModel.removeAllNotifications
     ) {
         self.userSession = userSession
         self.accountService = accountService
+        self.removeNotifications = removeNotifications
         self.handledSessionState = SessionState(userSession)
 
         start()
@@ -79,6 +82,11 @@ private extension RootViewModel {
                 guard state != handledSessionState else {
                     continue
                 }
+                // Delivered notifications show the content of the account that logged out, and pending ones
+                // include its session-expired reminder.
+                if handledSessionState.isLoggedIn && !state.isLoggedIn {
+                    removeNotifications()
+                }
                 handledSessionState = state
                 sessionChanged()
             }
@@ -114,6 +122,12 @@ private extension RootViewModel {
         didSetupNotifications = userSession.getCurrentNotificationDeviceConfiguration() != nil
     }
 
+    nonisolated static func removeAllNotifications() {
+        let center = UNUserNotificationCenter.current()
+        center.removeAllDeliveredNotifications()
+        center.removeAllPendingNotificationRequests()
+    }
+
     func updateDeviceToken() {
         if let notificationConfig = userSession.getCurrentNotificationDeviceConfiguration(),
            !notificationConfig.skippedNotifications {
@@ -140,7 +154,7 @@ private struct SessionState: Equatable, Sendable {
     let isLoggedIn: Bool
     let didSetupNotifications: Bool
 
-    init(_ session: UserSession) {
+    init(_ session: RootViewModelSession) {
         isLoggedIn = session.isLoggedIn
         didSetupNotifications = session.getCurrentNotificationDeviceConfiguration() != nil
     }
