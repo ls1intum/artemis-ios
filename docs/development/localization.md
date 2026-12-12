@@ -18,8 +18,6 @@ A module that needs strings declares the `RswiftGeneratePublicResources` plugin 
 
 **L10N-2 Always read strings through R.swift.** Use `R.string.localizable.<key>()` for every user-visible string, including accessibility labels, hints and values, alerts, buttons, placeholders, navigation titles and error messages. You MUST NOT use `NSLocalizedString`, `String(localized:)`, `Bundle.localizedString(forKey:)` or `LocalizedStringKey` for text that you write. A string literal in `Text("…")`, `Button("…")`, `Label("…")` or `.navigationTitle("…")` is also a violation, because the literal bypasses the typed key.
 
-*Legacy:* a few views still build plural forms with `Text("^[\(count) \(R.string.localizable.reply())](inflect: true)")`, which concatenates fragments. Convert them to one key per sentence when you change those lines.
-
 **L10N-3 Name keys by feature in camelCase.** A key is `lowerCamelCase`, starts with the feature or screen (`reviewDenied`, `quizTrainingStart`) and describes the text, not its place in the layout. The R.swift accessor is derived from it. Values are written as short sentences in sentence case, without a trailing period for labels and with one for full sentences. A key MUST NOT be defined twice.
 
 **L10N-4 One key per sentence.** Do not assemble sentences from translated fragments by concatenation or interpolation (`"\(a) of \(b) \(word)"`). Write one key with format arguments (`%@` for strings, `%d` or `%i` for integers, `%f` for decimals). R.swift generates a typed function parameter for each argument. Wording that depends on a count MUST be correct for every count, for example `Members: 3`, or MUST use a `.stringsdict` entry.
