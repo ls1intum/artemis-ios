@@ -181,7 +181,9 @@ public extension NavigationController {
             }
         }
     }
+}
 
+extension NavigationController {
     /// Counts `communication` as visible until the calling task is cancelled.
     func show(_ communication: VisibleCommunication) async {
         let token = UUID()
@@ -194,7 +196,8 @@ public extension NavigationController {
     }
 
     func isShowing(_ communication: VisibleCommunication) -> Bool {
-        visibleCommunications.values.contains(communication)
+        // Lecture media opened from a message covers the whole course, but the conversation below keeps running.
+        lectureMediaPath.isEmpty && visibleCommunications.values.contains(communication)
     }
 }
 

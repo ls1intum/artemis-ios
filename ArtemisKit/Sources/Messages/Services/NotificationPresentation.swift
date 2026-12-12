@@ -1,8 +1,3 @@
-//
-//  NotificationPresentation.swift
-//  ArtemisKit
-//
-
 import Navigation
 import PushNotifications
 import UserNotifications

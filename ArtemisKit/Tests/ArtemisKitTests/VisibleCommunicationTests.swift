@@ -7,8 +7,13 @@ private final class Stack {
     var path: [Int64] = []
 }
 
+@Observable
+private final class SceneState {
+    var phase = ScenePhase.active
+}
+
 /// Banners are hidden only for the conversation or thread that is really on screen in an active scene, never for one
-/// that is merely selected, covered by a pushed screen or shown in an inactive scene.
+/// that is merely selected, covered by a pushed screen or lecture media, or shown in an inactive scene.
 @MainActor
 final class VisibleCommunicationTests: XCTestCase {
 
@@ -24,6 +29,17 @@ final class VisibleCommunicationTests: XCTestCase {
                             .reportsVisibleCommunication(.thread(conversationId: 462, postId: postId))
                     }
             }
+        }
+    }
+
+    /// Changes only the scene phase, so the reporter keeps its identity and its task is not ended by a new view.
+    private struct ConversationInScene: View {
+        let scene: SceneState
+
+        var body: some View {
+            Text(verbatim: "Conversation")
+                .reportsVisibleCommunication(.conversation(id: 462))
+                .environment(\.scenePhase, scene.phase)
         }
     }
 
@@ -96,7 +112,7 @@ final class VisibleCommunicationTests: XCTestCase {
 
     func testConversationInInactiveSceneIsNotVisible() async throws {
         let navigation = NavigationController()
-        let (controller, _) = try host(
+        _ = try host(
             VStack {
                 Text(verbatim: "Inactive")
                     .reportsVisibleCommunication(.conversation(id: 462))
@@ -110,16 +126,41 @@ final class VisibleCommunicationTests: XCTestCase {
         // Both reporters start in the same update, so once the active one counts the inactive one has decided too.
         try await waitUntil("the active conversation is visible") { navigation.isShowing(.conversation(id: 275)) }
         XCTAssertFalse(navigation.isShowing(.conversation(id: 462)))
+    }
 
-        controller.rootView = AnyView(
-            Text(verbatim: "Active")
-                .reportsVisibleCommunication(.conversation(id: 275))
-                .environment(\.scenePhase, .inactive)
-                .environment(navigation)
-        )
-        try await waitUntil("the conversation of the now inactive scene is no longer visible") {
-            !navigation.isShowing(.conversation(id: 275))
+    func testConversationFollowsTheScenePhase() async throws {
+        let navigation = NavigationController()
+        let scene = SceneState()
+        _ = try host(ConversationInScene(scene: scene).environment(navigation))
+        try await waitUntil("the conversation of the active scene is visible") { navigation.isShowing(.conversation(id: 462)) }
+
+        scene.phase = .inactive
+        try await waitUntil("the conversation of the inactive scene is no longer visible") {
+            !navigation.isShowing(.conversation(id: 462))
         }
+
+        scene.phase = .active
+        try await waitUntil("the conversation is visible again once the scene is active") {
+            navigation.isShowing(.conversation(id: 462))
+        }
+    }
+
+    func testConversationCoveredByLectureMediaIsNotVisible() async throws {
+        let navigation = NavigationController()
+        navigation.selectedCourse = CoursePath(id: 3)
+        _ = try host(
+            Text(verbatim: "Conversation")
+                .reportsVisibleCommunication(.conversation(id: 462))
+                .environment(navigation)
+                .environment(\.scenePhase, .active)
+        )
+        try await waitUntil("the conversation is visible") { navigation.isShowing(.conversation(id: 462)) }
+
+        navigation.openLectureMedia(courseId: 3, lectureId: 1)
+        XCTAssertFalse(navigation.isShowing(.conversation(id: 462)), "Lecture media opened from a message covers the conversation")
+
+        navigation.lectureMediaPath.removeLast()
+        XCTAssertTrue(navigation.isShowing(.conversation(id: 462)), "Closing the lecture media shows the conversation again")
     }
 
     func testConversationCoveredByItsThreadIsNoLongerVisible() async throws {

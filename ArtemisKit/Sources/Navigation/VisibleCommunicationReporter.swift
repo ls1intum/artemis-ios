@@ -1,8 +1,3 @@
-//
-//  VisibleCommunicationReporter.swift
-//  ArtemisKit
-//
-
 import SwiftUI
 
 /// Reports a conversation or thread as visible while its view is on screen and the scene is active.

@@ -1,8 +1,3 @@
-//
-//  VisibleCommunication.swift
-//  ArtemisKit
-//
-
 /// A conversation or a thread that the user can see right now.
 public enum VisibleCommunication: Hashable {
     case conversation(id: Int64)
