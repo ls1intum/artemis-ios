@@ -54,9 +54,6 @@ public struct RootView: View {
         .onOpenURL { url in
             DeeplinkHandler.shared.receive(url: url)
         }
-        .onChange(of: viewModel.isContentReady, initial: true) { _, isReady in
-            DeeplinkHandler.shared.setContentReady(isReady)
-        }
         .alert(R.string.localizable.deeplinkNotSupported(), isPresented: Bindable(navigationController).showDeeplinkNotSupported, actions: {
             Button(R.string.localizable.ok(), role: .cancel) {
                 navigationController.showDeeplinkNotSupported = false

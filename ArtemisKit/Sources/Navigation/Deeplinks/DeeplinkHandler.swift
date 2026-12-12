@@ -28,7 +28,7 @@ public class DeeplinkHandler {
     private var isContentReady = false
 
     /// The newest link that arrived before the content was ready. It is applied once, when the content becomes ready.
-    private var pendingURL: URL?
+    private(set) var pendingURL: URL?
 
     /// The base URL of the signed-in server, read on every link because the user can change the server.
     private let serverURL: () -> URL?

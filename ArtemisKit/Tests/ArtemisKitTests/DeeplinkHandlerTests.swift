@@ -1,4 +1,5 @@
 import XCTest
+@testable import ArtemisKit
 @testable import Navigation
 
 @MainActor
@@ -166,5 +167,38 @@ final class DeeplinkHandlerTests: XCTestCase {
         handler.setContentReady(true)
 
         XCTAssertNil(navigation.selectedCourse, "The link must not open again when the content becomes ready again")
+    }
+
+    func testNotificationTapFromOutsideTheMainActorAppliesLinkBeforeCompleting() async {
+        let (handler, navigation) = makeHandler()
+
+        // UserNotifications may call its delegate outside the main actor, which a detached task reproduces.
+        let completedOnMainThread = await withCheckedContinuation { continuation in
+            Task.detached {
+                AppDelegate.handOff(action: nil,
+                                    targetURL: "courses/3/communication?conversationId=275",
+                                    deeplinkHandler: handler) {
+                    continuation.resume(returning: Thread.isMainThread)
+                }
+            }
+        }
+
+        XCTAssertTrue(completedOnMainThread, "iOS must be told that the tap was handled only after the hand-off")
+        XCTAssertEqual(openConversationId(navigation), 275)
+    }
+
+    func testNewerConversationLinkReplacesThreadOfOlderLink() async throws {
+        let (handler, navigation) = makeHandler()
+        let threadLink = try XCTUnwrap(URL(string: "https://artemis.example.org/courses/3/communication?conversationId=462&focusPostId=10"))
+
+        handler.receive(url: threadLink)
+        handler.receive(url: try conversationLink("https://artemis.example.org"))
+        // Lets any navigation that a handler left for later finish, so that the final stack is asserted.
+        for _ in 0..<50 {
+            await Task.yield()
+        }
+
+        XCTAssertEqual(openConversationId(navigation), 275)
+        XCTAssertTrue(navigation.tabPath.isEmpty, "The thread of the older link must not stay above the newer conversation")
     }
 }

@@ -30,19 +30,23 @@ class RootViewModel {
         !isLoading && isLoggedIn && didSetupNotifications
     }
 
-    @ObservationIgnored private let userSession: UserSession
+    @ObservationIgnored private let userSession: RootSessionState
     @ObservationIgnored private let accountService: AccountService
+    @ObservationIgnored private let deeplinkHandler: DeeplinkHandler
 
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
     /// The values of the session that were last handled, so that a change of another value of the session is ignored.
     @ObservationIgnored private var handledSessionState: SessionState
 
     init(
-        userSession: UserSession = UserSessionFactory.shared,
-        accountService: AccountService = AccountServiceFactory.shared
+        userSession: RootSessionState = UserSessionFactory.shared,
+        accountService: AccountService = AccountServiceFactory.shared,
+        deeplinkHandler: DeeplinkHandler? = nil
     ) {
         self.userSession = userSession
         self.accountService = accountService
+        // Default arguments are evaluated outside the main actor, so the shared handler is read here.
+        self.deeplinkHandler = deeplinkHandler ?? .shared
         self.handledSessionState = SessionState(userSession)
 
         start()
@@ -75,6 +79,12 @@ class RootViewModel {
 }
 
 private extension RootViewModel {
+    /// Links wait in the handler until the content that they navigate to is shown.
+    /// Called after all values of a change are set, so that the handler never sees a mix of old and new values.
+    func reportContentReadiness() {
+        deeplinkHandler.setContentReady(isContentReady)
+    }
+
     func start() {
         let updates = Observations { [userSession] in SessionState(userSession) }
         sessionTask = Task { [weak self] in
@@ -85,8 +95,9 @@ private extension RootViewModel {
                 guard state != handledSessionState else {
                     continue
                 }
+                let previousState = handledSessionState
                 handledSessionState = state
-                sessionChanged()
+                sessionChanged(from: previousState)
             }
         }
 
@@ -104,24 +115,27 @@ private extension RootViewModel {
                 didSetupNotifications = userSession.getCurrentNotificationDeviceConfiguration() != nil
             }
             isLoading = false
+            reportContentReadiness()
         }
 
         updateDeviceToken()
     }
 
-    func sessionChanged() {
+    func sessionChanged(from previousState: SessionState) {
         if !isLoggedIn && userSession.isLoggedIn {
             updateDeviceToken()
             Task {
                 await checkFeaturesAndUpdates(forceCheck: true)
             }
         }
-        if isLoggedIn && !userSession.isLoggedIn {
-            // A link of the ended session must not open in the next one.
-            DeeplinkHandler.shared.discardPendingLink()
+        // A link of the ended session must not open in the next one. The previous session state tells whether it ended,
+        // because isLoggedIn of the view model is still false while the launch is running.
+        if previousState.isLoggedIn && !userSession.isLoggedIn {
+            deeplinkHandler.discardPendingLink()
         }
         isLoggedIn = userSession.isLoggedIn
         didSetupNotifications = userSession.getCurrentNotificationDeviceConfiguration() != nil
+        reportContentReadiness()
     }
 
     func updateDeviceToken() {
@@ -150,7 +164,7 @@ private struct SessionState: Equatable, Sendable {
     let isLoggedIn: Bool
     let didSetupNotifications: Bool
 
-    init(_ session: UserSession) {
+    init(_ session: RootSessionState) {
         isLoggedIn = session.isLoggedIn
         didSetupNotifications = session.getCurrentNotificationDeviceConfiguration() != nil
     }
