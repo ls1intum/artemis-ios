@@ -63,16 +63,8 @@ public struct RootView: View {
                 }
             }
         })
-        .alert(R.string.localizable.deeplinkOtherServerTitle(),
-               isPresented: Bindable(navigationController).isShowingOtherServerLink,
-               presenting: navigationController.otherServerLink) { link in
-            Button(R.string.localizable.ok(), role: .cancel) {}
-            Button(R.string.localizable.openInBrowser()) {
-                UIApplication.shared.open(link.url)
-            }
-        } message: { link in
-            Text(R.string.localizable.deeplinkOtherServerMessage(link.linkHost, link.serverHost))
-        }
+        .modifier(OtherServerLinkAlertModifier(navigationController: navigationController,
+                                               isPresenter: navigationController.selectedCourse == nil))
         .modifier(ForceAppUpdateViewModifier(updateRequirement: $viewModel.updateRequirement))
         .onChange(of: scenePhase) {
             if scenePhase == .active {
@@ -92,6 +84,7 @@ extension RootView {
                 CoursePathView(path: coursePath)
                     .navigationTransition(.zoom(sourceID: coursePath.id, in: namespace))
                     .disableSwipeDownToDismiss()
+                    .modifier(OtherServerLinkAlertModifier(navigationController: navigationController, isPresenter: true))
             }
             .zIndex(0)
 
