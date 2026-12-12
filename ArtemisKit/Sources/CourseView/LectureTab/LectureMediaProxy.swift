@@ -91,7 +91,13 @@ final class LectureMediaProxy {
         }
         connection.start(queue: .main)
         receiveHeaders(connection, id: id, accumulated: Data())
-        DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self, weak connection] in
+        // A connection that has not started a fetch after 30 seconds is idle.
+        Task { @MainActor [weak self, weak connection] in
+            do {
+                try await Task.sleep(for: .seconds(30))
+            } catch {
+                return
+            }
             if self?.fetches[id] == nil { connection?.cancel() }
         }
     }
