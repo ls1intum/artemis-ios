@@ -78,7 +78,8 @@ class ConversationListViewModel {
                 guard let self else {
                     return
                 }
-                guard let newValue, newValue != conversations else {
+                // Every new value is taken: `Conversation ==` ignores fields the list shows, such as the mute state.
+                guard let newValue else {
                     continue
                 }
                 withAnimation {
