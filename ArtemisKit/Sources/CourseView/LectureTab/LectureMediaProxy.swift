@@ -52,6 +52,7 @@ final class LectureMediaProxy {
         connections.values.forEach { $0.cancel() }
     }
 
+    /// Resumes the continuation once. `@unchecked Sendable` because `continuation` is only read and cleared under `lock`.
     private final class Startup: @unchecked Sendable {
         private let lock = NSLock()
         private var continuation: CheckedContinuation<Void, Error>?
@@ -157,6 +158,7 @@ final class LectureMediaProxy {
 }
 
 private extension LectureMediaProxy {
+    /// `@unchecked Sendable` because every access happens on the main queue: the session delegates there, and the proxy starts and cancels fetches on the main actor.
     final class Fetch: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         let source: URL
         let role: LectureMediaResourceRole

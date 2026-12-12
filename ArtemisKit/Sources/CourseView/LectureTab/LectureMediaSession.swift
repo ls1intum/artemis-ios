@@ -40,7 +40,7 @@ enum LectureMediaError: LocalizedError {
 }
 
 /// A private cookie/credential store avoids the domain-wide JWT cookie installed by APIClient.
-final class LectureMediaDownloader: @unchecked Sendable {
+final class LectureMediaDownloader: Sendable {
     let policy: LectureMediaRequestPolicy
 
     init(policy: LectureMediaRequestPolicy) { self.policy = policy }
@@ -67,6 +67,7 @@ final class LectureMediaDownloader: @unchecked Sendable {
     }
 
     /// A redirect chain owns its policy so concurrent/repeated downloads remain independent.
+    /// `@unchecked Sendable` because `URLSession` calls the delegate for one task serially, and no other code uses the instance.
     private final class RedirectDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
         private var policy: LectureMediaRequestPolicy
         init(policy: LectureMediaRequestPolicy) { self.policy = policy }
