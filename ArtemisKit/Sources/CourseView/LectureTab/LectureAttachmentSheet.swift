@@ -1,6 +1,7 @@
 import SwiftUI
 import SharedModels
 import DesignLibrary
+import Extensions
 import Common
 import UserStore
 
@@ -31,7 +32,6 @@ struct LectureAttachmentSheet: View {
         await LectureServiceFactory.shared.getAttachmentFile(link: link, name: name)
     }
 
-    @ObservedObject private var session = UserSessionFactory.shared
     @State private var snapshot = LectureMediaSession.capture()
     @State private var previewState: DataState<LectureAttachmentPreview> = .loading
     @State private var generation = LectureMediaLoadGeneration()
@@ -53,14 +53,11 @@ struct LectureAttachmentSheet: View {
             generation.cancel()
             removeTemporaryFile(previewState.value?.file)
         }
-        .onReceive(session.objectWillChange) { _ in
-            Task { @MainActor in
-                await Task.yield()
-                if snapshot?.isCurrent != true {
-                    generation.cancel()
-                    removeTemporaryFile(previewState.value?.file)
-                    previewState = .failure(error: UserFacingError(title: LectureMediaError.sessionChanged.localizedDescription))
-                }
+        .onUserSessionChange {
+            if snapshot?.isCurrent != true {
+                generation.cancel()
+                removeTemporaryFile(previewState.value?.file)
+                previewState = .failure(error: UserFacingError(title: LectureMediaError.sessionChanged.localizedDescription))
             }
         }
     }

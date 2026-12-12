@@ -6,9 +6,9 @@
 //  Copyright © 2023 orgName. All rights reserved.
 //
 
-import Combine
 import Common
 import Foundation
+import Observation
 import PushNotifications
 import ProfileInfo
 import SwiftUI
@@ -27,8 +27,9 @@ class RootViewModel {
     @ObservationIgnored private let userSession: UserSession
     @ObservationIgnored private let accountService: AccountService
 
-    /// `UserSession` is an `ObservableObject` of the core modules. Its publisher is the only way to learn about changes.
-    @ObservationIgnored private var cancellable: Set<AnyCancellable> = Set()
+    @ObservationIgnored private var sessionTask: Task<Void, Never>?
+    /// The values of the session that were last handled, so that a change of another value of the session is ignored.
+    @ObservationIgnored private var handledSessionState: SessionState
 
     init(
         userSession: UserSession = UserSessionFactory.shared,
@@ -36,8 +37,13 @@ class RootViewModel {
     ) {
         self.userSession = userSession
         self.accountService = accountService
+        self.handledSessionState = SessionState(userSession)
 
         start()
+    }
+
+    deinit {
+        sessionTask?.cancel()
     }
 
     /// Performs a request to the server to ensure the client is compatible and check which features are available.
@@ -64,24 +70,19 @@ class RootViewModel {
 
 private extension RootViewModel {
     func start() {
-        userSession.objectWillChange.sink { [weak self] in
-            // The publisher fires before the change, so read the session on the next turn of the main actor.
-            Task { @MainActor [weak self] in
+        let updates = Observations { [userSession] in SessionState(userSession) }
+        sessionTask = Task { [weak self] in
+            for await state in updates {
                 guard let self else {
                     return
                 }
-
-                if !self.isLoggedIn && self.userSession.isLoggedIn {
-                    self.updateDeviceToken()
-                    Task {
-                        await self.checkFeaturesAndUpdates(forceCheck: true)
-                    }
+                guard state != handledSessionState else {
+                    continue
                 }
-                self.isLoggedIn = self.userSession.isLoggedIn
-                self.didSetupNotifications = self.userSession.getCurrentNotificationDeviceConfiguration() != nil
+                handledSessionState = state
+                sessionChanged()
             }
         }
-        .store(in: &cancellable)
 
         Task(priority: .high) {
             let user = await accountService.getAccount()
@@ -102,6 +103,17 @@ private extension RootViewModel {
         updateDeviceToken()
     }
 
+    func sessionChanged() {
+        if !isLoggedIn && userSession.isLoggedIn {
+            updateDeviceToken()
+            Task {
+                await checkFeaturesAndUpdates(forceCheck: true)
+            }
+        }
+        isLoggedIn = userSession.isLoggedIn
+        didSetupNotifications = userSession.getCurrentNotificationDeviceConfiguration() != nil
+    }
+
     func updateDeviceToken() {
         if let notificationConfig = userSession.getCurrentNotificationDeviceConfiguration(),
            !notificationConfig.skippedNotifications {
@@ -120,6 +132,17 @@ private extension RootViewModel {
                 }
             }
         }
+    }
+}
+
+/// The values of the user session that `RootViewModel` reacts to.
+private struct SessionState: Equatable, Sendable {
+    let isLoggedIn: Bool
+    let didSetupNotifications: Bool
+
+    init(_ session: UserSession) {
+        isLoggedIn = session.isLoggedIn
+        didSetupNotifications = session.getCurrentNotificationDeviceConfiguration() != nil
     }
 }
 
