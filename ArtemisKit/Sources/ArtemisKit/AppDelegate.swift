@@ -91,7 +91,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             UserSessionFactory.shared.setTokenExpired(expired: true)
             UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
         }
-        completionHandler([.banner, .badge, .sound])
+        completionHandler(NotificationMessageResponseHandler.foregroundPresentation(of: notification.request))
     }
 
     public func userNotificationCenter(

@@ -33,11 +33,18 @@ public struct NotificationAction {
     }
 
     /// Mutes the channel of the notification `request`; its notifications go away only if the server muted it.
+    /// The mute belongs to the login in which it was chosen.
+    @MainActor
     public static func muteChannel(info: PushNotificationCommunicationInfo, request: UNNotificationRequest) -> NotificationAction {
-        NotificationAction(keep: nil) {
-            let muted = await NotificationMessageResponseHandler.muteChannel(info: info, request: request) {
+        let session = NotificationActionSession()
+        return NotificationAction(keep: nil) {
+            let mute = {
                 await MessagesServiceFactory.shared.updateIsConversationMuted(for: info.courseId, and: Int64(info.channelId), isMuted: true)
             }
+            let muted = await NotificationMessageResponseHandler.muteChannel(info: info,
+                                                                             request: request,
+                                                                             session: session,
+                                                                             mute: mute)
             return muted ? .done : .failed
         }
     }
