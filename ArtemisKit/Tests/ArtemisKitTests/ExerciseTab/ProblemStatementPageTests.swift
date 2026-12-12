@@ -16,6 +16,21 @@ final class ProblemStatementPageTests: XCTestCase {
         XCTAssertEqual(page.height, 480)
     }
 
+    func testMainFrameNavigationIsOnlyAllowedWhileTheOwnDocumentLoads() {
+        XCTAssertEqual(ProblemStatementPage.policy(targetIsMainFrame: true, loadsInFlight: 1), .allow)
+        XCTAssertEqual(ProblemStatementPage.policy(targetIsMainFrame: true, loadsInFlight: 0), .cancel,
+                       "a script or a meta refresh must not take over the page after it loaded")
+    }
+
+    func testNavigationIntoANewWindowIsCancelled() {
+        XCTAssertEqual(ProblemStatementPage.policy(targetIsMainFrame: nil, loadsInFlight: 1), .cancel)
+        XCTAssertEqual(ProblemStatementPage.policy(targetIsMainFrame: nil, loadsInFlight: 0), .cancel)
+    }
+
+    func testFramesInsideThePageStayUsable() {
+        XCTAssertEqual(ProblemStatementPage.policy(targetIsMainFrame: false, loadsInFlight: 0), .allow)
+    }
+
     func testPageFollowsAChangeOfItsContent() async {
         let page = ProblemStatementPage()
         await page.show(html: document(blockHeight: 200), baseURL: nil)
