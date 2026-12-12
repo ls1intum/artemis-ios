@@ -55,8 +55,8 @@ final class ProblemStatementPage {
 
     /// Loads the document. Without a base URL the page gets an opaque origin (`about:blank`), never a file URL.
     func show(html: String, baseURL: URL?) async {
-        navigation.loadsInFlight += 1
-        defer { navigation.loadsInFlight -= 1 }
+        let load = navigation.gate.expectOwnLoad()
+        defer { navigation.gate.finishOwnLoad(load) }
         do {
             if let baseURL {
                 for try await _ in page.load(html: html, baseURL: baseURL) {}
@@ -70,20 +70,41 @@ final class ProblemStatementPage {
     }
 
     /// The problem statement is HTML that the server renders from text that instructors write. It may not take over the
-    /// web view by redirecting it or by opening a window, so only the main-frame load that `show(html:baseURL:)` starts is allowed.
+    /// web view by redirecting it or by opening a window, so only the first main-frame navigation after
+    /// `show(html:baseURL:)` started a load is allowed. A redirect during that load is the second one and is cancelled.
     @MainActor
     private final class OwnDocumentNavigation: WebPage.NavigationDeciding {
-        var loadsInFlight = 0
+        var gate = NavigationGate()
 
         func decidePolicy(for action: WebPage.NavigationAction, preferences: inout WebPage.NavigationPreferences) async -> WKNavigationActionPolicy {
-            ProblemStatementPage.policy(targetIsMainFrame: action.target?.isMainFrame, loadsInFlight: loadsInFlight)
+            gate.decide(targetIsMainFrame: action.target?.isMainFrame)
         }
     }
 
-    /// `targetIsMainFrame` is nil when the navigation would open a new window.
-    nonisolated static func policy(targetIsMainFrame: Bool?, loadsInFlight: Int) -> WKNavigationActionPolicy {
-        guard let targetIsMainFrame else { return .cancel }
-        return targetIsMainFrame && loadsInFlight == 0 ? .cancel : .allow
+    struct NavigationGate {
+        private var generation = 0
+        private var ownLoadPending = false
+
+        /// Allows one main-frame navigation. The returned token identifies the load, because a newer load can start before an older one ends.
+        mutating func expectOwnLoad() -> Int {
+            generation += 1
+            ownLoadPending = true
+            return generation
+        }
+
+        mutating func finishOwnLoad(_ load: Int) {
+            if load == generation {
+                ownLoadPending = false
+            }
+        }
+
+        /// `targetIsMainFrame` is nil when the navigation would open a new window.
+        mutating func decide(targetIsMainFrame: Bool?) -> WKNavigationActionPolicy {
+            guard let targetIsMainFrame else { return .cancel }
+            guard targetIsMainFrame else { return .allow }
+            defer { ownLoadPending = false }
+            return ownLoadPending ? .allow : .cancel
+        }
     }
 
     private final class SizeHandler: NSObject, WKScriptMessageHandler {
