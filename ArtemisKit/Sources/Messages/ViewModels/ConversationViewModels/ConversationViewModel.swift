@@ -26,7 +26,12 @@ class ConversationViewModel: BaseViewModel {
     var messages: Set<IdentifiableMessage> = []
     /// Tracks added and removed messages.
     @ObservationIgnored var diff = 0
-    @ObservationIgnored private var page = 0
+    /// The page that `loadEarlierMessages` continues from. After a short page it steps back, so the next load retries it.
+    @ObservationIgnored var page = 0
+    /// The highest page loaded so far, which a reconcile fetches again.
+    @ObservationIgnored var highestLoadedPage = 0
+    /// Increases whenever the loaded messages are replaced as a whole, so loads that started before are dropped.
+    @ObservationIgnored var loadGeneration = 0
 
     var forwardedSourcePosts: [ForwardedMessagesGroupDTO] = []
 
@@ -37,6 +42,8 @@ class ConversationViewModel: BaseViewModel {
             isLoadingMessages = true
             diff = 0
             page = 0
+            highestLoadedPage = 0
+            loadGeneration += 1
             Task {
                 await loadMessages(keepingOldMessages: false)
             }
@@ -64,6 +71,9 @@ class ConversationViewModel: BaseViewModel {
     @ObservationIgnored var shouldScrollToId: String?
     @ObservationIgnored var socketTask: Task<Void, Never>?
     @ObservationIgnored private(set) var ownMessageTask: Task<Void, Never>?
+    @ObservationIgnored var reconnectTask: Task<Void, Never>?
+    /// The websocket messages that arrived while a reconcile is loading. `nil` while none is running.
+    @ObservationIgnored var missedEventsDuringReconcile: [MessageWebsocketDTO]?
 
     let messagesRepository: MessagesRepository
     let messagesService: MessagesService
@@ -100,6 +110,7 @@ class ConversationViewModel: BaseViewModel {
                                                name: .favoriteConversationChanged,
                                                object: nil)
 
+        listen(toConnectionEvents: SocketConnectionHandler.shared.connectionEvents())
         Task {
             await loadMessages()
             await removeAssociatedNotifications()
@@ -109,6 +120,7 @@ class ConversationViewModel: BaseViewModel {
     deinit {
         socketTask?.cancel()
         ownMessageTask?.cancel()
+        reconnectTask?.cancel()
     }
 
     /// Applies the messages of this conversation that arrive on `messages` until the stream ends.
@@ -147,52 +159,9 @@ extension ConversationViewModel {
 
     // MARK: Load
 
-    func loadEarlierMessages() async {
-        // Loading history must not replay the scroll requested by a previous incoming message.
-        shouldScrollToId = nil
-        let (quotient, _) = diff.quotientAndRemainder(dividingBy: MessagesServiceImpl.GetMessagesRequest.size)
-        page += 1 + quotient
-        await loadMessages()
-    }
-
-    func loadMessages(keepingOldMessages: Bool = true) async {
-        defer {
-            isLoadingMessages = false
-        }
-
-        let result = await messagesService.getMessages(for: course.id, and: conversation.id, filter: filter, page: page)
-        switch result {
-        case .loading:
-            break
-        case let .done(response: response):
-            // Keep existing members in new, i.e., update existing members in messages.
-            messages = Set(response.map(IdentifiableMessage.init))
-                .union(keepingOldMessages ? messages : [])
-            if page > 0, response.count < MessagesServiceImpl.GetMessagesRequest.size {
-                page -= 1
-            }
-            diff = 0
-            await loadForwardedMessages()
-        case let .failure(error: error):
-            presentError(userFacingError: error)
-        }
-    }
-
-    func loadForwardedMessages(forceIds: [Int64] = []) async {
-        let messagesWithForwarded = messages.filter { $0.rawValue.hasForwardedMessages ?? false }
-        let loadedIds = Set(forwardedSourcePosts.map(\.id))
-        let missingIds = messagesWithForwarded.map(\.id).filter { !loadedIds.contains($0) } + forceIds
-        if !missingIds.isEmpty {
-            let result = await messagesService.getForwardedMessages(for: missingIds, courseId: course.id)
-            switch result {
-            case .loading:
-                break
-            case .failure(let error):
-                presentError(userFacingError: error)
-            case .done(let response):
-                forwardedSourcePosts += response
-            }
-        }
+    /// Applies `missedEvents` without loading forwarded previews, which the caller loads silently once afterwards.
+    func replay(_ missedEvents: [MessageWebsocketDTO]) {
+        missedEvents.forEach { onMessageReceived(messageWebsocketDTO: $0, loadingForwardedMessages: false) }
     }
 
     func loadMessage(messageId: Int64) async -> DataState<Message> {
@@ -304,14 +273,15 @@ private extension ConversationViewModel {
 
     // MARK: Receive message
 
-    func onMessageReceived(messageWebsocketDTO: MessageWebsocketDTO) {
+    func onMessageReceived(messageWebsocketDTO: MessageWebsocketDTO, loadingForwardedMessages: Bool = true) {
         // Guard message corresponds to conversation
         guard messageWebsocketDTO.post.conversation?.id == conversation.id else {
             return
         }
+        missedEventsDuringReconcile?.append(messageWebsocketDTO)
         switch messageWebsocketDTO.action {
         case .create:
-            handle(new: messageWebsocketDTO.post)
+            handle(new: messageWebsocketDTO.post, loadingForwardedMessages: loadingForwardedMessages)
         case .update:
             handle(update: messageWebsocketDTO.post)
         case .delete:
@@ -321,7 +291,7 @@ private extension ConversationViewModel {
         }
     }
 
-    func handle(new message: Message) {
+    func handle(new message: Message, loadingForwardedMessages: Bool = true) {
         // Only insert message if it matches current filter
         guard filter.messageMatchesSelectedFilter(message) else {
             return
@@ -330,6 +300,9 @@ private extension ConversationViewModel {
         let (inserted, _) = messages.insert(.message(message))
         if inserted {
             diff += 1
+        }
+        guard loadingForwardedMessages else {
+            return
         }
         Task {
             await loadForwardedMessages()
