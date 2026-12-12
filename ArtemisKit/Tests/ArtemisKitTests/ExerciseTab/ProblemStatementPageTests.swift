@@ -1,3 +1,4 @@
+import WebKit
 import XCTest
 @testable import CourseView
 
@@ -27,46 +28,76 @@ final class ProblemStatementPageTests: XCTestCase {
         XCTAssertEqual(page.height, 640)
     }
 
+    private let page = "about:blank"
+
+    private func decide(_ gate: inout ProblemStatementPage.NavigationGate, mainFrame: Bool? = true,
+                        url: String? = "about:blank", programmatic: Bool = true) -> WKNavigationActionPolicy {
+        gate.decide(targetIsMainFrame: mainFrame, url: url, isProgrammatic: programmatic)
+    }
+
     func testOnlyTheOwnLoadMayNavigateTheMainFrame() {
         var gate = ProblemStatementPage.NavigationGate()
-        XCTAssertEqual(gate.decide(targetIsMainFrame: true), .cancel, "nothing was loaded by the app yet")
+        XCTAssertEqual(decide(&gate), .cancel, "nothing was loaded by the app yet")
 
-        _ = gate.expectOwnLoad()
-        XCTAssertEqual(gate.decide(targetIsMainFrame: true), .allow)
-        XCTAssertEqual(gate.decide(targetIsMainFrame: true), .cancel,
-                       "a redirect or a script during or after the load is a second navigation")
+        _ = gate.expectOwnLoad(url: page)
+        XCTAssertEqual(decide(&gate), .allow)
+        XCTAssertEqual(decide(&gate), .cancel, "a redirect or a script during or after the load is a second navigation")
+    }
+
+    func testANavigationToAnotherAddressDoesNotUseUpTheOwnLoad() {
+        var gate = ProblemStatementPage.NavigationGate()
+        _ = gate.expectOwnLoad(url: "https://example.invalid/")
+
+        XCTAssertEqual(decide(&gate, url: "https://elsewhere.invalid/"), .cancel,
+                       "a script of the previous document that fires while the load starts")
+        XCTAssertEqual(decide(&gate, url: "https://example.invalid/"), .allow)
+    }
+
+    func testTheOwnLoadMatchesWhenWebKitAddsATrailingSlash() {
+        var gate = ProblemStatementPage.NavigationGate()
+        _ = gate.expectOwnLoad(url: "https://example.invalid")
+
+        XCTAssertEqual(decide(&gate, url: "https://example.invalid/"), .allow)
+    }
+
+    func testALinkOrFormNavigationDoesNotUseUpTheOwnLoad() {
+        var gate = ProblemStatementPage.NavigationGate()
+        _ = gate.expectOwnLoad(url: page)
+
+        XCTAssertEqual(decide(&gate, programmatic: false), .cancel)
+        XCTAssertEqual(decide(&gate), .allow)
     }
 
     func testALoadThatEndsLeavesNoPermissionBehind() {
         var gate = ProblemStatementPage.NavigationGate()
-        let load = gate.expectOwnLoad()
+        let load = gate.expectOwnLoad(url: page)
 
         gate.finishOwnLoad(load)
 
-        XCTAssertEqual(gate.decide(targetIsMainFrame: true), .cancel)
+        XCTAssertEqual(decide(&gate), .cancel)
     }
 
     func testAnOlderLoadEndingDoesNotCancelANewerOne() {
         var gate = ProblemStatementPage.NavigationGate()
-        let older = gate.expectOwnLoad()
-        _ = gate.expectOwnLoad()
+        let older = gate.expectOwnLoad(url: page)
+        _ = gate.expectOwnLoad(url: page)
 
         gate.finishOwnLoad(older)
 
-        XCTAssertEqual(gate.decide(targetIsMainFrame: true), .allow)
+        XCTAssertEqual(decide(&gate), .allow)
     }
 
     func testNavigationIntoANewWindowIsCancelled() {
         var gate = ProblemStatementPage.NavigationGate()
-        _ = gate.expectOwnLoad()
+        _ = gate.expectOwnLoad(url: page)
 
-        XCTAssertEqual(gate.decide(targetIsMainFrame: nil), .cancel)
-        XCTAssertEqual(gate.decide(targetIsMainFrame: true), .allow, "the own load is still possible afterwards")
+        XCTAssertEqual(decide(&gate, mainFrame: nil), .cancel)
+        XCTAssertEqual(decide(&gate), .allow, "the own load is still possible afterwards")
     }
 
     func testFramesInsideThePageStayUsable() {
         var gate = ProblemStatementPage.NavigationGate()
 
-        XCTAssertEqual(gate.decide(targetIsMainFrame: false), .allow)
+        XCTAssertEqual(decide(&gate, mainFrame: false), .allow)
     }
 }
