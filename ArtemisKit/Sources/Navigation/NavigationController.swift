@@ -18,6 +18,9 @@ public class NavigationController {
 
     public var notSupportedUrl: URL?
 
+    /// A link of another server that the user opened from outside the app.
+    public var otherServerLink: OtherServerLink?
+
     public init() {
         self.outerPath = NavigationPath()
         self.tabPath = NavigationPath()
@@ -54,6 +57,9 @@ public extension NavigationController {
 
     func goToCourse(id: Int) {
         if let currentCourseId = selectedCourse?.id, currentCourseId == id {
+            // Keeps the open course instead of loading it again, but nothing may cover the target.
+            outerPath = NavigationPath()
+            lectureMediaPath = []
             return
         }
 
@@ -67,6 +73,7 @@ public extension NavigationController {
         goToCourse(id: courseId)
         lectureMediaPath = []
         courseTab = .exercise
+        tabPath = NavigationPath()
         selectedPath = ExercisePath(id: exerciseId, coursePath: CoursePath(id: courseId))
         log.debug("ExercisePath was appended to queue")
     }
@@ -151,5 +158,31 @@ public extension NavigationController {
     func showDeeplinkNotSupported(url: URL) {
         notSupportedUrl = url
         showDeeplinkNotSupported = true
+    }
+
+    func showOtherServerLink(url: URL, serverURL: URL?) {
+        otherServerLink = OtherServerLink(url: url,
+                                          linkHost: url.host() ?? url.absoluteString,
+                                          serverHost: serverURL?.host() ?? "")
+    }
+
+    /// For the `isPresented` binding of the alert that shows ``otherServerLink``.
+    var isShowingOtherServerLink: Bool {
+        get {
+            otherServerLink != nil
+        }
+        set {
+            if !newValue {
+                otherServerLink = nil
+            }
+        }
+    }
+}
+
+public extension NavigationController {
+    struct OtherServerLink: Equatable {
+        public let url: URL
+        public let linkHost: String
+        public let serverHost: String
     }
 }

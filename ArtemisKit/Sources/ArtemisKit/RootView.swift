@@ -35,9 +35,6 @@ public struct RootView: View {
                                 log.debug("NavigationController count: \(navigationController.outerPath.count)")
                             }
                             .environment(navigationController)
-                            .onOpenURL { url in
-                                DeeplinkHandler.shared.handle(url: url)
-                            }
                             .environment(\.openURL, OpenURLAction { url in
                                 if DeeplinkHandler.shared.handle(url: url) {
                                     return .handled
@@ -53,6 +50,10 @@ public struct RootView: View {
                 }
             }
         }
+        // Outside the content, so that links also arrive during the launch, the login and the notification setup.
+        .onOpenURL { url in
+            DeeplinkHandler.shared.receive(url: url)
+        }
         .alert(R.string.localizable.deeplinkNotSupported(), isPresented: Bindable(navigationController).showDeeplinkNotSupported, actions: {
             Button(R.string.localizable.ok(), role: .cancel) {
                 navigationController.showDeeplinkNotSupported = false
@@ -63,6 +64,8 @@ public struct RootView: View {
                 }
             }
         })
+        .modifier(OtherServerLinkAlertModifier(navigationController: navigationController,
+                                               isPresenter: navigationController.selectedCourse == nil))
         .modifier(ForceAppUpdateViewModifier(updateRequirement: $viewModel.updateRequirement))
         .onChange(of: scenePhase) {
             if scenePhase == .active {
@@ -82,6 +85,7 @@ extension RootView {
                 CoursePathView(path: coursePath)
                     .navigationTransition(.zoom(sourceID: coursePath.id, in: namespace))
                     .disableSwipeDownToDismiss()
+                    .modifier(OtherServerLinkAlertModifier(navigationController: navigationController, isPresenter: true))
             }
             .zIndex(0)
 

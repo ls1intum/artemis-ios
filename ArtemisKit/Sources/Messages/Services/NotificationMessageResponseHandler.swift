@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 22.02.25.
 //
 
+import APIClient
+import Common
 import PushNotifications
 import SharedModels
 import UserNotifications
@@ -46,19 +48,167 @@ public struct NotificationMessageResponseHandler {
                                     messageId: parentPostId)
     }
 
-    public static func muteChannel(info: PushNotificationCommunicationInfo) async {
-        let service = MessagesServiceFactory.shared
-        let courseId = info.courseId
-        let channelId = info.channelId
-        _ = await service.updateIsConversationMuted(for: courseId, and: Int64(channelId), isMuted: true)
+    /// The key of a notification restored after a failed action, so that it goes back to Notification Center only.
+    static let restoredKey = "restoredAfterFailedAction"
 
-        // Remove all notifications from muted channel
-        let notifications = await UNUserNotificationCenter.current().deliveredNotifications()
-        let notificationsForChannel = notifications.filter {
-            PushNotificationResponseHandler.getConversationId(from: $0.request.content.userInfo) == channelId
-        }.map { $0.request.identifier }
+    /// A mute of one channel that is in progress. Every action that mutes the channel meanwhile shares its outcome.
+    @MainActor
+    final class ChannelMute {
+        /// The tapped notifications to deliver again if muting fails.
+        var tapped: [UNNotificationRequest]
+        /// The login that started the mute.
+        let session: NotificationActionSession
 
-        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: notificationsForChannel)
+        init(tapped: UNNotificationRequest, session: NotificationActionSession) {
+            self.tapped = [tapped]
+            self.session = session
+        }
+    }
+
+    struct ChannelKey: Hashable {
+        let courseId: Int
+        let channelId: Int
+    }
+
+    @MainActor static var channelMutes: [ChannelKey: (mute: ChannelMute, result: Task<Bool, Never>)] = [:]
+
+    /// Mutes the channel of the notification `request` and returns whether the server accepted it. Only then are the
+    /// channel's notifications removed. Otherwise the tapped notification is delivered again without sound, so the
+    /// message stays visible and the user can mute again; iOS may have removed it when the action was chosen.
+    ///
+    /// An action for a channel that is being muted already waits for that mute instead of sending its own, so a late
+    /// failure cannot bring back a notification after the channel was muted. Once the login `session` ends, because the
+    /// user signed out or switched account or server, no request is sent and no notification changes.
+    @MainActor
+    static func muteChannel(info: PushNotificationCommunicationInfo,
+                            request: UNNotificationRequest,
+                            notifications: DeliveredNotifications = UNUserNotificationCenter.current(),
+                            retryDelay: Duration = .seconds(2),
+                            session: NotificationActionSession,
+                            mute: @escaping () async -> NetworkResponse) async -> Bool {
+        // An action from a login that ended must neither send nor join the mute of the next login.
+        guard session.isCurrent else {
+            return false
+        }
+        let key = ChannelKey(courseId: info.courseId, channelId: info.channelId)
+        if let running = channelMutes[key], running.mute.session.isCurrent {
+            running.mute.tapped.append(request)
+            return await running.result.value
+        }
+        let channelMute = ChannelMute(tapped: request, session: session)
+        let result = Task { @MainActor in
+            let muted = await send(mute, retryDelay: retryDelay, session: session)
+            await finish(channelMute, muted: muted, channelId: info.channelId, notifications: notifications)
+            if channelMutes[key]?.mute === channelMute {
+                channelMutes[key] = nil
+            }
+            return muted
+        }
+        channelMutes[key] = (channelMute, result)
+        return await withTaskCancellationHandler {
+            await result.value
+        } onCancel: {
+            result.cancel()
+        }
+    }
+
+    /// Sends `mute`, and once more after a transient failure, unless the task is cancelled or the login ended.
+    @MainActor
+    private static func send(_ mute: () async -> NetworkResponse,
+                             retryDelay: Duration,
+                             session: NotificationActionSession) async -> Bool {
+        // The login may have ended before this task started, and the request would use the next one's credentials.
+        guard session.isCurrent, !Task.isCancelled else {
+            return false
+        }
+        var response = await mute()
+        if case .failure(let error) = response, isTransient(error), session.isCurrent {
+            // Muting sets a state, so a second request cannot do harm. It covers a short outage of the network or server.
+            do {
+                try await Task.sleep(for: retryDelay)
+                if session.isCurrent {
+                    response = await mute()
+                }
+            } catch {
+                log.info("Muting a channel was cancelled, so it is not tried again.")
+            }
+        }
+        if case .success = response {
+            return true
+        }
+        return false
+    }
+
+    /// Removes the channel's notifications after a mute, or delivers the tapped ones again after a failure. Nothing
+    /// changes once the login ended, because its notifications must not change for the next account.
+    @MainActor
+    private static func finish(_ channelMute: ChannelMute,
+                               muted: Bool,
+                               channelId: Int,
+                               notifications: DeliveredNotifications) async {
+        let session = channelMute.session
+        guard muted else {
+            // An action that joins while a notification is restored is restored in this loop too.
+            while session.isCurrent, !channelMute.tapped.isEmpty {
+                let request = channelMute.tapped.removeFirst()
+                await restore(request, in: notifications)
+                if !session.isCurrent {
+                    // The login ended while the notification was added, so it must not stay for the next one.
+                    notifications.removeDeliveredNotifications(withIdentifiers: [request.identifier])
+                }
+            }
+            return
+        }
+        guard session.isCurrent else {
+            return
+        }
+        let delivered = await notifications.deliveredRequests().filter {
+            PushNotificationResponseHandler.getConversationId(from: $0.content.userInfo) == channelId
+        }
+        guard session.isCurrent else {
+            return
+        }
+        notifications.removeDeliveredNotifications(withIdentifiers: delivered.map(\.identifier))
+    }
+
+    /// How a notification is presented while the app is in the foreground. A restored notification only goes back to
+    /// Notification Center, where it stays so that the user can try again.
+    public static func foregroundPresentation(of request: UNNotificationRequest) -> UNNotificationPresentationOptions {
+        request.content.userInfo[restoredKey] as? Bool == true ? [.list] : [.banner, .badge, .sound]
+    }
+
+    /// Whether a failed request may succeed when it is sent again: no connection, a timeout, throttling or a server
+    /// error. A status that `HTTPStatusCode` does not name, such as 408, 429 or 503, arrives without a code and counts
+    /// as transient too, because repeating the request once is harmless.
+    static func isTransient(_ error: Error) -> Bool {
+        switch error as? APIClientError {
+        case .networkError:
+            return true
+        case .httpURLResponseError(let statusCode, _):
+            return statusCode == nil || statusCode == .internalServerError
+        case .jhipsterError(let error):
+            guard let status = error.status else {
+                return false
+            }
+            return status == 408 || status == 429 || (500..<600).contains(status)
+        default:
+            return false
+        }
+    }
+
+    /// Delivers `request` again under its identifier, so it replaces the notification if iOS kept it.
+    private static func restore(_ request: UNNotificationRequest, in notifications: DeliveredNotifications) async {
+        guard let content = request.content.mutableCopy() as? UNMutableNotificationContent else {
+            return
+        }
+        content.sound = nil
+        content.interruptionLevel = .passive
+        content.userInfo[restoredKey] = true
+        do {
+            try await notifications.add(UNNotificationRequest(identifier: request.identifier, content: content, trigger: nil))
+        } catch {
+            log.error("Could not restore the notification of a channel that was not muted: \(error)")
+        }
     }
 
     public static func saveMessage(info: PushNotificationCommunicationInfo) async {
