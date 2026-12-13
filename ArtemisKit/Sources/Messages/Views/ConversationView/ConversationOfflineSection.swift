@@ -57,7 +57,8 @@ extension ConversationOfflineSection {
                     message: message,
                     messageQueue: messageQueue,
                     delegate: ConversationOfflineSectionModelDelegate(conversationViewModel),
-                    messagesService: conversationViewModel.messagesService),
+                    messagesService: conversationViewModel.messagesService,
+                    sessionID: conversationViewModel.sessionID),
                 conversationViewModel: conversationViewModel)
         } else {
             return nil

@@ -234,7 +234,8 @@ final class SendMessageViewModelTests: XCTestCase {
             delegate: SendMessageViewModelDelegate(presentError: { _ in }, sendMessage: { text in
                 sentText = text
                 sent.fulfill()
-            }))
+            }),
+            loginSession: LoginSessionStub())
         viewModel.text = "# Heading"
         viewModel.text = "hello"
         viewModel.didTapSendButton()
@@ -265,7 +266,8 @@ final class SendMessageViewModelTests: XCTestCase {
                     XCTAssertEqual(text, "New message")
                     sent.fulfill()
                 }),
-                messagesRepository: repository, messagesService: MessagesServiceStub(), userSession: session)
+                messagesRepository: repository, messagesService: MessagesServiceStub(), userSession: session,
+                loginSession: LoginSessionStub())
             viewModel.performOnAppear()
             XCTAssertEqual(viewModel.text, index == 0 ? "# Message" : "# Reply")
             XCTAssertTrue(viewModel.canDiscardUnsupportedDraft)

@@ -39,6 +39,10 @@ final class SendMessageViewModel {
     private let messagesService: MessagesService
     private let courseService: CourseService
     private let userSession: UserSession
+    private let loginSession: MessagesLoginSession
+    /// The login session the composer was created in. Its drafts are only written while it lasts, also when the
+    /// composer disappears because of the logout.
+    private let sessionID: UUID?
     private var hasLoadedContent = false
     private var lastPersistedDraft = ""
     private var isReconcilingDraft = false
@@ -112,7 +116,8 @@ final class SendMessageViewModel {
         messagesRepository: MessagesRepository? = nil,
         messagesService: MessagesService = MessagesServiceFactory.shared,
         courseService: CourseService = CourseServiceFactory.shared,
-        userSession: UserSession = UserSessionFactory.shared
+        userSession: UserSession = UserSessionFactory.shared,
+        loginSession: MessagesLoginSession? = nil
     ) {
         self.course = course
         self.conversation = conversation
@@ -124,6 +129,8 @@ final class SendMessageViewModel {
         self.messagesService = messagesService
         self.courseService = courseService
         self.userSession = userSession
+        self.loginSession = loginSession ?? userSession
+        self.sessionID = self.loginSession.sessionID
         editor.onContentChange = { [weak self] in self?.persistDraft() }
     }
 }
@@ -142,7 +149,9 @@ extension SendMessageViewModel {
     func discardUnsupportedDraft() {
         guard canDiscardUnsupportedDraft else { return }
         do {
-            if let host = userSession.institution?.baseURL?.host() {
+            // A composer of an ended session leaves the drafts alone; they may already belong to the next account.
+            let discarded = try loginSession.performIfCurrent(sessionID) { () throws -> Bool in
+                guard let host = userSession.institution?.baseURL?.host() else { return true }
                 switch configuration {
                 case .message:
                     try messagesRepository.insertConversation(host: host, courseId: course.id,
@@ -151,9 +160,11 @@ extension SendMessageViewModel {
                     try messagesRepository.insertMessage(host: host, courseId: course.id, conversationId: Int(conversation.id),
                                                          messageId: Int(message.id), answerMessageDraft: "")
                 default:
-                    return
+                    return false
                 }
+                return true
             }
+            guard discarded == true else { return }
             text = ""
             uploadedImages = [:]
             lastPersistedDraft = ""
@@ -201,7 +212,10 @@ extension SendMessageViewModel {
         // Hydration must also finish before native callbacks can write a draft.
         guard hasLoadedContent, !isReconcilingDraft, !editor.hasUnsupportedContent, text != lastPersistedDraft else { return }
         do {
-            if let host = userSession.institution?.baseURL?.host() {
+            let persisted = try loginSession.performIfCurrent(sessionID) { () throws -> Bool in
+                guard let host = userSession.institution?.baseURL?.host() else {
+                    return false
+                }
                 switch configuration {
                 case .message:
                     try messagesRepository.insertConversation(
@@ -217,8 +231,11 @@ extension SendMessageViewModel {
                         messageId: Int(message.id),
                         answerMessageDraft: text)
                 default:
-                    return
+                    return false
                 }
+                return true
+            }
+            if persisted == true {
                 lastPersistedDraft = text
             }
         } catch {
@@ -243,7 +260,12 @@ extension SendMessageViewModel {
     private func finishAcceptedSend(_ sentText: String, key: MessagesRepository.DraftKey?, revision: UUID?) {
         guard text == sentText, draftKey == key else { return }
         do {
-            let remaining = try key.map { try messagesRepository.draftAfterSending(sentText, revision: revision, for: $0) } ?? ""
+            // A send that returns after its session ended must not change the drafts that the session end removed.
+            guard let remaining = try loginSession.performIfCurrent(sessionID, {
+                try key.map { try messagesRepository.draftAfterSending(sentText, revision: revision, for: $0) } ?? ""
+            }) else {
+                return
+            }
             isReconcilingDraft = true
             defer { isReconcilingDraft = false }
             text = remaining
