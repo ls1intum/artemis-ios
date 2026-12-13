@@ -99,35 +99,54 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         completionHandler(NotificationMessageResponseHandler.foregroundPresentation(of: notification.request))
     }
 
-    public func userNotificationCenter(
+    /// UserNotifications does not promise to call this on the main actor, so everything but the target of the link is
+    /// left to the hop to the main actor below.
+    nonisolated public func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        if let action = notificationAction(for: response) {
-            NotificationActionOperation.run(action) {
-                log.info("Handled notification action. Not opening deep link.")
-                completionHandler()
+        let targetURL = PushNotificationResponseHandler.getTarget(userInfo: response.notification.request.content.userInfo)
+        // The action reads the login session, which belongs to the main actor, so it is built there.
+        nonisolated(unsafe) let response = response
+        Task { @MainActor in
+            Self.handOff(action: Self.notificationAction(for: response), targetURL: targetURL, completionHandler: completionHandler)
+        }
+    }
+
+    /// Runs the action of a tapped notification or opens its target on the main actor, and only then calls
+    /// `completionHandler`, exactly once. `deeplinkHandler` is `nil` for the shared one, which only the main actor can read.
+    nonisolated static func handOff(
+        action: NotificationAction?,
+        targetURL: String?,
+        deeplinkHandler: DeeplinkHandler? = nil,
+        completionHandler: @escaping () -> Void
+    ) {
+        Task { @MainActor in
+            if let action {
+                NotificationActionOperation.run(action) {
+                    log.info("Handled notification action. Not opening deep link.")
+                    completionHandler()
+                }
+                return
             }
-            return
-        }
 
-        let userInfo = response.notification.request.content.userInfo
-        guard let targetURL = PushNotificationResponseHandler.getTarget(userInfo: userInfo) else {
-            log.error("Could not handle click on push notification!")
+            guard let targetURL else {
+                log.error("Could not handle click on push notification!")
+                completionHandler()
+                return
+            }
+
+            (deeplinkHandler ?? .shared).receive(path: targetURL)
+            // Badge values belong to delivered notification content; opening a notification
+            // does not create another unread notification.
             completionHandler()
-            return
         }
-
-        DeeplinkHandler.shared.handle(path: targetURL)
-
-        // Badge values belong to delivered notification content; opening a notification
-        // does not create another unread notification.
-        completionHandler()
     }
 
     /// The action a notification response asks for, or `nil` if the response should open its deep link.
-    private func notificationAction(for response: UNNotificationResponse) -> NotificationAction? {
+    @MainActor
+    private static func notificationAction(for response: UNNotificationResponse) -> NotificationAction? {
         let userInfo = response.notification.request.content.userInfo
         guard let communicationInfo = PushNotificationResponseHandler.getCommunicationInfo(userInfo: userInfo) else {
             return nil

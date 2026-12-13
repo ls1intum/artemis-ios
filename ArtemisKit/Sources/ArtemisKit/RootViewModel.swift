@@ -8,6 +8,7 @@
 
 import Common
 import Foundation
+import Navigation
 import Observation
 import PushNotifications
 import ProfileInfo
@@ -24,8 +25,14 @@ class RootViewModel {
     var didSetupNotifications = false
     var updateRequirement: UpdateRequirement = .upToDate
 
+    /// Whether the content that links navigate to is shown.
+    var isContentReady: Bool {
+        !isLoading && isLoggedIn && didSetupNotifications
+    }
+
     @ObservationIgnored private let userSession: RootViewModelSession
     @ObservationIgnored private let accountService: AccountService
+    @ObservationIgnored private let deeplinkHandler: DeeplinkHandler
     private let removeNotifications: @MainActor () -> Void
 
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
@@ -35,10 +42,13 @@ class RootViewModel {
     init(
         userSession: RootViewModelSession = UserSessionFactory.shared,
         accountService: AccountService = AccountServiceFactory.shared,
+        deeplinkHandler: DeeplinkHandler? = nil,
         removeNotifications: @escaping @MainActor () -> Void = RootViewModel.removeAllNotifications
     ) {
         self.userSession = userSession
         self.accountService = accountService
+        // Default arguments are evaluated outside the main actor, so the shared handler is read here.
+        self.deeplinkHandler = deeplinkHandler ?? .shared
         self.removeNotifications = removeNotifications
         self.handledSessionState = SessionState(userSession)
 
@@ -72,6 +82,12 @@ class RootViewModel {
 }
 
 private extension RootViewModel {
+    /// Links wait in the handler until the content that they navigate to is shown.
+    /// Called after all values of a change are set, so that the handler never sees a mix of old and new values.
+    func reportContentReadiness() {
+        deeplinkHandler.setContentReady(isContentReady)
+    }
+
     func start() {
         let updates = Observations { [userSession] in SessionState(userSession) }
         sessionTask = Task { [weak self] in
@@ -82,13 +98,14 @@ private extension RootViewModel {
                 guard state != handledSessionState else {
                     continue
                 }
+                let previousState = handledSessionState
                 // Delivered notifications show the content of the account that logged out, and pending ones
                 // include its session-expired reminder.
-                if handledSessionState.isLoggedIn && !state.isLoggedIn {
+                if previousState.isLoggedIn && !state.isLoggedIn {
                     removeNotifications()
                 }
                 handledSessionState = state
-                sessionChanged()
+                sessionChanged(from: previousState)
             }
         }
 
@@ -106,20 +123,27 @@ private extension RootViewModel {
                 didSetupNotifications = userSession.getCurrentNotificationDeviceConfiguration() != nil
             }
             isLoading = false
+            reportContentReadiness()
         }
 
         updateDeviceToken()
     }
 
-    func sessionChanged() {
+    func sessionChanged(from previousState: SessionState) {
         if !isLoggedIn && userSession.isLoggedIn {
             updateDeviceToken()
             Task {
                 await checkFeaturesAndUpdates(forceCheck: true)
             }
         }
+        // A link of the ended session must not open in the next one. The previous session state tells whether it ended,
+        // because isLoggedIn of the view model is still false while the launch is running.
+        if previousState.isLoggedIn && !userSession.isLoggedIn {
+            deeplinkHandler.discardPendingLink()
+        }
         isLoggedIn = userSession.isLoggedIn
         didSetupNotifications = userSession.getCurrentNotificationDeviceConfiguration() != nil
+        reportContentReadiness()
     }
 
     nonisolated static func removeAllNotifications() {

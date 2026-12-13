@@ -1,19 +1,25 @@
 import XCTest
+@testable import ArtemisKit
 @testable import Navigation
 
 @MainActor
 final class DeeplinkHandlerTests: XCTestCase {
-    private let server = URL(string: "https://artemis.example.org")
+    private var server = URL(string: "https://artemis.example.org")
 
-    private func makeHandler() -> (DeeplinkHandler, NavigationController) {
+    private func makeHandler(isContentReady: Bool = true) -> (DeeplinkHandler, NavigationController) {
         let navigation = NavigationController()
-        let handler = DeeplinkHandler(serverURL: { [server] in server })
+        let handler = DeeplinkHandler(serverURL: { [weak self] in self?.server })
         handler.setup(navigationController: navigation)
+        handler.setContentReady(isContentReady)
         return (handler, navigation)
     }
 
-    private func conversationLink(_ base: String) throws -> URL {
-        try XCTUnwrap(URL(string: "\(base)/courses/3/communication?conversationId=275"))
+    private func conversationLink(_ base: String, conversationId: Int = 275) throws -> URL {
+        try XCTUnwrap(URL(string: "\(base)/courses/3/communication?conversationId=\(conversationId)"))
+    }
+
+    private func openConversationId(_ navigation: NavigationController) -> Int64? {
+        (navigation.selectedPath as? ConversationPath)?.id
     }
 
     func testLinkOfSignedInServerIsHandled() throws {
@@ -80,5 +86,119 @@ final class DeeplinkHandlerTests: XCTestCase {
         let path = try XCTUnwrap(URL(string: "//other.example.org/courses/3", relativeTo: server))
 
         XCTAssertEqual(DeeplinkOrigin(url: path, serverURL: server), .otherServer)
+    }
+
+    func testReceivedLinkIsAppliedWhenReady() throws {
+        let (handler, navigation) = makeHandler()
+
+        handler.receive(url: try conversationLink("https://artemis.example.org"))
+
+        XCTAssertEqual(openConversationId(navigation), 275)
+    }
+
+    func testLinkBeforeContentIsReadyIsAppliedWhenItIs() throws {
+        let (handler, navigation) = makeHandler(isContentReady: false)
+
+        handler.receive(url: try conversationLink("https://artemis.example.org"))
+        XCTAssertNil(navigation.selectedCourse, "Nothing is shown before the login and the setup are done")
+
+        handler.setContentReady(true)
+
+        XCTAssertEqual(navigation.selectedCourse?.id, 3)
+        XCTAssertEqual(openConversationId(navigation), 275)
+    }
+
+    func testNotificationPathBeforeContentIsReadyIsAppliedWhenItIs() {
+        let (handler, navigation) = makeHandler(isContentReady: false)
+
+        handler.receive(path: "courses/3/communication?conversationId=275")
+        handler.setContentReady(true)
+
+        XCTAssertEqual(openConversationId(navigation), 275)
+    }
+
+    func testNewerPendingLinkReplacesOlder() throws {
+        let (handler, navigation) = makeHandler(isContentReady: false)
+
+        handler.receive(url: try conversationLink("https://artemis.example.org", conversationId: 462))
+        handler.receive(url: try conversationLink("https://artemis.example.org"))
+        handler.setContentReady(true)
+
+        XCTAssertEqual(openConversationId(navigation), 275)
+    }
+
+    func testLinksWhileReadyAreAppliedInArrivalOrder() throws {
+        let (handler, navigation) = makeHandler()
+
+        handler.receive(url: try conversationLink("https://artemis.example.org", conversationId: 462))
+        handler.receive(url: try conversationLink("https://artemis.example.org"))
+
+        XCTAssertEqual(openConversationId(navigation), 275)
+    }
+
+    func testPendingLinkIsDroppedWhenServerChangedBeforeReady() throws {
+        let (handler, navigation) = makeHandler(isContentReady: false)
+
+        handler.receive(url: try conversationLink("https://artemis.example.org"))
+        server = URL(string: "https://another.example.org")
+        handler.setContentReady(true)
+
+        XCTAssertNil(navigation.selectedCourse, "A link of the previous server must not open on the new one")
+        XCTAssertNil(navigation.otherServerLink)
+    }
+
+    func testDiscardedPendingLinkIsNotApplied() throws {
+        let (handler, navigation) = makeHandler(isContentReady: false)
+
+        handler.receive(url: try conversationLink("https://artemis.example.org"))
+        handler.discardPendingLink()
+        handler.setContentReady(true)
+
+        XCTAssertNil(navigation.selectedCourse)
+    }
+
+    func testPendingLinkIsAppliedOnlyOnce() throws {
+        let (handler, navigation) = makeHandler(isContentReady: false)
+
+        handler.receive(url: try conversationLink("https://artemis.example.org"))
+        handler.setContentReady(true)
+        navigation.popToRoot()
+        handler.setContentReady(false)
+        handler.setContentReady(true)
+
+        XCTAssertNil(navigation.selectedCourse, "The link must not open again when the content becomes ready again")
+    }
+
+    func testNotificationTapFromOutsideTheMainActorAppliesLinkBeforeCompleting() async {
+        let (handler, navigation) = makeHandler()
+
+        // UserNotifications may call its delegate outside the main actor, which a detached task reproduces.
+        let completedOnMainThread = await withCheckedContinuation { continuation in
+            Task.detached {
+                AppDelegate.handOff(action: nil,
+                                    targetURL: "courses/3/communication?conversationId=275",
+                                    deeplinkHandler: handler) {
+                    continuation.resume(returning: Thread.isMainThread)
+                }
+            }
+        }
+
+        XCTAssertTrue(completedOnMainThread, "iOS must be told that the tap was handled only after the hand-off")
+        XCTAssertEqual(openConversationId(navigation), 275)
+    }
+
+    func testNewerConversationLinkReplacesThreadOfOlderLink() async throws {
+        let (handler, navigation) = makeHandler()
+        let threadLink = try XCTUnwrap(URL(string: "https://artemis.example.org/courses/3/communication?conversationId=462&focusPostId=10"))
+
+        handler.receive(url: threadLink)
+        handler.receive(url: try conversationLink("https://artemis.example.org"))
+        // Lets any navigation that a handler left for later finish, so that the final stack is asserted.
+        for _ in 0..<50 {
+            await Task.yield()
+        }
+
+        XCTAssertEqual(openConversationId(navigation), 275)
+        XCTAssertTrue(navigation.tabPath.isEmpty, "The thread of the older link must not stay above the newer conversation")
     }
 }

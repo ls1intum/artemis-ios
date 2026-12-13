@@ -26,8 +26,6 @@ struct ExerciseHandler: Deeplink {
     }
 
     func handle(with navigationController: NavigationController) {
-        Task(priority: .userInitiated) {
-            await navigationController.goToExercise(courseId: courseId, exerciseId: exerciseId)
-        }
+        navigationController.goToExercise(courseId: courseId, exerciseId: exerciseId)
     }
 }
