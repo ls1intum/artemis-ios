@@ -9,3 +9,5 @@
 "deeplinkOtherServerMessage" = "This link belongs to %@, but you are signed in to %@.";
 "ok" = "OK";
 "openInBrowser" = "Open in Browser";
+
+"pushNotificationRegistrationFailed" = "Push notifications could not be set up. Try again or choose Skip.";
