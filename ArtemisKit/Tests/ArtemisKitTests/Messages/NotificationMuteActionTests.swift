@@ -15,6 +15,8 @@ import XCTest
 final class NotificationMuteActionTests: XCTestCase {
 
     private let userSession = UserSessionFactory.shared
+    /// The mutes in progress of this test, so that no test depends on another one.
+    private let mutes = NotificationMessageResponseHandler.ChannelMutes()
     private var savedUser: Data?
     private var savedUsername: String?
     private var wasLoggedIn = false
@@ -74,6 +76,7 @@ final class NotificationMuteActionTests: XCTestCase {
         let muted = await NotificationMessageResponseHandler.muteChannel(info: try info(channelId: 462),
                                                                          request: request("tapped", channelId: 462),
                                                                          notifications: notifications,
+                                                                         channelMutes: mutes,
                                                                          retryDelay: .zero,
                                                                          session: NotificationActionSession(),
                                                                          mute: {
@@ -96,6 +99,7 @@ final class NotificationMuteActionTests: XCTestCase {
             await NotificationMessageResponseHandler.muteChannel(info: info,
                                                                  request: request,
                                                                  notifications: notifications,
+                                                                 channelMutes: mutes,
                                                                  retryDelay: .zero,
                                                                  session: session,
                                                                  mute: server.mute)
@@ -111,7 +115,7 @@ final class NotificationMuteActionTests: XCTestCase {
     }
 
     private func actionsSharingTheMute() -> Int {
-        NotificationMessageResponseHandler.channelMutes[.init(courseId: 3, channelId: 462)]?.mute.tapped.count ?? 0
+        mutes.running[.init(courseId: 3, channelId: 462)]?.mute.tapped.count ?? 0
     }
 
     private func deliveredOfTwoChannels() -> Notifications {
