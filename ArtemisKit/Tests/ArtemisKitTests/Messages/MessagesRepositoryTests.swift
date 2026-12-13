@@ -34,15 +34,26 @@ final class MessagesRepositoryTests: XCTestCase {
         // given
         let url = try XCTUnwrap(URL(string: "https://example.org"))
         let host = try XCTUnwrap(url.host())
-        let repository = try await MessagesRepository(timeoutInSeconds: 1)
+        // The clock is two minutes ahead of the access, so a cache that keeps a server for one minute has dropped it.
+        let repository = try await MessagesRepository(timeoutInSeconds: 60, now: { Date.now.addingTimeInterval(120) })
 
         // when
         await repository.insertServer(host: host)
-        try await Task.sleep(for: .seconds(2))
         let server = try await repository.fetchServer(host: host)
 
         // then
         XCTAssertNil(server)
+    }
+
+    func testServerStaysCachedBeforeTheTimeout() async throws {
+        let url = try XCTUnwrap(URL(string: "https://example.org"))
+        let host = try XCTUnwrap(url.host())
+        let repository = try await MessagesRepository(timeoutInSeconds: 60, now: { Date.now.addingTimeInterval(30) })
+
+        await repository.insertServer(host: host)
+        let server = try await repository.fetchServer(host: host)
+
+        XCTAssertEqual(server?.host, host)
     }
 
     @MainActor
