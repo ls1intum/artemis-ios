@@ -96,7 +96,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             UserSessionFactory.shared.setTokenExpired(expired: true)
             UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
         }
-        completionHandler([.banner, .badge, .sound])
+        completionHandler(NotificationMessageResponseHandler.foregroundPresentation(of: notification.request))
     }
 
     public func userNotificationCenter(
@@ -140,7 +140,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             }
             return .reply(responseText: textResponse.userText, info: communicationInfo, userInfo: userInfo)
         case PushNotificationActionIdentifiers.muteChannel:
-            return .muteChannel(info: communicationInfo)
+            return .muteChannel(info: communicationInfo, request: response.notification.request)
         case PushNotificationActionIdentifiers.saveMessage:
             return .saveMessage(info: communicationInfo)
         default:
