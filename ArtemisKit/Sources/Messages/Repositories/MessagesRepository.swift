@@ -32,8 +32,10 @@ final class MessagesRepository {
 
     private let container: ModelContainer
     private let seconds: Int
+    private let now: @Sendable () -> Date
 
-    init(timeoutInSeconds: Int = 24 * 60 * 60, inMemory: Bool = false) throws {
+    /// `now` is the clock that decides when a cached server has expired. Tests pass their own instead of waiting.
+    init(timeoutInSeconds: Int = 24 * 60 * 60, inMemory: Bool = false, now: @escaping @Sendable () -> Date = { .now }) throws {
         let schema = Schema(versionedSchema: SchemaV1.self)
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
         if !inMemory {
@@ -41,6 +43,7 @@ final class MessagesRepository {
         }
         self.container = try ModelContainer(for: schema, configurations: configuration)
         self.seconds = timeoutInSeconds
+        self.now = now
     }
 
     /// Saves the current state of the ModelContext/Container.
@@ -269,7 +272,7 @@ extension MessagesRepository {
             if server.host == host {
                 let date = Calendar.current.date(byAdding: .second, value: seconds, to: server.lastAccessDate) ?? .now
 
-                if date < .now {
+                if date < now() {
                     container.mainContext.delete(server)
                 }
             } else {
