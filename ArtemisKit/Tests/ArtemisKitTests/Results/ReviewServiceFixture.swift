@@ -1,5 +1,6 @@
 import APIClient
 import Foundation
+import SharedModels
 @testable import CourseView
 
 /// Serves recorded payloads by endpoint path and decodes them like the app does.
