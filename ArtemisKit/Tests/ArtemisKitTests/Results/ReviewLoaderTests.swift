@@ -1,3 +1,4 @@
+import SharedModels
 import XCTest
 @testable import CourseView
 

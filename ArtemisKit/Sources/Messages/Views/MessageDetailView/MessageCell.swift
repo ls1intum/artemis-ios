@@ -263,7 +263,7 @@ private extension MessageCell {
                 openThread(showErrorOnFailure: true)
             } label: {
                 Label {
-                    Text("^[\(answerCount) \(R.string.localizable.reply())](inflect: true)")
+                    Text(R.string.localizable.replyCount(answerCount))
                 } icon: {
                     Image(systemName: "arrow.turn.down.right")
                 }

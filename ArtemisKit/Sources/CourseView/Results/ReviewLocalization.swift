@@ -1,4 +1,5 @@
 import Foundation
+import SharedModels
 
 extension StudentFeedback.Group {
     var title: String {

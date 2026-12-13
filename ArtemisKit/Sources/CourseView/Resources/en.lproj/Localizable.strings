@@ -47,15 +47,15 @@
 //"programmingFailedSubmissionTooltipOnlineIde" = "No result was found / could be generated in time for your most recent submission. Please check your code manually as far as possible.";
 
 // Score
-"nonProgramming" = "%s%%, %s points";
-"programming" = "%s%%, %s, %s points";
+"nonProgramming" = "%@%%, %@ points";
+"programming" = "%@%%, %@, %@ points";
 "buildFailed" = "Build failed";
 "buildSuccessfulNoTests" = "Build successful, no tests executed";
-"buildSuccessfulTests" = "%s of %s passed";
-"programmingCodeIssues" = "%s%%, %s, %s issues, %s points";
+"buildSuccessfulTests" = "%@ of %@ passed";
+"programmingCodeIssues" = "%@%%, %@, %@ issues, %@ points";
 "preliminary" = "preliminary";
-"short" = "%s%%";
-"programmingShort" = "%s%%, %s";
+"short" = "%@%%";
+"programmingShort" = "%@%%, %@";
 
 // Badges
 "notReleased" = "Not released";
@@ -63,8 +63,8 @@
 // MARK: - ExerciseDetailView
 "exerciseDetails" = "Exercise details";
 "noDueDate" = "No due date";
-"points" = " %s / %s";
-"assessment" = "Assessment: %s";
+"points" = "%@ / %@";
+"assessment" = "Assessment: %@";
 "showFeedback" = "Show feedback";
 "startExercise" = "Start exercise";
 "openExercise" = "Open exercise";

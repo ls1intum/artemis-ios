@@ -6,7 +6,9 @@ import SharedModels
 /// The stored message and composer source remain unchanged.
 enum LectureSlideReference {
     static func rendering(_ source: String) -> String {
-        source.replacing(#/\[slide\](?<title>[^\n]*?)\(\#(?<id>\d+)\)\[/slide\]/#) { match in
+        // The title must not cross another opening tag. Otherwise every opening tag starts a scan to the end of the
+        // line, and a message with many unclosed tags blocks the main thread while the cell renders.
+        source.replacing(#/\[slide\](?<title>(?:(?!\[slide\])[^\n])*?)\(\#(?<id>\d+)\)\[/slide\]/#) { match in
             let title = String(match.title)
                 .replacingOccurrences(of: "[", with: "\\[")
                 .replacingOccurrences(of: "]", with: "\\]")
