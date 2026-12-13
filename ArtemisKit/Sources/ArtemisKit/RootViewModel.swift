@@ -116,10 +116,8 @@ private extension RootViewModel {
             case .loading, .failure:
                 userSession.setTokenExpired(expired: false)
             case .done:
+                // The account service stores the account only for the login that loaded it, so it is not stored here.
                 isLoggedIn = userSession.isLoggedIn
-                if isLoggedIn, let user = user.value {
-                    userSession.user = user
-                }
                 didSetupNotifications = userSession.getCurrentNotificationDeviceConfiguration() != nil
             }
             isLoading = false
