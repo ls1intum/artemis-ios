@@ -11,34 +11,44 @@ The native iPhone and iPad app of [Artemis](https://github.com/ls1intum/Artemis)
 
 The app is SwiftUI only, targets **iOS 26** and builds with **Xcode 27** (Swift 6.4 toolchain, Swift 5 language mode, see [Swift style](docs/development/swift-style.md)).
 
-## Where this app fits
+## Subsystem decomposition
 
-Artemis is one server with three clients. The server owns all data and logic. The webapp, the iOS app and the Android app are different front ends for the same REST API and the same live WebSocket connection, so a message sent on one client shows up on the others within moments.
+The Artemis platform consists of one server and three client applications. The server owns all data and business logic and offers two interfaces, a REST API and a WebSocket (STOMP) connection for live updates. The webapp, the iOS app and the Android app are independent components that use these interfaces, so a message sent from one client reaches the others within moments.
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryBorderColor': '#24292f', 'primaryTextColor': '#24292f', 'lineColor': '#24292f', 'clusterBkg': '#ffffff', 'clusterBorder': '#24292f', 'edgeLabelBackground': '#ffffff', 'fontSize': '14px'}}}%%
 flowchart TB
-    web["<b>Webapp</b><br/>Angular, in the Artemis repository<br/>students, tutors, instructors, admins"]
-    ios["<b>iOS app</b><br/>this repository<br/>SwiftUI, students"]
-    android["<b>Android app</b><br/>artemis-android<br/>Kotlin, students"]
+    web["«component»<br/><b>Webapp</b><br/>Angular"]
+    ios["«component»<br/><b>iOS app</b><br/>Swift, SwiftUI<br/>(this repository)"]
+    android["«component»<br/><b>Android app</b><br/>Kotlin"]
 
-    server["<b>Artemis server</b> (Spring Boot)<br/>REST API and WebSocket (STOMP)<br/>courses, exercises, lectures, communication, FAQ, notifications"]
+    api(("REST API<br/>WebSocket<br/>(STOMP)"))
 
-    db[("Database")]
-    ext["Connected services<br/>code repositories and builds, Iris"]
-    push["Push notification relay<br/>Apple and Google push services"]
+    server["«component»<br/><b>Artemis server</b><br/>Spring Boot"]
 
-    web -->|"REST + WebSocket"| server
-    ios -->|"REST + WebSocket"| server
-    android -->|"REST + WebSocket"| server
-    server --> db
-    server --> ext
-    server -.->|"push notifications to iOS and Android"| push
+    db["«component»<br/><b>Database</b>"]
+    vcs["«component»<br/><b>Code repositories<br/>and build agents</b>"]
+    iris["«component»<br/><b>Iris</b><br/>virtual tutor"]
+    relay["«component»<br/><b>Push notification<br/>relay</b>"]
+    pns["«external system»<br/><b>Apple and Google<br/>push services</b>"]
+
+    web -.->|"«use»"| api
+    ios -.->|"«use»"| api
+    android -.->|"«use»"| api
+    api --- server
+    server -.->|"«use»"| db
+    server -.->|"«use»"| vcs
+    server -.->|"«use»"| iris
+    server -.->|"«use»"| relay
+    relay -.->|"«use»"| pns
 ```
 
-| Component | Role | Where |
+The circle is the interface that the server provides. A dashed arrow marked «use» is a dependency of the component at its tail on the one at its head.
+
+| Component | Responsibility | Where |
 | --- | --- | --- |
-| Artemis server | Single source of truth. Authentication, course content, grading, messaging, notifications | [Artemis](https://github.com/ls1intum/Artemis) |
-| Webapp | The reference client with the full feature set, including instructor and administration tools | [Artemis](https://github.com/ls1intum/Artemis) (`src/main/webapp`) |
+| Artemis server | Single source of truth: authentication, course content, grading, messaging, notifications | [Artemis](https://github.com/ls1intum/Artemis) |
+| Webapp | Reference client with the full feature set, including instructor and administration tools | [Artemis](https://github.com/ls1intum/Artemis) (`src/main/webapp`) |
 | iOS app | Native iPhone and iPad client for students | this repository |
 | Android app | Native Android client for students | [artemis-android](https://github.com/ls1intum/artemis-android) |
 
@@ -98,11 +108,12 @@ Push notifications and the widget need the signing configuration of the team. Ev
 
 Shared code lives in the separate package [`artemis-ios-core-modules`](https://github.com/ls1intum/artemis-ios-core-modules): networking (`APIClient` with the generated OpenAPI client and the STOMP websocket client), shared models, login and account, push notification handling, markdown rendering and the design library. Look there before you add a utility, a view or a model. The app takes it as a Swift package, and a change to it is released there first, then the pin in `ArtemisKit/Package.swift` and `Package.resolved` is raised here.
 
-## Architecture of the app
+## Module decomposition of the iOS app
 
 Each feature is a module of the `ArtemisKit` package. Arrows show what a module depends on. Every module also uses `Extensions` (small shared helpers) and the core modules, which the diagram leaves out. `ArtemisKit` is the umbrella module that the app target imports. It contains the root view, the app delegate and the push notification entry points.
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryBorderColor': '#24292f', 'primaryTextColor': '#24292f', 'lineColor': '#24292f', 'clusterBkg': '#ffffff', 'clusterBorder': '#24292f', 'edgeLabelBackground': '#ffffff', 'fontSize': '14px'}}}%%
 graph TD
     ArtemisKit --> Dashboard
     ArtemisKit --> CourseRegistration
