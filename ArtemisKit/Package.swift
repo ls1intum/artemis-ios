@@ -232,6 +232,7 @@ let package = Package(
         .testTarget(
             name: "ArtemisKitTests",
             dependencies: [
+                "ArtemisKit",
                 "CourseView",
                 "Navigation",
                 "Messages",
