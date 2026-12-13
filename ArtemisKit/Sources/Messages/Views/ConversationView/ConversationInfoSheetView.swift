@@ -14,7 +14,7 @@ import Navigation
 import Extensions
 
 // swiftlint:disable:next identifier_name
-private var PAGINATION_SIZE = 20
+private let PAGINATION_SIZE = 20
 
 struct ConversationInfoSheetView: View {
     @Environment(NavigationController.self) var navigationController

@@ -55,12 +55,12 @@ final class LectureVideoLifecycleTests: XCTestCase {
     func testSessionChangeCancelsPlayerAndLatePreparation() async throws {
         let fixture = try await MediaHTTPFixture.start()
         defer { fixture.stop() }
-        var current = true
+        let current = Locked(true)
         let snapshot = LectureMediaSession(account: "test", origin: fixture.base, token: nil)
-        let model = LectureVideoPlayback(source: fixture.base.appending(path: "video.mp4"), identity: UUID().uuidString, snapshot: snapshot, isCurrent: { current })
+        let model = LectureVideoPlayback(source: fixture.base.appending(path: "video.mp4"), identity: UUID().uuidString, snapshot: snapshot, isCurrent: { current.value })
         let loading = Task { await model.load() }
         await Task.yield()
-        current = false
+        current.value = false
         model.sessionChanged()
         await loading.value
         XCTAssertNil(model.player)

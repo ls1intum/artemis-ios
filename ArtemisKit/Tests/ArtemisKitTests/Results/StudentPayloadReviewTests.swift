@@ -5,7 +5,7 @@ import XCTest
 /// Sanitized snapshots fetched with the synthetic owning student account, not staff payloads.
 final class StudentPayloadReviewTests: XCTestCase {
     func testOwningStudentFiveExercisePayloadsKeepExactIdentity() async throws {
-        let service = ReviewServiceFixture(source: StudentPayloads.data(for:))
+        let service = ReviewServiceFixture(source: { try await StudentPayloads.data(for: $0) })
         for (exercise, participation, submission, result, score) in [(10, 10, 10, 1, 82.5), (11, 11, 12, 2, 65.0), (12, 12, 13, 3, 90.0), (13, 13, 14, 4, 60.0), (14, 14, 15, 5, 50.0)] {
             let reference = ReviewReference(courseID: 7, exerciseID: exercise, participationID: participation, submissionID: submission, resultID: result)
             let document = try await service.loadReview(reference)

@@ -242,6 +242,5 @@ let package = Package(
             ],
             resources: [.copy("Results/Fixtures")])
     ],
-    // Swift 5 language mode keeps the current modules compatible during concurrency migration.
-    swiftLanguageModes: [.v5]
+    swiftLanguageModes: [.v6]
 )

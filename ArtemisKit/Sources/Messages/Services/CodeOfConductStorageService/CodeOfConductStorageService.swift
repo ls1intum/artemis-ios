@@ -7,7 +7,7 @@
 
 import Common
 
-protocol CodeOfConductStorageService {
+protocol CodeOfConductStorageService: Sendable {
 
     /**
      * Accept the code of conduct's contents locally.

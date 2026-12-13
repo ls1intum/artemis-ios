@@ -47,8 +47,8 @@ private struct InitializerStateView: View {
 
 @MainActor
 final class LazyViewModelTests: XCTestCase {
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         CountingModel.created = 0
     }
 

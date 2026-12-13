@@ -7,7 +7,7 @@ import UserNotifications
 
 /// The notifications in Notification Center that a notification action changes. Tests use their own list instead of
 /// the system's notification center.
-protocol DeliveredNotifications {
+protocol DeliveredNotifications: Sendable {
     func deliveredRequests() async -> [UNNotificationRequest]
     func removeDeliveredNotifications(withIdentifiers identifiers: [String])
     func add(_ request: UNNotificationRequest) async throws

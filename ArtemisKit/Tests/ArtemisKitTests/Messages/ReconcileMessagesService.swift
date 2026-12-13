@@ -6,7 +6,7 @@ import SharedModels
 
 /// Answers the message pages and forwarded previews a test provides, and nothing else.
 struct ReconcileMessagesService: MessagesService {
-    let pages: (Int) async -> DataState<[Message]>
+    let pages: @Sendable (Int) async -> DataState<[Message]>
     let forwarded: DataState<[ForwardedMessagesGroupDTO]>
 
     func getConversations(for courseId: Int) async -> DataState<[Conversation]> { .loading }

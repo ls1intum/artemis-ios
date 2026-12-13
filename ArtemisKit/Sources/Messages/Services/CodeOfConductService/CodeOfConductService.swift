@@ -7,7 +7,7 @@
 
 import Common
 
-protocol CodeOfConductService {
+protocol CodeOfConductService: Sendable {
 
     /**
      * Perform a patch request to accept the code of conduct.

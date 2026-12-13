@@ -4,9 +4,12 @@ import Network
 /// AVFoundation supplements its own cookie store even when supplied an empty cookie
 /// list. Keep every media fetch in our isolated URLSession instead. Only opaque,
 /// per-playback resource routes are exposed on the device's loopback interface.
-final class LectureMediaProxy {
+///
+/// `@unchecked Sendable` because every access happens on the main queue: the listener and its connections run there, and the
+/// proxy is started and stopped on the main actor.
+final class LectureMediaProxy: @unchecked Sendable {
     private let policy: LectureMediaRequestPolicy
-    private let isCurrent: () -> Bool
+    private let isCurrent: @Sendable () -> Bool
     private let nonce = UUID().uuidString
     private var listener: NWListener?
     private var port: UInt16?
@@ -15,7 +18,7 @@ final class LectureMediaProxy {
     private var connections: [UUID: NWConnection] = [:]
     private var fetches: [UUID: Fetch] = [:]
 
-    init(policy: LectureMediaRequestPolicy, isCurrent: @escaping () -> Bool) {
+    init(policy: LectureMediaRequestPolicy, isCurrent: @escaping @Sendable () -> Bool) {
         self.policy = policy
         self.isCurrent = isCurrent
     }
@@ -166,9 +169,9 @@ private extension LectureMediaProxy {
         let range: String?
         private var policy: LectureMediaRequestPolicy
         let connection: NWConnection
-        let isCurrent: () -> Bool
-        let rewrite: (String, URL) throws -> String
-        let finish: () -> Void
+        let isCurrent: @Sendable () -> Bool
+        let rewrite: @Sendable (String, URL) throws -> String
+        let finish: @Sendable () -> Void
         private var session: URLSession?
         private var task: URLSessionDataTask?
         private var response: HTTPURLResponse?
@@ -179,7 +182,8 @@ private extension LectureMediaProxy {
         private var headersSent = false
 
         init(source: URL, role: LectureMediaResourceRole, method: String, range: String?, policy: LectureMediaRequestPolicy, connection: NWConnection,
-             isCurrent: @escaping () -> Bool, rewrite: @escaping (String, URL) throws -> String, finish: @escaping () -> Void) {
+             isCurrent: @escaping @Sendable () -> Bool, rewrite: @escaping @Sendable (String, URL) throws -> String,
+             finish: @escaping @Sendable () -> Void) {
             self.source = source; self.role = role; self.method = method; self.range = range; self.policy = policy
             self.connection = connection; self.isCurrent = isCurrent; self.rewrite = rewrite; self.finish = finish
         }
