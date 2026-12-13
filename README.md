@@ -16,35 +16,23 @@ The app is SwiftUI only, targets **iOS 26** and builds with **Xcode 27** (Swift 
 Artemis is one server with three clients. The server owns all data and logic. The webapp, the iOS app and the Android app are different front ends for the same REST API and the same live WebSocket connection, so a message sent on one client shows up on the others within moments.
 
 ```mermaid
-flowchart LR
-    subgraph clients["Clients"]
-        direction TB
-        web["<b>Webapp</b><br/>Angular, part of the Artemis repository<br/>students, tutors, instructors, admins"]
-        ios["<b>iOS app</b><br/>this repository<br/>SwiftUI, students"]
-        android["<b>Android app</b><br/>artemis-android<br/>Kotlin, students"]
-    end
+flowchart TB
+    web["<b>Webapp</b><br/>Angular, in the Artemis repository<br/>students, tutors, instructors, admins"]
+    ios["<b>iOS app</b><br/>this repository<br/>SwiftUI, students"]
+    android["<b>Android app</b><br/>artemis-android<br/>Kotlin, students"]
 
-    subgraph server["Artemis server (Spring Boot)"]
-        direction TB
-        rest["REST API"]
-        ws["WebSocket (STOMP)<br/>live messages and updates"]
-        domain["Courses, exercises, lectures,<br/>communication, FAQ, notifications"]
-        rest --- domain
-        ws --- domain
-    end
+    server["<b>Artemis server</b> (Spring Boot)<br/>REST API and WebSocket (STOMP)<br/>courses, exercises, lectures, communication, FAQ, notifications"]
 
     db[("Database")]
-    ext["Connected services<br/>code repositories and builds,<br/>Iris (virtual tutor)"]
-    push["Push notification relay<br/>and Apple / Google push services"]
+    ext["Connected services<br/>code repositories and builds, Iris"]
+    push["Push notification relay<br/>Apple and Google push services"]
 
     web -->|"REST + WebSocket"| server
     ios -->|"REST + WebSocket"| server
     android -->|"REST + WebSocket"| server
     server --> db
     server --> ext
-    server -.->|"push notifications"| push
-    push -.-> ios
-    push -.-> android
+    server -.->|"push notifications to iOS and Android"| push
 ```
 
 | Component | Role | Where |
