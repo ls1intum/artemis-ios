@@ -31,6 +31,11 @@ class SocketConnectionHandler {
         conversationBroadcast.stream()
     }
 
+    /// Changes of the websocket connection. Every call returns a stream of its own.
+    func connectionEvents() -> AsyncStream<ArtemisStompConnectionEvent> {
+        stompClient.connectionEvents()
+    }
+
     func cancelSubscriptions() {
         channelSubscription?.cancel()
         conversationSubscription?.cancel()
