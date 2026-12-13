@@ -1,4 +1,5 @@
 import Foundation
+import SharedModels
 import XCTest
 @testable import CourseView
 
@@ -66,7 +67,7 @@ private actor ControlledSourceServer {
         await withCheckedContinuation { waiters.append((target, $0)) }
     }
 
-    func complete(file: String, result: Result<Data, Error>) {
+    func complete(file: String, result: Swift.Result<Data, Error>) {
         pending.removeValue(forKey: file)?.resume(with: result)
     }
 }
