@@ -70,7 +70,13 @@ public struct NotificationMessageResponseHandler {
         let channelId: Int
     }
 
-    @MainActor static var channelMutes: [ChannelKey: (mute: ChannelMute, result: Task<Bool, Never>)] = [:]
+    /// The mutes in progress, by channel. The app uses `shared`; a test uses an instance of its own, so that it shares no state.
+    @MainActor
+    final class ChannelMutes {
+        static let shared = ChannelMutes()
+
+        var running: [ChannelKey: (mute: ChannelMute, result: Task<Bool, Never>)] = [:]
+    }
 
     /// Mutes the channel of the notification `request` and returns whether the server accepted it. Only then are the
     /// channel's notifications removed. Otherwise the tapped notification is delivered again without sound, so the
@@ -83,15 +89,17 @@ public struct NotificationMessageResponseHandler {
     static func muteChannel(info: PushNotificationCommunicationInfo,
                             request: UNNotificationRequest,
                             notifications: DeliveredNotifications = UNUserNotificationCenter.current(),
+                            channelMutes: ChannelMutes? = nil,
                             retryDelay: Duration = .seconds(2),
                             session: NotificationActionSession,
                             mute: @escaping () async -> NetworkResponse) async -> Bool {
+        let channelMutes = channelMutes ?? .shared
         // An action from a login that ended must neither send nor join the mute of the next login.
         guard session.isCurrent else {
             return false
         }
         let key = ChannelKey(courseId: info.courseId, channelId: info.channelId)
-        if let running = channelMutes[key], running.mute.session.isCurrent {
+        if let running = channelMutes.running[key], running.mute.session.isCurrent {
             running.mute.tapped.append(request)
             return await running.result.value
         }
@@ -99,12 +107,12 @@ public struct NotificationMessageResponseHandler {
         let result = Task { @MainActor in
             let muted = await send(mute, retryDelay: retryDelay, session: session)
             await finish(channelMute, muted: muted, channelId: info.channelId, notifications: notifications)
-            if channelMutes[key]?.mute === channelMute {
-                channelMutes[key] = nil
+            if channelMutes.running[key]?.mute === channelMute {
+                channelMutes.running[key] = nil
             }
             return muted
         }
-        channelMutes[key] = (channelMute, result)
+        channelMutes.running[key] = (channelMute, result)
         return await withTaskCancellationHandler {
             await result.value
         } onCancel: {
