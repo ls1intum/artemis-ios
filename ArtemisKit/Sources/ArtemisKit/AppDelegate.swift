@@ -17,6 +17,8 @@ import Common
 
 public class AppDelegate: UIResponder, UIApplicationDelegate {
 
+    var pushRegistrationSession: PushRegistrationSession = UserSessionFactory.shared
+
     public func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -57,8 +59,11 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         log.info("Device Token: \(String(deviceToken: deviceToken))")
     }
 
+    /// Reports the failure and keeps the configuration. Marking it as skipped would read as the user's opt-out and stop
+    /// every later attempt, and dropping its key would leave a registration the server still uses without its key.
+    /// The system's description of the error is technical, so the user sees our message and the log keeps the error.
     public func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        UserSessionFactory.shared.saveNotificationDeviceConfiguration(token: nil, encryptionKey: nil, skippedNotifications: true)
+        pushRegistrationSession.notificationSetupError = UserFacingError(title: R.string.localizable.pushNotificationRegistrationFailed())
         log.error("Did Fail To Register For Remote Notifications With Error: \(error)")
     }
 

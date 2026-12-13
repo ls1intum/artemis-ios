@@ -54,6 +54,9 @@ public extension NavigationController {
 
     func goToCourse(id: Int) {
         if let currentCourseId = selectedCourse?.id, currentCourseId == id {
+            // Keeps the open course instead of loading it again, but nothing may cover the target.
+            outerPath = NavigationPath()
+            lectureMediaPath = []
             return
         }
 
@@ -67,6 +70,7 @@ public extension NavigationController {
         goToCourse(id: courseId)
         lectureMediaPath = []
         courseTab = .exercise
+        tabPath = NavigationPath()
         selectedPath = ExercisePath(id: exerciseId, coursePath: CoursePath(id: courseId))
         log.debug("ExercisePath was appended to queue")
     }

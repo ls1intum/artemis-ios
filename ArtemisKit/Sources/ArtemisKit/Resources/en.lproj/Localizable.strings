@@ -7,3 +7,5 @@
 "deeplinkNotSupported" = "Link not supported by App";
 "ok" = "OK";
 "openInBrowser" = "Open in Browser";
+
+"pushNotificationRegistrationFailed" = "Push notifications could not be set up. Try again or choose Skip.";
