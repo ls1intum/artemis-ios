@@ -1,4 +1,5 @@
 import ArtemisMarkdown
+import SharedModels
 import SwiftUI
 import UIKit
 
