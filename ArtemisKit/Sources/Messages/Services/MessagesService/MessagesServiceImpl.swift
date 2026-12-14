@@ -980,7 +980,7 @@ struct MessagesServiceImpl: MessagesService {
 
         let courseId: Int
         let conversationId: Int64
-        let searchText: String?
+        let searchText: String
         let page: Int
 
         var method: HTTPMethod {
@@ -989,11 +989,11 @@ struct MessagesServiceImpl: MessagesService {
 
         var params: [URLQueryItem] {
             [
-                .init(name: "loginOrName", value: searchText ?? ""),
+                .init(name: "loginOrName", value: searchText),
                 .init(name: "sort", value: "firstName,asc"),
                 .init(name: "sort", value: "lastName,asc"),
                 .init(name: "page", value: String(describing: page)),
-                .init(name: "size", value: "20")
+                .init(name: "size", value: String(ConversationMembersPaging.pageSize))
             ]
         }
 
@@ -1002,9 +1002,9 @@ struct MessagesServiceImpl: MessagesService {
         }
     }
 
-    func getMembersOfConversation(for courseId: Int, conversationId: Int64, page: Int) async -> DataState<[ConversationUser]> {
+    func getMembersOfConversation(for courseId: Int, conversationId: Int64, searchText: String, page: Int) async -> DataState<[ConversationUser]> {
         let result = await client.sendRequest(
-            GetMembersOfConversationRequest(courseId: courseId, conversationId: conversationId, searchText: nil, page: page)
+            GetMembersOfConversationRequest(courseId: courseId, conversationId: conversationId, searchText: searchText, page: page)
         )
 
         switch result {

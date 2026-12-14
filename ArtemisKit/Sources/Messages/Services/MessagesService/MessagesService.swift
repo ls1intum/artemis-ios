@@ -11,6 +11,11 @@ import APIClient
 import SharedModels
 import UserStore
 
+/// The members of a conversation come in pages, which the server cuts and the info sheet counts.
+enum ConversationMembersPaging {
+    static let pageSize = 20
+}
+
 protocol MessagesService: Sendable {
 
     /**
@@ -181,9 +186,11 @@ protocol MessagesService: Sendable {
     func createOneToOneChat(for courseId: Int, userId: Int) async -> DataState<OneToOneChat>
 
     /**
-     * Perform a get request to find 20 users with paging of a specific conversation in a specific course to the server.
+     * Perform a get request to find the users of a specific conversation in a specific course, a page of
+     * `ConversationMembersPaging.pageSize` at a time. Only users whose name or login contains `searchText` are found,
+     * all of them when it is empty.
      */
-    func getMembersOfConversation(for courseId: Int, conversationId: Int64, page: Int) async -> DataState<[ConversationUser]>
+    func getMembersOfConversation(for courseId: Int, conversationId: Int64, searchText: String, page: Int) async -> DataState<[ConversationUser]>
 
     /**
      * Perform a post request to archive  a specific channel in a specific course to the server.

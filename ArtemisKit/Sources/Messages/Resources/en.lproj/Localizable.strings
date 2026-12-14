@@ -182,6 +182,8 @@
 "revokeModeratorMessage" = "They can no longer manage this channel and its members.";
 "cantChangeModeratorRole" = "The role of this member cannot be changed.";
 "membersLabel" = "Members (%d)";
+"searchMembersPrompt" = "Search Members";
+"noMembersFound" = "No members found";
 "nameLabel" = "Name";
 "noNameSet" = "No name set ...";
 "editNameTitle" = "Edit Name";
