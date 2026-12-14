@@ -41,7 +41,7 @@ struct ReconcileMessagesService: MessagesService {
     func createGroupChat(for courseId: Int, usernames: [String]) async -> DataState<GroupChat> { .loading }
     func createOneToOneChat(for courseId: Int, username: String) async -> DataState<OneToOneChat> { .loading }
     func createOneToOneChat(for courseId: Int, userId: Int) async -> DataState<OneToOneChat> { .loading }
-    func getMembersOfConversation(for courseId: Int, conversationId: Int64, page: Int) async -> DataState<[ConversationUser]> { .loading }
+    func getMembersOfConversation(for courseId: Int, conversationId: Int64, searchText: String, page: Int) async -> DataState<[ConversationUser]> { .loading }
     func archiveChannel(for courseId: Int, channelId: Int64) async -> NetworkResponse { .loading }
     func unarchiveChannel(for courseId: Int, channelId: Int64) async -> NetworkResponse { .loading }
     func editConversation(for courseId: Int, conversation: Conversation, newName: String?, newTopic: String?, newDescription: String?) async -> DataState<Conversation> { .loading }

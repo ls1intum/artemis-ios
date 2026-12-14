@@ -98,7 +98,7 @@ The table compares this app (`develop`, version 3.2.1) with the [Android app](ht
 | | Rich text composer with attachments, drafts and mentions of people, channels, exercises, lectures and FAQs | ✓ | ✓ |
 | | Browse, create, archive and delete channels, add and remove members, edit channel details | ✓ | ✓ |
 | | Leave a channel (Android: leave group chats only) | ✓ | — |
-| | Search the member list of a conversation | — | ✓ |
+| | Search the member list of a conversation | ✓ | ✓ |
 | | Mark all conversations of a course as read | — | ✓ |
 | | Preview card for external web links in messages | — | ✓ |
 | | Grant and revoke the moderator role of a channel member | — | ✓ |

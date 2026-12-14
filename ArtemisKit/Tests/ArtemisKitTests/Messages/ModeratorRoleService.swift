@@ -59,7 +59,7 @@ struct ModeratorRoleService: MessagesService {
         await calls.change(.init(courseId: courseId, channelId: channelId, usernames: usernames), isModerator: false)
     }
 
-    func getMembersOfConversation(for courseId: Int, conversationId: Int64, page: Int) async -> DataState<[ConversationUser]> {
+    func getMembersOfConversation(for courseId: Int, conversationId: Int64, searchText: String, page: Int) async -> DataState<[ConversationUser]> {
         await .done(response: calls.members)
     }
 
