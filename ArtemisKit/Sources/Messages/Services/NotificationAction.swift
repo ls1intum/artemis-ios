@@ -49,6 +49,19 @@ public struct NotificationAction: Sendable {
         }
     }
 
+    /// Marks the conversation of the notification `request` as read; its notifications go away only if the server did it.
+    /// The action belongs to the login in which it was chosen.
+    @MainActor
+    public static func markAsRead(info: PushNotificationCommunicationInfo, request: UNNotificationRequest) -> NotificationAction {
+        let session = NotificationActionSession()
+        return NotificationAction(keep: nil) {
+            let isRead = await NotificationMessageResponseHandler.markAsRead(info: info, request: request, session: session) {
+                await MessagesServiceFactory.shared.markConversationAsRead(for: info.courseId, and: Int64(info.channelId))
+            }
+            return isRead ? .done : .failed
+        }
+    }
+
     public static func saveMessage(info: PushNotificationCommunicationInfo) -> NotificationAction {
         NotificationAction(keep: nil) {
             await NotificationMessageResponseHandler.saveMessage(info: info)

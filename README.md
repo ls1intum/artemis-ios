@@ -113,7 +113,7 @@ The table compares this app (`develop`, version 3.2.1) with the [Android app](ht
 | | Calendar screen in the app | — | — |
 | Notifications | Push notifications with reply and mute actions | ✓ | ✓ |
 | | Push notification action to save the message | ✓ | — |
-| | Push notification action to mark the conversation as read | — | ✓ |
+| | Push notification action to mark the conversation as read | ✓ | ✓ |
 | | In-app notification center | ✓ | — |
 | | Notification settings of a course | ✓ | ✓ |
 | Links | Artemis links open the matching screen | ✓ | ✓ |
