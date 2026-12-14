@@ -163,10 +163,36 @@ final class LectureFullScreenExitTests: XCTestCase {
     }
 }
 
-private final class ExitEnvironment {
-    var current = true
-    var active = true
-    var resumes: [Float] = []
+/// The playback asks `current` from a `@Sendable` closure, so the state is behind a lock.
+private final class ExitEnvironment: Sendable {
+    private struct State {
+        var current = true
+        var active = true
+        var resumes: [Float] = []
+    }
+
+    private let state = Locked(State())
+
+    var current: Bool {
+        get { state.value.current }
+        set { update { $0.current = newValue } }
+    }
+
+    var active: Bool {
+        get { state.value.active }
+        set { update { $0.active = newValue } }
+    }
+
+    var resumes: [Float] {
+        get { state.value.resumes }
+        set { update { $0.resumes = newValue } }
+    }
+
+    private func update(_ change: (inout State) -> Void) {
+        var copy = state.value
+        change(&copy)
+        state.value = copy
+    }
 }
 
 private final class FullscreenReadyItem: AVPlayerItem {

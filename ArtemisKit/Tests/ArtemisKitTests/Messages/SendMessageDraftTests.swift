@@ -152,11 +152,11 @@ final class SendMessageDraftTests: XCTestCase {
         try repository.insertMessage(host: host, courseId: courseId, conversationId: courseId, messageId: messageId, answerMessageDraft: "Failed reply")
         let started = expectation(description: "Reply request started")
         let failed = expectation(description: "Reply failure presented")
-        var finish: CheckedContinuation<NetworkResponse, Never>?
+        let finish = Locked<CheckedContinuation<NetworkResponse, Never>?>(nil)
         let service = DraftMessagesService(answer: { value in
             XCTAssertEqual(value, "Failed reply")
             return await withCheckedContinuation { continuation in
-                finish = continuation
+                finish.value = continuation
                 started.fulfill()
             }
         })
@@ -167,7 +167,7 @@ final class SendMessageDraftTests: XCTestCase {
         composer.didTapSendButton()
         await fulfillment(of: [started], timeout: 1)
         composer.text = "Newer reply draft"
-        finish?.resume(returning: .failure(error: NSError(domain: "DraftTests", code: 1)))
+        finish.value?.resume(returning: .failure(error: NSError(domain: "DraftTests", code: 1)))
         await fulfillment(of: [failed], timeout: 1)
         XCTAssertFalse(composer.isLoading)
         XCTAssertEqual(composer.text, "Newer reply draft")
@@ -201,10 +201,10 @@ final class SendMessageDraftTests: XCTestCase {
         try repository.insertMessage(host: host, courseId: courseId, conversationId: courseId, messageId: messageId, answerMessageDraft: "Sent reply")
         let started = expectation(description: "Reply request started")
         let completed = expectation(description: "Reply completed")
-        var finish: CheckedContinuation<NetworkResponse, Never>?
+        let finish = Locked<CheckedContinuation<NetworkResponse, Never>?>(nil)
         let service = DraftMessagesService(answer: { _ in
             await withCheckedContinuation { continuation in
-                finish = continuation
+                finish.value = continuation
                 started.fulfill()
             }
         })
@@ -218,7 +218,7 @@ final class SendMessageDraftTests: XCTestCase {
         composer.text = "New reply "
         composer.insertImageMention(path: path, image: UIImage())
         let newerDraft = composer.text
-        finish?.resume(returning: .success)
+        finish.value?.resume(returning: .success)
         await fulfillment(of: [completed], timeout: 1)
         XCTAssertEqual(composer.text, newerDraft)
         XCTAssertNotNil(composer.uploadedImages[path])
@@ -328,10 +328,10 @@ func makeDraftViewModel(
 }
 
 struct DraftMessagesService: MessagesService {
-    let answer: (String) async -> NetworkResponse
+    let answer: @Sendable (String) async -> NetworkResponse
     var editResponse: NetworkResponse = .loading
     var downloadResponse: DataState<Data> = .loading
-    var search: (String) async -> DataState<[Message]> = { _ in .loading }
+    var search: @Sendable (String) async -> DataState<[Message]> = { _ in .loading }
     var unresolvedChannelIds: DataState<[Int64]> = .loading
 
     func getConversations(for courseId: Int) async -> DataState<[Conversation]> { .loading }

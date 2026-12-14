@@ -8,7 +8,7 @@
 import Foundation
 import SharedModels
 
-public struct CoursePath: Hashable, Identifiable {
+public struct CoursePath: Hashable, Identifiable, Sendable {
     public let id: Int
     public let course: CourseForOverviewDTO?
     public let tabs: CourseAvailableTabsDTO?
@@ -26,7 +26,7 @@ public struct CoursePath: Hashable, Identifiable {
     }
 }
 
-public struct ExercisePath: Hashable {
+public struct ExercisePath: Hashable, Sendable {
     public let id: Int
     public let exercise: Exercise?
     public let coursePath: CoursePath
@@ -45,7 +45,7 @@ public struct ExercisePath: Hashable {
 }
 
 /// An explicit reference is kept separate from locally remembered reading position.
-public struct LectureMediaTarget: Hashable {
+public struct LectureMediaTarget: Hashable, Sendable {
     public let unitId: Int64?
     public let attachmentId: Int?
     public let page: Int?
@@ -80,7 +80,7 @@ public struct LectureMediaTarget: Hashable {
 }
 
 /// A fresh page request. Only resource identity is carried; the page reloads access metadata.
-public struct LectureMediaPath: Hashable {
+public struct LectureMediaPath: Hashable, Sendable {
     public let courseId: Int
     public let lectureId: Int
     public let target: LectureMediaTarget?
@@ -94,7 +94,7 @@ public struct LectureMediaPath: Hashable {
     }
 }
 
-public struct LecturePath: Hashable {
+public struct LecturePath: Hashable, Sendable {
     public let id: Int
     public let lecture: Lecture?
     public let coursePath: CoursePath
@@ -120,7 +120,7 @@ public struct LecturePath: Hashable {
     }
 }
 
-public struct ConversationPath: Hashable {
+public struct ConversationPath: Hashable, Sendable {
     public let id: Int64
     public let conversation: Conversation?
     public let coursePath: CoursePath
@@ -141,7 +141,7 @@ public struct ConversationPath: Hashable {
     }
 }
 
-public struct ThreadPath: Hashable {
+public struct ThreadPath: Hashable, Sendable {
     public let postId: Int64
     public let conversation: Conversation
     public let coursePath: CoursePath
@@ -157,7 +157,7 @@ public struct ThreadPath: Hashable {
 /// carried across the module boundary as primitives — the Iris module rebuilds its
 /// `SessionContext` from it (that type can't be named here). Mirrors `SessionContext`
 /// one-to-one; `modeRawValue` stands in for its `IrisChatMode`, which also lives in Iris.
-public struct IrisContextSource: Hashable {
+public struct IrisContextSource: Hashable, Sendable {
     public let modeRawValue: String
     public let entityId: Int
     public let entityName: String?
@@ -169,7 +169,7 @@ public struct IrisContextSource: Hashable {
     }
 }
 
-public struct IrisSessionPath: Hashable {
+public struct IrisSessionPath: Hashable, Sendable {
     public let sessionId: Int
     public let defaultInput: String
     public let coursePath: CoursePath
@@ -189,7 +189,7 @@ public struct IrisSessionPath: Hashable {
     }
 }
 
-public struct IrisStartChatPath: Hashable {
+public struct IrisStartChatPath: Hashable, Sendable {
     public let inputText: String
     public let coursePath: CoursePath
 

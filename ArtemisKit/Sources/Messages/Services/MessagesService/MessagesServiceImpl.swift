@@ -329,7 +329,7 @@ struct MessagesServiceImpl: MessagesService {
                return .failure(error: .init(title: R.string.localizable.fileTooBigToUpload()))
            }
 
-           let request = MultipartFormDataRequest(path: "api/core/files/courses/\(courseId)/conversations/\(conversationId)")
+           var request = MultipartFormDataRequest(path: "api/core/files/courses/\(courseId)/conversations/\(conversationId)")
            request.addDataField(named: "file",
                                 filename: filename,
                                 data: file,

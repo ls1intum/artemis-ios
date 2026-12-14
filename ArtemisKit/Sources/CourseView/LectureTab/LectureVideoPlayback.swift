@@ -10,7 +10,7 @@ final class LectureVideoPlayback {
     private let source: URL
     private let snapshot: LectureMediaSession?
     private let progress: LectureMediaProgress?
-    private let isCurrent: () -> Bool
+    private let isCurrent: @Sendable () -> Bool
     private var generation = LectureMediaLoadGeneration()
     private var activeLoadRequest: UUID?
     private var pauseRevision = UUID()
@@ -39,7 +39,7 @@ final class LectureVideoPlayback {
     private let preparationTimeout: Duration
     private let sleep: @Sendable (Duration) async throws -> Void
 
-    init(source: URL, identity: String, snapshot: LectureMediaSession? = .capture(), isCurrent: (() -> Bool)? = nil,
+    init(source: URL, identity: String, snapshot: LectureMediaSession? = .capture(), isCurrent: (@Sendable () -> Bool)? = nil,
          makeItem: @escaping (URL) -> AVPlayerItem = { AVPlayerItem(url: $0) },
          seek: @escaping (AVPlayer, CMTime, @escaping @Sendable (Bool) -> Void) -> Void = { player, time, completion in
              player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero, completionHandler: completion)

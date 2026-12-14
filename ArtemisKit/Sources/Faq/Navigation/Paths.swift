@@ -8,7 +8,7 @@
 import SharedModels
 import SwiftUI
 
-public struct FaqPath: Hashable {
+public struct FaqPath: Hashable, Sendable {
     public static func == (lhs: FaqPath, rhs: FaqPath) -> Bool {
         lhs.hashValue == rhs.hashValue
     }

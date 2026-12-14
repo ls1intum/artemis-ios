@@ -51,7 +51,8 @@ class MessagesAvailableViewModel: BaseViewModel {
                                                object: nil)
     }
 
-    deinit {
+    // The socket handler belongs to the main actor, so the model leaves on it as well.
+    isolated deinit {
         SocketConnectionHandler.shared.cancelSubscriptions()
         socketTasks.forEach {
             $0.cancel()

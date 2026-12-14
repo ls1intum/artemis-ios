@@ -4,12 +4,12 @@
 //
 
 import PushNotifications
-import UserNotifications
+@preconcurrency import UserNotifications
 
 /// An action triggered from a notification: its work, and for replies how to keep the text if it may not have arrived.
-public struct NotificationAction {
-    let keep: (@MainActor (MessagesRepository) -> AppendedSegment?)?
-    let perform: () async -> NotificationActionOperation.Outcome
+public struct NotificationAction: Sendable {
+    let keep: (@MainActor @Sendable (MessagesRepository) -> AppendedSegment?)?
+    let perform: @Sendable () async -> NotificationActionOperation.Outcome
 
     /// A reply to the thread of the notified message, or `nil` if the thread cannot be determined. The caller then
     /// opens the message instead, because an answer sent to a guessed post would end up in the wrong thread.

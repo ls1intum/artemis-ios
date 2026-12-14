@@ -9,7 +9,7 @@ The native iPhone and iPad app of [Artemis](https://github.com/ls1intum/Artemis)
 | **Shared Swift code** | [ls1intum/artemis-ios-core-modules](https://github.com/ls1intum/artemis-ios-core-modules) |
 | **Official documentation** | [docs.artemis.tum.de](https://docs.artemis.tum.de) |
 
-The app is SwiftUI only, targets **iOS 26** and builds with **Xcode 27** (Swift 6.4 toolchain, Swift 5 language mode, see [Swift style](docs/development/swift-style.md)).
+The app is SwiftUI only, targets **iOS 26** and builds with **Xcode 27** (Swift 6.4 toolchain, Swift 6 language mode, see [Swift style](docs/development/swift-style.md)).
 
 ## Subsystem decomposition
 

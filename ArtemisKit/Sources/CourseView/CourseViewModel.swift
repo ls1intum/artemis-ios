@@ -3,6 +3,7 @@ import SharedModels
 import Common
 import SharedServices
 
+@MainActor
 @Observable
 class CourseViewModel: BaseViewModel {
     let course: CourseForOverviewDTO

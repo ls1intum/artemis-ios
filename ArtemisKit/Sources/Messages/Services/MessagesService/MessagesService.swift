@@ -11,7 +11,7 @@ import APIClient
 import SharedModels
 import UserStore
 
-protocol MessagesService {
+protocol MessagesService: Sendable {
 
     /**
      * Perform a get request for all conversations of a course to the server.

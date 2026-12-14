@@ -137,7 +137,8 @@ private struct LiveSubmission: Equatable {
 }
 
 /// Answers every request with a configured result and records the arguments of the calls.
-private final class QuizServiceStub: QuizService {
+/// `@unchecked Sendable` because a test sets the answers before the view model runs and reads the recorded calls after it, on the main actor.
+private final class QuizServiceStub: QuizService, @unchecked Sendable {
     var participation: DataState<DTO.StudentQuizParticipation> = .loading
     var joinedBatch: DataState<DTO.QuizBatch> = .loading
     var liveSubmission: DataState<DTO.QuizSubmissionBeforeEvaluation> = .loading

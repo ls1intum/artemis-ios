@@ -78,7 +78,7 @@ struct EditTextExerciseView: View {
                 .padding()
                 Divider()
             }
-            TextEditor(text: Binding(get: { viewModel.text }, set: viewModel.updateText))
+            TextEditor(text: Binding(get: { viewModel.text }, set: { viewModel.updateText($0) }))
                 .font(.body)
                 .padding(.horizontal, 10)
                 .focused($answerFocused)

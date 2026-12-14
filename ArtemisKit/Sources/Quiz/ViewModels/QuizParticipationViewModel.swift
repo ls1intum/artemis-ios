@@ -10,6 +10,7 @@ import Common
 import Foundation
 import SharedModels
 
+@MainActor
 @Observable
 class QuizParticipationViewModel: QuizViewModel {
     let exercise: QuizExercise
@@ -165,11 +166,11 @@ class QuizParticipationViewModel: QuizViewModel {
         guard isLiveQuiz, !hasSubmitted, submissionSuccessful != true else { return }
         autoSaveTimer?.invalidate()
         autoSaveTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] timer in
+            guard let self else {
+                timer.invalidate()
+                return
+            }
             Task(priority: .utility) {
-                guard let self else {
-                    timer.invalidate()
-                    return
-                }
                 await self.submitAnswers(submit: false)
             }
         }
@@ -182,28 +183,29 @@ class QuizParticipationViewModel: QuizViewModel {
             // Live Quizzes are auto submitted -> just listen for changes
             startWaitingForSolutions()
         }
-        autoSubmitTimer = Timer(fire: time, interval: 0, repeats: false) { [weak self] timer in
+        autoSubmitTimer = Timer(fire: time, interval: 0, repeats: false) { [weak self] _ in
+            // The timer is added to the main run loop below, so it fires on the main thread.
             guard let self else {
                 return
             }
+            MainActor.assumeIsolated {
+                self.autoSaveTimer?.invalidate()
+                self.autoSaveTimer = nil
 
-            autoSaveTimer?.invalidate()
-            autoSaveTimer = nil
-
-            // Live mode -> wait for solutions if not yet available
-            if isLiveQuiz && !hasSubmitted {
-                waitingForResults = true
-                submissionSuccessful = true
-            }
-
-            // Unsubmitted practice mode -> submit at deadline
-            if !isLiveQuiz && !hasSubmitted {
-                Task {
-                    await self.submit()
+                // Live mode -> wait for solutions if not yet available
+                if self.isLiveQuiz && !self.hasSubmitted {
+                    self.waitingForResults = true
+                    self.submissionSuccessful = true
                 }
-            }
 
-            timer.invalidate()
+                // Unsubmitted practice mode -> submit at deadline
+                if !self.isLiveQuiz && !self.hasSubmitted {
+                    Task {
+                        await self.submit()
+                    }
+                }
+                // A timer that does not repeat invalidates itself after it fired.
+            }
         }
 
         if let autoSubmitTimer {

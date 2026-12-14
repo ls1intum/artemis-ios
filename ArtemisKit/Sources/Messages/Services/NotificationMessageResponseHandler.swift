@@ -9,7 +9,7 @@ import APIClient
 import Common
 import PushNotifications
 import SharedModels
-import UserNotifications
+@preconcurrency import UserNotifications
 import UserStore
 
 public struct NotificationMessageResponseHandler {

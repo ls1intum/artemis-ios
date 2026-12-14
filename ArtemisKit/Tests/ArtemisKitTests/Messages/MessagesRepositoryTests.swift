@@ -2,6 +2,7 @@ import XCTest
 import UserStore
 @testable import Messages
 
+@MainActor
 final class MessagesRepositoryTests: XCTestCase {
     func testInsertAndUpdateAndFetch() async throws {
         // given
@@ -14,16 +15,16 @@ final class MessagesRepositoryTests: XCTestCase {
 
         // when
         // - init
-        let repository = try await MessagesRepository()
+        let repository = try MessagesRepository()
 
-        await repository.insertServer(host: host)
+        repository.insertServer(host: host)
 
         // - insert & update
-        try await repository.insertConversation(host: host, courseId: courseId, conversationId: conversationId, messageDraft: messageDraft)
-        try await repository.insertConversation(host: host, courseId: courseId, conversationId: conversationId, messageDraft: messageDraftUpdate)
+        try repository.insertConversation(host: host, courseId: courseId, conversationId: conversationId, messageDraft: messageDraft)
+        try repository.insertConversation(host: host, courseId: courseId, conversationId: conversationId, messageDraft: messageDraftUpdate)
 
         // - fetch
-        let conversation = try await repository.fetchConversation(host: host, courseId: courseId, conversationId: conversationId)
+        let conversation = try repository.fetchConversation(host: host, courseId: courseId, conversationId: conversationId)
 
         // then
         let first = try XCTUnwrap(conversation)
@@ -35,11 +36,11 @@ final class MessagesRepositoryTests: XCTestCase {
         let url = try XCTUnwrap(URL(string: "https://example.org"))
         let host = try XCTUnwrap(url.host())
         // The clock is two minutes ahead of the access, so a cache that keeps a server for one minute has dropped it.
-        let repository = try await MessagesRepository(timeoutInSeconds: 60, now: { Date.now.addingTimeInterval(120) })
+        let repository = try MessagesRepository(timeoutInSeconds: 60, now: { Date.now.addingTimeInterval(120) })
 
         // when
-        await repository.insertServer(host: host)
-        let server = try await repository.fetchServer(host: host)
+        repository.insertServer(host: host)
+        let server = try repository.fetchServer(host: host)
 
         // then
         XCTAssertNil(server)
@@ -48,10 +49,10 @@ final class MessagesRepositoryTests: XCTestCase {
     func testServerStaysCachedBeforeTheTimeout() async throws {
         let url = try XCTUnwrap(URL(string: "https://example.org"))
         let host = try XCTUnwrap(url.host())
-        let repository = try await MessagesRepository(timeoutInSeconds: 60, now: { Date.now.addingTimeInterval(30) })
+        let repository = try MessagesRepository(timeoutInSeconds: 60, now: { Date.now.addingTimeInterval(30) })
 
-        await repository.insertServer(host: host)
-        let server = try await repository.fetchServer(host: host)
+        repository.insertServer(host: host)
+        let server = try repository.fetchServer(host: host)
 
         XCTAssertEqual(server?.host, host)
     }
