@@ -107,6 +107,10 @@ extension MessagesServiceStub: MessagesService {
         .loading
     }
 
+    func markConversationAsRead(for courseId: Int, and conversationId: Int64) async -> NetworkResponse {
+        .loading
+    }
+
     func getMessages(for courseId: Int, and conversationId: Int64, filter: MessageRequestFilter, page: Int) async -> DataState<[Message]> {
         .done(response: messages)
     }
