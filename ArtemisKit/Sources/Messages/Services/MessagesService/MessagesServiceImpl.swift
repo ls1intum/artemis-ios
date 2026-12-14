@@ -684,6 +684,49 @@ struct MessagesServiceImpl: MessagesService {
         }
     }
 
+    struct ChannelModeratorRoleRequest: APIRequest {
+        typealias Response = RawResponse
+
+        let channelId: Int64
+        let courseId: Int
+        let usernames: [String]
+        let isGranted: Bool
+
+        var method: HTTPMethod {
+            return .post
+        }
+
+        var resourceName: String {
+            let action = isGranted ? "grant-channel-moderator" : "revoke-channel-moderator"
+            return "api/communication/courses/\(courseId)/channels/\(channelId)/\(action)"
+        }
+
+        func encode(to encoder: Encoder) throws {
+            try usernames.encode(to: encoder)
+        }
+    }
+
+    func grantChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse {
+        await changeChannelModeratorRole(for: courseId, channelId: channelId, usernames: usernames, isGranted: true)
+    }
+
+    func revokeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse {
+        await changeChannelModeratorRole(for: courseId, channelId: channelId, usernames: usernames, isGranted: false)
+    }
+
+    private func changeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String], isGranted: Bool) async -> NetworkResponse {
+        let result = await client.sendRequest(
+            ChannelModeratorRoleRequest(channelId: channelId, courseId: courseId, usernames: usernames, isGranted: isGranted)
+        )
+
+        switch result {
+        case .success:
+            return .success
+        case let .failure(error):
+            return .failure(error: error)
+        }
+    }
+
     struct RemoveMembersFromChannelRequest: APIRequest {
         typealias Response = RawResponse
 

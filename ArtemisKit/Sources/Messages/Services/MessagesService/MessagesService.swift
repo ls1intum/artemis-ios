@@ -130,6 +130,16 @@ protocol MessagesService: Sendable {
     func removeMembersFromChannel(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse
 
     /**
+     * Perform a request that makes members of a channel moderators of it.
+     */
+    func grantChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse
+
+    /**
+     * Perform a request that takes the moderator role of a channel away from its members.
+     */
+    func revokeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse
+
+    /**
      * Perform a post request to add members to a specific group chat in a specific course to the server.
      */
     func addMembersToGroupChat(for courseId: Int, groupChatId: Int64, usernames: [String]) async -> NetworkResponse

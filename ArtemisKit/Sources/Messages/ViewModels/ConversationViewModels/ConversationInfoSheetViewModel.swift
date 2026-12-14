@@ -88,6 +88,23 @@ extension ConversationInfoSheetViewModel {
         canAddUsers
     }
 
+    /// Those with moderation rights in a channel, the moderators and course instructors, change the role of its members.
+    private var hasModerationRights: Bool {
+        (conversation.baseConversation as? Channel)?.hasChannelModerationRights ?? false
+    }
+
+    func canGrantModeratorRole(to member: ConversationUser) -> Bool {
+        hasModerationRights && member.login != nil && member.isChannelModerator != true
+    }
+
+    /// The creator of a channel keeps the role, as in the web client.
+    func canRevokeModeratorRole(from member: ConversationUser) -> Bool {
+        hasModerationRights
+            && member.login != nil
+            && member.isChannelModerator == true
+            && member.id != conversation.baseConversation.creator?.id
+    }
+
     var canDeleteChannel: Bool {
         guard let channel = conversation.baseConversation as? Channel else { return false }
         let isTutorialGroupChannel = channel.tutorialGroupId != nil || channel.tutorialGroupTitle != nil
@@ -149,6 +166,37 @@ extension ConversationInfoSheetViewModel {
             result = await messagesService.removeMembersFromGroupChat(for: course.id, groupChatId: conversation.id, usernames: [username])
         case .oneToOneChat, .unknown:
             result = .failure(error: UserFacingError(title: R.string.localizable.conversationNotLoaded()))
+        }
+
+        switch result {
+        case .notStarted, .loading:
+            break
+        case .success:
+            await loadMembers()
+            await refreshConversation()
+        case .failure(let error):
+            presentError(userFacingError: UserFacingError(title: error.localizedDescription))
+        }
+    }
+
+    /// Makes the member a moderator of the channel or takes the role away. The role of a member can change the rights
+    /// of the user themselves, so the conversation is loaded again together with the members.
+    func setModeratorRole(_ isModerator: Bool, for member: ConversationUser) async {
+        guard let username = member.login, case .channel(let channel) = conversation else {
+            presentError(userFacingError: UserFacingError(title: R.string.localizable.cantChangeModeratorRole()))
+            return
+        }
+
+        isLoading = true
+        defer {
+            isLoading = false
+        }
+
+        let result: NetworkResponse
+        if isModerator {
+            result = await messagesService.grantChannelModeratorRole(for: course.id, channelId: channel.id, usernames: [username])
+        } else {
+            result = await messagesService.revokeChannelModeratorRole(for: course.id, channelId: channel.id, usernames: [username])
         }
 
         switch result {
