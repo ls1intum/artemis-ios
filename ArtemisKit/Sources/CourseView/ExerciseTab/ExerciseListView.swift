@@ -91,9 +91,10 @@ struct ExerciseListView: View {
                         Group {
                             if let course = path.coursePath.course,
                                let exercise = path.exercise {
-                                ExerciseDetailView(course: course, exercise: exercise)
+                                ExerciseDetailView(course: course, exercise: exercise, participationDidChange: refreshExercises)
                             } else {
-                                ExerciseDetailView(courseId: path.coursePath.id, exerciseId: path.id)
+                                ExerciseDetailView(courseId: path.coursePath.id, exerciseId: path.id,
+                                                   participationDidChange: refreshExercises)
                             }
                         }
                         .id(path.id)
@@ -105,9 +106,10 @@ struct ExerciseListView: View {
                 .navigationDestination(for: ExercisePath.self) { exercisePath in
                     if let course = exercisePath.coursePath.course,
                        let exercise = exercisePath.exercise {
-                        ExerciseDetailView(course: course, exercise: exercise)
+                        ExerciseDetailView(course: course, exercise: exercise, participationDidChange: refreshExercises)
                     } else {
-                        ExerciseDetailView(courseId: exercisePath.coursePath.id, exerciseId: exercisePath.id)
+                        ExerciseDetailView(courseId: exercisePath.coursePath.id, exerciseId: exercisePath.id,
+                                           participationDidChange: refreshExercises)
                     }
                 }
             }
@@ -116,6 +118,12 @@ struct ExerciseListView: View {
 }
 
 private extension ExerciseListView {
+    /// A started exercise has a participation, which the list shows with its status.
+    @MainActor
+    func refreshExercises() async {
+        await viewModel.refreshExercises()
+    }
+
     var hasQuizExercises: Bool {
         viewModel.exercisesOverview.value?.exercises?.contains(where: {
             if case .quiz = $0 {
