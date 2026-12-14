@@ -74,16 +74,54 @@ On the login screen a user picks an Artemis instance (TUM, KIT, Codeability, Hoc
 
 ### Feature scope compared with the webapp and the Android app
 
-The three clients do not offer the same features. The webapp is the most complete. The mobile apps focus on what students need on the go, and each of them covers a different subset. When you plan a feature or answer a user who misses one, check what the other clients and the server offer first. The Artemis documentation describes the platform features, and the [Android repository](https://github.com/ls1intum/artemis-android) shows what that app implements.
+The three clients do not offer the same features. The webapp is the most complete. The mobile apps focus on what students need on the go, and each of them covers a different subset. When you plan a feature or answer a user who misses one, check this table first, then the other clients and the server. The Artemis documentation describes the platform features.
 
-What this app **does not** offer today, because there is no screen for it:
+The table compares this app (`develop`, version 3.2.1) with the [Android app](https://github.com/ls1intum/artemis-android) (3.2.1, released on 2026-12-06). It was checked against the source of both apps on 2026-12-14. ✓ means the app has a screen for it, — means it has none.
 
-- Taking part in programming, modeling and file upload exercises (the app shows the problem statement and the results)
-- Exam mode and exam participation (exams appear in the calendar and in search only)
-- Competencies, learning paths and tutorial groups
-- Instructor and administration tools such as course management, grading and assessment
+| Area | Feature | iOS | Android |
+| --- | --- | :---: | :---: |
+| Login and account | Username and password, SAML2, OIDC and passkey login | ✓ | ✓ |
+| | Manage passkeys | ✓ | ✓ |
+| | Create an Artemis account in the app | — | ✓ |
+| | Change the profile picture | — | ✓ |
+| | Choose the AI experience (cloud, local or none) | ✓ | — |
+| | Settings screen with privacy policy, imprint, licenses, build information and bug report | — | ✓ |
+| | Prompt to update when the server requires a newer app | ✓ | ✓ |
+| Courses | Course list, registration for new courses | ✓ | ✓ |
+| Exercises | List and search exercises, problem statement, results and feedback review | ✓ | ✓ |
+| | Answer text exercises, with drafts | ✓ | ✓ |
+| | Live quizzes and quiz practice (multiple choice, drag and drop, short answer) | ✓ | ✓ |
+| | Quiz training with leaderboard | ✓ | ✓ |
+| | Take part in programming, modeling and file upload exercises | — | — |
+| Lectures | Lectures and their units, slide PDFs, video playback, attachments | ✓ | ✓ |
+| Communication | Channels, group chats and direct messages with threads, reactions, edits, forwarding and saved messages | ✓ | ✓ |
+| | Rich text composer with attachments, drafts and mentions of people, channels, exercises, lectures and FAQs | ✓ | ✓ |
+| | Browse, create, archive, delete and leave channels, add and remove members, edit channel details | ✓ | ✓ |
+| | Grant and revoke the moderator role of a channel member | — | ✓ |
+| | Profile sheet of a user with a shortcut to message them, code of conduct | ✓ | ✓ |
+| | Write messages without a connection and send them later | ✓ | ✓ |
+| FAQ | Read course FAQs | ✓ | ✓ |
+| | Propose a FAQ | ✓ | — |
+| Search | Search messages | ✓ | ✓ |
+| | One search for messages, channels, lectures, exercises and FAQs of a course | ✓ | — |
+| Iris | Chat with the virtual tutor | ✓ | — |
+| Calendar | Course calendar and home screen widget | ✓ | — |
+| Notifications | Push notifications with reply and mute actions | ✓ | ✓ |
+| | Push notification action to save the message | ✓ | — |
+| | Push notification action to mark the conversation as read | — | ✓ |
+| | In-app notification center | ✓ | — |
+| | Notification settings of a course | ✓ | ✓ |
+| Links | Artemis links open the matching screen | ✓ | ✓ |
+| Devices | Layout for the large screen of a tablet | ✓ | ✓ |
 
-Keep this list current when you add a feature, so that it stays a reliable answer to "does the iOS app do X?".
+Neither app offers these, so they are only in the webapp:
+
+- Taking part in programming, modeling and file upload exercises. The apps show the problem statement and the results.
+- Exam mode and exam participation. Exams appear in the calendar and in search on iOS, and as a section of the conversation list on both.
+- Competencies, learning paths and tutorial groups.
+- Instructor and administration tools such as course management, grading and assessment.
+
+Keep the table current. When you add a feature here, change its row in the same pull request. When you suspect that the Android app has moved on, compare again: list the feature modules in `feature/` of the Android repository and search its source for the feature, because its README does not list features. Then update the date and the versions above.
 
 ## Getting started
 
