@@ -158,6 +158,8 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
                 return nil
             }
             return .reply(responseText: textResponse.userText, info: communicationInfo, userInfo: userInfo)
+        case PushNotificationActionIdentifiers.markAsRead:
+            return .markAsRead(info: communicationInfo, request: response.notification.request)
         case PushNotificationActionIdentifiers.muteChannel:
             return .muteChannel(info: communicationInfo, request: response.notification.request)
         case PushNotificationActionIdentifiers.saveMessage:
