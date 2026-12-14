@@ -107,7 +107,7 @@ The table compares this app (`develop`, version 3.2.1) with the [Android app](ht
 | FAQ | Read course FAQs | ✓ | ✓ |
 | | Propose a FAQ | ✓ | — |
 | Search | One search for messages, channels, lectures, exercises and FAQs of a course | ✓ | — |
-| | Search messages within one conversation | — | ✓ |
+| | Search messages within one conversation | ✓ | ✓ |
 | Iris | Chat with the virtual tutor | ✓ | — |
 | Calendar | Home screen widget with upcoming course events (Android: planned, [#477](https://github.com/ls1intum/artemis-android/issues/477)) | ✓ | — |
 | | Calendar screen in the app | — | — |
