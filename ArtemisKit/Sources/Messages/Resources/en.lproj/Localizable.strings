@@ -124,6 +124,7 @@
 "resolved" = "Resolved";
 "resolvesPost" = "Resolves Post";
 "filterMessages" = "Filter Messages";
+"linkPreviewAccessibilityLabel" = "Link preview: %@";
 "details" = "Details";
 "messageFilterReacted" = "Reacted";
 "messageFilterUnresolved" = "Unresolved";

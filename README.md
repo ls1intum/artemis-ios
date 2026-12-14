@@ -100,7 +100,7 @@ The table compares this app (`develop`, version 3.2.1) with the [Android app](ht
 | | Leave a channel (Android: leave group chats only) | ✓ | — |
 | | Search the member list of a conversation | ✓ | ✓ |
 | | Mark all conversations of a course as read | ✓ | ✓ |
-| | Preview card for external web links in messages | — | ✓ |
+| | Preview card for external web links in messages | ✓ | ✓ |
 | | Grant and revoke the moderator role of a channel member | ✓ | ✓ |
 | | Profile sheet of a user with a shortcut to message them, code of conduct | ✓ | ✓ |
 | | Write messages without a connection and send them later | ✓ | ✓ |
