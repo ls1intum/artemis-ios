@@ -85,7 +85,7 @@ The table compares this app (`develop`, version 3.2.1) with the [Android app](ht
 | | Create an Artemis account in the app | — | ✓ |
 | | Change the profile picture | — | ✓ |
 | | Choose the AI experience (cloud, local or none) | ✓ | — |
-| | Settings screen with privacy policy, imprint, licenses, build information and bug report | — | ✓ |
+| | Settings screen with privacy policy, imprint, licenses, build information and bug report | ✓ | ✓ |
 | | Prompt to update when the server requires a newer app | ✓ | ✓ |
 | Courses | Course list, registration for new courses | ✓ | ✓ |
 | Exercises | List and search exercises, problem statement, results and feedback review | ✓ | ✓ |
