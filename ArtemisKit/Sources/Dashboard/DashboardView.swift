@@ -30,7 +30,8 @@ public struct DashboardView: View {
                         viewModel.error = error
                         viewModel.showError = true
                     }
-                })
+                }),
+                about: .artemis
             )
             .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
     }
