@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 @Observable
 final class MessageLinkPreviewsViewModel {
-    private(set) var previews = [LinkPreview]()
+    private(set) var cards = [MessageLinkCard]()
 
     private let service: LinkPreviewService
 
@@ -16,16 +16,19 @@ final class MessageLinkPreviewsViewModel {
     func load(content: String) async {
         let urls = MessageLinks.previewableURLs(in: content)
         guard !urls.isEmpty else {
-            previews = []
+            cards = []
             return
         }
-        let loaded = await withTaskGroup(of: (Int, LinkPreview?).self) { group in
+        let loaded = await withTaskGroup(of: (Int, MessageLinkCard?).self) { group in
             for (index, url) in urls.enumerated() {
                 group.addTask { [service] in
-                    (index, await service.linkPreview(for: url).value)
+                    guard let preview = await service.linkPreview(for: url).value, preview.isShowable else {
+                        return (index, nil)
+                    }
+                    return (index, MessageLinkCard(link: url, preview: preview))
                 }
             }
-            var results = [(Int, LinkPreview?)]()
+            var results = [(Int, MessageLinkCard?)]()
             for await result in group {
                 results.append(result)
             }
@@ -35,9 +38,8 @@ final class MessageLinkPreviewsViewModel {
         guard !Task.isCancelled else {
             return
         }
-        previews = loaded
+        cards = loaded
             .sorted { $0.0 < $1.0 }
             .compactMap(\.1)
-            .filter(\.isShowable)
     }
 }

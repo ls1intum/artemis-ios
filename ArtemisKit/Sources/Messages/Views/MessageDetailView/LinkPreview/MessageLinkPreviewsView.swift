@@ -9,9 +9,9 @@ struct MessageLinkPreviewsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: .s) {
-            ForEach(viewModel.previews, id: \.url) { preview in
+            ForEach(viewModel.cards) { card in
                 // Several cards would be too tall with an image each.
-                LinkPreviewCard(preview: preview, showsImage: viewModel.previews.count == 1)
+                LinkPreviewCard(card: card, showsImage: viewModel.cards.count == 1)
             }
         }
         .task(id: content) {
@@ -21,44 +21,47 @@ struct MessageLinkPreviewsView: View {
 }
 
 private struct LinkPreviewCard: View {
-    let preview: LinkPreview
+    let card: MessageLinkCard
     let showsImage: Bool
 
+    private var preview: LinkPreview {
+        card.preview
+    }
+
     var body: some View {
-        if let pageURL = preview.pageURL {
-            Link(destination: pageURL) {
-                VStack(alignment: .leading, spacing: .s) {
-                    if showsImage, let imageURL = preview.imageURL {
-                        ArtemisAsyncImage(imageURL: imageURL) {
-                            EmptyView()
-                        }
-                        .scaledToFill()
-                        .frame(maxWidth: .infinity, maxHeight: 160)
-                        .clipShape(.rect(cornerRadius: .s))
+        // The link of the message is opened and its host is shown, because the page decides what its preview says.
+        Link(destination: card.link) {
+            VStack(alignment: .leading, spacing: .s) {
+                if showsImage, let imageURL = preview.imageURL {
+                    ArtemisAsyncImage(imageURL: imageURL) {
+                        EmptyView()
                     }
-                    Text(preview.title ?? "")
-                        .font(.headline)
-                        .lineLimit(2)
-                    if let description = preview.description, !description.isEmpty {
-                        Text(description)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(3)
-                    }
-                    if let host = pageURL.host() {
-                        Text(host)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: 160)
+                    .clipShape(.rect(cornerRadius: .s))
                 }
-                .multilineTextAlignment(.leading)
-                .padding(.m)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: .m))
+                Text(preview.title ?? "")
+                    .font(.headline)
+                    .lineLimit(2)
+                if let description = preview.description, !description.isEmpty {
+                    Text(description)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
+                }
+                if let host = card.link.host() {
+                    Text(host)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(R.string.localizable.linkPreviewAccessibilityLabel(preview.title ?? ""))
+            .multilineTextAlignment(.leading)
+            .padding(.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: .m))
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(R.string.localizable.linkPreviewAccessibilityLabel(preview.title ?? ""))
     }
 }

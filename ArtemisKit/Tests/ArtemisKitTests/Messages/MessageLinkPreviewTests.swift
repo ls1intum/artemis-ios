@@ -68,7 +68,7 @@ final class MessageLinkPreviewTests: XCTestCase {
 
         await model.load(content: "https://example.com/1 https://example.com/2")
 
-        XCTAssertEqual(model.previews.map(\.title), ["1", "2"])
+        XCTAssertEqual(model.cards.map(\.preview.title), ["1", "2"])
     }
 
     func testLinkWithoutAUsablePreviewHasNoCard() async {
@@ -85,7 +85,7 @@ final class MessageLinkPreviewTests: XCTestCase {
 
         await model.load(content: "https://example.com/empty https://example.com/failing https://example.com/good")
 
-        XCTAssertEqual(model.previews.map(\.title), ["Good"])
+        XCTAssertEqual(model.cards.map(\.preview.title), ["Good"])
     }
 
     func testMessageWithoutLinksAsksNothing() async {
@@ -96,7 +96,7 @@ final class MessageLinkPreviewTests: XCTestCase {
 
         await model.load(content: "no link here")
 
-        XCTAssertEqual(model.previews, [])
+        XCTAssertEqual(model.cards, [])
     }
 
     func testCardsOfAnOutdatedMessageAreNotShown() async {
@@ -108,13 +108,34 @@ final class MessageLinkPreviewTests: XCTestCase {
         task.cancel()
         await task.value
 
-        XCTAssertEqual(model.previews, [])
+        XCTAssertEqual(model.cards, [])
     }
 
-    func testPreviewWithoutTitleOrLinkIsNotShowable() {
+    func testPreviewWithoutTitleIsNotShowable() {
         XCTAssertFalse(LinkPreview(title: nil, description: "d", image: nil, url: "https://example.com").isShowable)
-        XCTAssertFalse(LinkPreview(title: "t", description: nil, image: nil, url: nil).isShowable)
+        XCTAssertFalse(LinkPreview(title: "", description: "d", image: nil, url: "https://example.com").isShowable)
         XCTAssertTrue(preview("t", url: "https://example.com").isShowable)
+    }
+
+    func testCardOpensTheLinkOfTheMessageNotTheAddressTheServerAnswered() async {
+        let model = MessageLinkPreviewsViewModel(service: LinkPreviewServiceFake(answer: { _ in
+            .done(response: LinkPreview(title: "Page", description: nil, image: nil, url: "myapp://delete-account"))
+        }))
+
+        await model.load(content: "see https://example.com/page")
+
+        XCTAssertEqual(model.cards.map(\.link.absoluteString), ["https://example.com/page"])
+    }
+
+    func testOnlySecureImagesAreLoaded() {
+        func imageURL(_ image: String?) -> String? {
+            LinkPreview(title: "t", description: nil, image: image, url: nil).imageURL?.absoluteString
+        }
+        XCTAssertEqual(imageURL("https://example.com/i.png"), "https://example.com/i.png")
+        XCTAssertNil(imageURL("http://example.com/i.png"))
+        XCTAssertNil(imageURL("file:///etc/hosts"))
+        XCTAssertNil(imageURL(""))
+        XCTAssertNil(imageURL(nil))
     }
 
     func testPreviewDecodesTheAnswerOfTheServer() throws {
@@ -122,6 +143,6 @@ final class MessageLinkPreviewTests: XCTestCase {
         let decoded = try JSONDecoder().decode(LinkPreview.self, from: Data(json.utf8))
         XCTAssertEqual(decoded.title, "Artemis")
         XCTAssertEqual(decoded.imageURL?.absoluteString, "https://example.com/i.png")
-        XCTAssertEqual(decoded.pageURL?.absoluteString, "https://example.com")
+        XCTAssertEqual(decoded.url, "https://example.com")
     }
 }
