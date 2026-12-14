@@ -85,7 +85,7 @@ The table compares this app (`develop`, version 3.2.1) with the [Android app](ht
 | | Create an Artemis account in the app | — | ✓ |
 | | Change the profile picture | — | ✓ |
 | | Choose the AI experience (cloud, local or none) | ✓ | — |
-| | Settings screen with privacy policy, imprint, licenses, build information and bug report | — | ✓ |
+| | Settings screen with privacy policy, imprint, licenses, build information and bug report | ✓ | ✓ |
 | | Prompt to update when the server requires a newer app | ✓ | ✓ |
 | Courses | Course list, registration for new courses | ✓ | ✓ |
 | Exercises | List and search exercises, problem statement, results and feedback review | ✓ | ✓ |
@@ -101,7 +101,7 @@ The table compares this app (`develop`, version 3.2.1) with the [Android app](ht
 | | Search the member list of a conversation | — | ✓ |
 | | Mark all conversations of a course as read | — | ✓ |
 | | Preview card for external web links in messages | — | ✓ |
-| | Grant and revoke the moderator role of a channel member | — | ✓ |
+| | Grant and revoke the moderator role of a channel member | ✓ | ✓ |
 | | Profile sheet of a user with a shortcut to message them, code of conduct | ✓ | ✓ |
 | | Write messages without a connection and send them later | ✓ | ✓ |
 | FAQ | Read course FAQs | ✓ | ✓ |

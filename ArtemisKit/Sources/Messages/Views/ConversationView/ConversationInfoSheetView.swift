@@ -27,6 +27,7 @@ struct ConversationInfoSheetView: View {
     @State private var showDeleteConfirmation = false
     @State private var showTogglePrivacyAlert = false
     @State private var togglePrivacyTargetIsPublic = true
+    @State private var moderatorRoleChange: ModeratorRoleConfirmation.Change?
 
     var body: some View {
         NavigationView {
@@ -53,6 +54,11 @@ struct ConversationInfoSheetView: View {
             }
             .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
             .loadingIndicator(isLoading: $viewModel.isLoading)
+            .moderatorRoleConfirmation(change: $moderatorRoleChange) { change in
+                Task {
+                    await viewModel.setModeratorRole(change.isModerator, for: change.member)
+                }
+            }
             .sheet(isPresented: $viewModel.isAddMemberSheetPresented) {
                 viewModel.isLoading = true
                 Task {
@@ -191,6 +197,7 @@ private extension ConversationInfoSheetView {
                                 course: viewModel.course,
                                 size: 25,
                                 actions: [
+                                    moderatorRoleAction(member: member),
                                     ProfileInfoSheetAction(
                                         title: R.string.localizable.removeUserButtonLabel(),
                                         iconName: "person.badge.minus",
@@ -202,12 +209,16 @@ private extension ConversationInfoSheetView {
                                 ])
                             Text(name)
                             Spacer()
+                            if member.isChannelModerator == true {
+                                Chip(text: R.string.localizable.moderatorLabel(), backgroundColor: .Artemis.badgeSuccessColor)
+                            }
                             if UserSessionFactory.shared.user?.login == member.login {
                                 Chip(text: R.string.localizable.youLabel(), backgroundColor: .Artemis.artemisBlue)
                             }
                         }
                         .swipeActions(edge: .trailing) {
                             removeUserButton(member: member)
+                            moderatorRoleButton(member: member)
                         }
                     }
                 }
@@ -228,6 +239,34 @@ private extension ConversationInfoSheetView {
             }
             .foregroundStyle(.red)
         }
+    }
+
+    /// Makes the member a moderator or takes the role away, after a confirmation.
+    @ViewBuilder
+    func moderatorRoleButton(member: ConversationUser) -> some View {
+        if viewModel.canGrantModeratorRole(to: member) {
+            Button(R.string.localizable.makeModeratorButtonLabel(), systemImage: "shield.lefthalf.filled") {
+                moderatorRoleChange = .init(member: member, isModerator: true)
+            }
+            .tint(.Artemis.artemisBlue)
+        } else if viewModel.canRevokeModeratorRole(from: member) {
+            Button(R.string.localizable.revokeModeratorButtonLabel(), systemImage: "shield.slash") {
+                moderatorRoleChange = .init(member: member, isModerator: false)
+            }
+            .tint(.orange)
+        }
+    }
+
+    private func moderatorRoleAction(member: ConversationUser) -> ProfileInfoSheetAction {
+        let isGrant = viewModel.canGrantModeratorRole(to: member)
+        return ProfileInfoSheetAction(
+            title: isGrant ? R.string.localizable.makeModeratorButtonLabel() : R.string.localizable.revokeModeratorButtonLabel(),
+            iconName: isGrant ? "shield.lefthalf.filled" : "shield.slash",
+            isDestructive: false,
+            isEnabled: isGrant || viewModel.canRevokeModeratorRole(from: member),
+            action: {
+                moderatorRoleChange = .init(member: member, isModerator: isGrant)
+            })
     }
 
     private func removeFromConversation(user: ConversationUser) {

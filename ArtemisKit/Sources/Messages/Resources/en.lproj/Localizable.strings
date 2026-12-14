@@ -172,6 +172,14 @@
 "leaveConversationButtonLabel" = "Leave Conversation";
 "youLabel" = "You";
 "removeUserButtonLabel" = "Remove user";
+"moderatorLabel" = "Moderator";
+"makeModeratorButtonLabel" = "Make Moderator";
+"makeModeratorTitle" = "Make %@ a moderator?";
+"makeModeratorMessage" = "Moderators can manage this channel and its members.";
+"revokeModeratorButtonLabel" = "Revoke Moderator Role";
+"revokeModeratorTitle" = "Revoke the moderator role of %@?";
+"revokeModeratorMessage" = "They can no longer manage this channel and its members.";
+"cantChangeModeratorRole" = "The role of this member cannot be changed.";
 "membersLabel" = "Members (%d)";
 "nameLabel" = "Name";
 "noNameSet" = "No name set ...";
