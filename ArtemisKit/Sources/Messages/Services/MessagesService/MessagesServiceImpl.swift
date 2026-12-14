@@ -128,6 +128,31 @@ struct MessagesServiceImpl: MessagesService {
         }
     }
 
+    struct MarkAllConversationsAsReadRequest: APIRequest {
+        typealias Response = RawResponse
+
+        let courseId: Int
+
+        var method: HTTPMethod {
+            return .post
+        }
+
+        var resourceName: String {
+            return "api/communication/courses/\(courseId)/channels/mark-as-read"
+        }
+    }
+
+    func markAllConversationsAsRead(for courseId: Int) async -> NetworkResponse {
+        let result = await client.sendRequest(MarkAllConversationsAsReadRequest(courseId: courseId))
+
+        switch result {
+        case .success:
+            return .success
+        case let .failure(error):
+            return .failure(error: error)
+        }
+    }
+
     struct GetMessagesRequest: APIRequest {
         typealias Response = [Message]
 

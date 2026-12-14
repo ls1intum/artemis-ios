@@ -191,6 +191,34 @@ class MessagesAvailableViewModel: BaseViewModel {
             }
         }
     }
+
+    /// Whether a conversation has unread messages, that is whether marking all conversations as read changes anything.
+    var hasUnreadConversations: Bool {
+        allConversations.value?.contains { ($0.baseConversation.unreadMessagesCount ?? 0) > 0 } ?? false
+    }
+
+    /// Marks every conversation of the course as read and shows what the server says afterwards, so that the unread
+    /// counts never differ from it. Does nothing while another request runs, so that a double tap sends one request.
+    func markAllConversationsAsRead() async {
+        guard hasUnreadConversations, !isLoading else {
+            return
+        }
+        isLoading = true
+        let result = await messagesService.markAllConversationsAsRead(for: courseId)
+        switch result {
+        case .notStarted, .loading:
+            break
+        case .success:
+            await loadConversations()
+        case .failure(let error):
+            if let apiClientError = error as? APIClientError {
+                presentError(userFacingError: UserFacingError(error: apiClientError))
+            } else {
+                presentError(userFacingError: UserFacingError(title: error.localizedDescription))
+            }
+        }
+        isLoading = false
+    }
 }
 
 // MARK: Functions to handle new conversation received socket
