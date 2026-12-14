@@ -39,6 +39,11 @@ protocol MessagesService: Sendable {
     func updateIsConversationHidden(for courseId: Int, and conversationId: Int64, isHidden: Bool) async -> NetworkResponse
 
     /**
+     * Perform a request that marks every conversation of the user in a specific course as read.
+     */
+    func markAllConversationsAsRead(for courseId: Int) async -> NetworkResponse
+
+    /**
      * Perform a get request for Messages of a specific conversation in a specific course to the server.
      */
     func getMessages(for courseId: Int, and conversationId: Int64, filter: MessageRequestFilter, page: Int) async -> DataState<[Message]>

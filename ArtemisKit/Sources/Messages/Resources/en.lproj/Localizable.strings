@@ -55,6 +55,7 @@
 "createGroupChat" = "Create Group Chat";
 "createOneToOneChat" = "Create OneToOne Chat";
 "createChat" = "Create Chat";
+"markAllAsRead" = "Mark All as Read";
 "noResultForSearch" = "There is no result for your search.";
 "favoritesSection" = "Favorites";
 "archivedSection" = "Archived";
