@@ -124,6 +124,7 @@
 "resolved" = "Resolved";
 "resolvesPost" = "Resolves Post";
 "filterMessages" = "Filter Messages";
+"linkPreviewAccessibilityLabel" = "Link preview: %@";
 "searchConversationMessages" = "Search Messages";
 "searchConversationMessagesPrompt" = "Search in this conversation";
 "searchConversationMessagesHint" = "Enter a word to find messages in this conversation.";

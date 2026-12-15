@@ -55,6 +55,7 @@ struct MessageCell: View {
                 viewModel.isDetectingLongPress = changed
             }
 
+            MessageLinkPreviewsView(content: content)
             ReactionsView(viewModel: conversationViewModel, message: $message)
             retryButtonIfAvailable
             replyButtonIfAvailable
