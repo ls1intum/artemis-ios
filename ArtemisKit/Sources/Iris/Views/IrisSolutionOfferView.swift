@@ -1,4 +1,5 @@
 import DesignLibrary
+import RswiftResources
 import SwiftUI
 
 /// The buttons of a solution offer. The first one is the suggested choice.
