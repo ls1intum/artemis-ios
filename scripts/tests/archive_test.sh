@@ -12,6 +12,9 @@ write_fake_xcodebuild() {
 #!/bin/bash
 echo "xcodebuild $1" >> "$ARTEMIS_TEST_CALLS"
 fail() { echo "fixture: $*" >&2; exit 99; }
+# codesign cannot use a locked keychain in a runner session, so xcodebuild must run with an unlocked temporary one.
+grep -q '^unlock-keychain ' "$ARTEMIS_TEST_SECURITY_LOG" || fail 'the signing keychain is not unlocked'
+grep -q '^default-keychain -d user -s .*/artemis-signing.keychain-db$' "$ARTEMIS_TEST_SECURITY_LOG" || fail 'the signing keychain is not the default'
 has() { local argument; for argument in "$@"; do [ "$argument" = "$WANTED" ] && return 0; done; return 1; }
 value_of() { local flag=$1; shift; while [ $# -gt 1 ]; do [ "$1" = "$flag" ] && { printf '%s' "$2"; return; }; shift; done; }
 if [ "$1" = clean ]; then
@@ -68,6 +71,18 @@ echo '** EXPORT SUCCEEDED **'
 SH
 }
 
+# A security that remembers its calls and reports a login and a system keychain.
+write_fake_security() {
+    write_executable "$1" <<'SH'
+#!/bin/bash
+case "$1 $2 $3" in
+    'default-keychain -d user') [ $# -eq 3 ] && { echo '    "/fake/login.keychain-db"'; exit 0; } ;;
+    'list-keychains -d user') [ $# -eq 3 ] && { printf '    "%s"\n' /fake/login.keychain-db '/fake/Key chains/System.keychain'; exit 0; } ;;
+esac
+echo "$*" >> "$ARTEMIS_TEST_SECURITY_LOG"
+SH
+}
+
 # run_case NAME MODE [env -u VARIABLE | KEY=VALUE ...]: runs the script in a repository whose path has spaces.
 run_case() {
     name=$1
@@ -75,19 +90,29 @@ run_case() {
     shift 2
     repository="$workspace/$name/workspace with spaces"
     mkdir -p "$repository/scripts" "$repository/tools" "$repository/build" "$workspace/$name/tmp"
-    for script in archive.sh api-key.sh xcodebuild-with-diagnostics.sh check-build-warnings.sh; do
+    for script in archive.sh api-key.sh temporary-keychain.sh xcodebuild-with-diagnostics.sh check-build-warnings.sh; do
         cp "$scripts_root/$script" "$repository/scripts/$script"
     done
     write_fake_xcodebuild "$repository/tools/xcodebuild"
+    write_fake_security "$repository/tools/security"
+    security_log="$workspace/$name/security"
+    : > "$security_log"
     echo 'stale IPA' > "$repository/build/App.ipa"
     calls="$workspace/$name/calls"
     run_captured_in "$repository" env \
         "PATH=$repository/tools:/usr/bin:/bin" "TMPDIR=$workspace/$name/tmp" \
-        "ARTEMIS_MODE=$mode" "ARTEMIS_TEST_CALLS=$calls" "ARTEMIS_TEST_KEY=$key" \
+        "ARTEMIS_MODE=$mode" "ARTEMIS_TEST_CALLS=$calls" "ARTEMIS_TEST_KEY=$key" "ARTEMIS_TEST_SECURITY_LOG=$security_log" \
         "BUILD_NUMBER=$build_number" API_KEY_ID=ABC123 API_KEY_ISSUER_ID=issuer-uuid "API_KEY_PASSWORD=$key" \
         env "$@" /bin/bash "$repository/scripts/archive.sh"
     # The API key must never stay behind, whatever happened.
-    assert_equals "$(ls "$workspace/$name/tmp")" '' "$name: the temporary API key was not removed"
+    assert_equals "$(ls "$workspace/$name/tmp")" '' "$name: the temporary API key and keychain were not removed"
+    # Whatever happened, the keychains must be back as they were, and the temporary one deleted.
+    if [ -s "$security_log" ]; then
+        assert_equals "$(grep '^default-keychain' "$security_log" | tail -n 1)" 'default-keychain -d user -s /fake/login.keychain-db' "$name: the default keychain was not restored"
+        assert_equals "$(grep '^list-keychains' "$security_log" | tail -n 1)" 'list-keychains -d user -s /fake/login.keychain-db /fake/Key chains/System.keychain' "$name: the keychain list was not restored"
+        assert_contains "$(cat "$security_log")" 'delete-keychain ' "$name: the temporary keychain was not deleted"
+        assert_contains "$(cat "$security_log")" 'create-keychain ' "$name: no temporary keychain was made"
+    fi
 }
 
 # expect_failure MESSAGE [early]: a failure after the cleanup must not leave an IPA behind; an early one (invalid
@@ -137,5 +162,6 @@ for variable in BUILD_NUMBER API_KEY_ID API_KEY_ISSUER_ID API_KEY_PASSWORD; do
     run_case "missing_$variable" success -u "$variable"
     expect_failure "$variable must be" early
     [ ! -e "$calls" ] || fail "missing_$variable: xcodebuild ran without $variable"
+    [ ! -s "$security_log" ] || fail "missing_$variable: the keychain was touched before the input was valid"
 done
 passed '13 archive cases passed.'

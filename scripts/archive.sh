@@ -14,8 +14,15 @@ team_id=T7PP2KY2B6
 : "${BUILD_NUMBER:?BUILD_NUMBER must be set to the build number of this archive.}"
 # shellcheck source=scripts/api-key.sh
 source "$repository_root/scripts/api-key.sh"
+# shellcheck source=scripts/temporary-keychain.sh
+source "$repository_root/scripts/temporary-keychain.sh"
 write_api_key
-trap 'rm -rf "$api_key_directory"' EXIT
+cleanup() {
+    restore_keychains
+    rm -rf "$api_key_directory"
+}
+trap cleanup EXIT
+use_temporary_keychain
 
 archive="$repository_root/build/Artemis.xcarchive"
 export_directory="$repository_root/build/app-export"
