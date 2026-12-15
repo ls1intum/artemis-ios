@@ -143,23 +143,18 @@ platform :ios do
         "de.tum.cit.ase.artemis.ArtemisWidgetExtension" => "match AppStore de.tum.cit.ase.artemis.ArtemisWidgetExtension"
       }
     }
-    # Gym 2.241.1 only supports deprecated App Store export method names.
-    archive_path = build_app(
-      xcodebuild_command: File.expand_path("../scripts/xcodebuild-with-diagnostics.sh", __dir__).shellescape,
-      scheme: "Artemis",
-      clean: true,
-      skip_package_ipa: true,
-      output_name: "App.ipa",
-      configuration: "Release",
-      cloned_source_packages_path: ".SwiftPackages",
-      derived_data_path: ".DerivedData",
-      output_directory: "./build",
-      buildlog_path: archive_logs_path,
-      xcargs: "-skipMacroValidation -skipPackagePluginValidation",
-      export_options: {
-        provisioningProfiles: export_options[:provisioningProfiles]
-      }
-    )
+    # Gym reads the project with the xcodeproj gem, which cannot open the Xcode 27 format, so the archive is built directly.
+    archive_path = File.expand_path("../build/Artemis.xcarchive", __dir__)
+    FileUtils.rm_rf(archive_path)
+    FileUtils.mkdir_p(archive_logs_path)
+    sh(File.expand_path("../scripts/xcodebuild-with-diagnostics.sh", __dir__), "clean", "archive",
+       "-project", "Artemis.xcodeproj", "-scheme", "Artemis", "-configuration", "Release",
+       "-destination", "generic/platform=iOS", "-archivePath", archive_path,
+       "-derivedDataPath", ".DerivedData", "-clonedSourcePackagesDirPath", ".SwiftPackages",
+       "-skipMacroValidation", "-skipPackagePluginValidation") do |status, output, _|
+      File.write(File.join(archive_logs_path, "archive.log"), output)
+      UI.user_error!("Archive failed (exit #{status.exitstatus}).") unless status.success?
+    end
     export_path = File.expand_path("../build/app-export", __dir__)
     ipa_path = File.expand_path("../build/App.ipa", __dir__)
     FileUtils.rm_rf(export_path)
