@@ -48,7 +48,7 @@ struct IrisMessageRow: View {
             VStack(alignment: .leading, spacing: .s) {
                 ForEach(message.content, id: \.id) { block in
                     if let text = block.textContent {
-                        ArtemisMarkdownView(string: text)
+                        IrisCitedText(text: text, viewModel: viewModel)
                             .foregroundStyle(.primary)
                     }
                 }

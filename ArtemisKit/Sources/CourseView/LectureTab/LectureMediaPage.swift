@@ -51,7 +51,8 @@ struct LectureMediaPage: View {
                                    originalSlideNumber: path.target?.originalSlideNumber,
                                    visibleSlideNumbers: path.target?.visibleSlideNumbers,
                                    studentVersion: presentation.studentVersion,
-                                   refreshSlide: slideRefresh)
+                                   refreshSlide: slideRefresh,
+                                   preferredMedia: path.target?.preferredMedia)
                 .onAppear { viewModel.completePresentedUnitIfNeeded() }
             } else {
                 ContentUnavailableView {

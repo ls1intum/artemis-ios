@@ -19,6 +19,7 @@ protocol IrisChatHttpService: Sendable {
     func deleteAllSessions() async -> NetworkResponse
     func deleteSession(sessionId: Int) async -> NetworkResponse
 
+    func getMaterialVersion(unitId: Int) async -> DataState<IrisCitationMaterialVersion>
     func getMessages(sessionId: Int) async -> DataState<[IrisMessageResponseDTO]>
     func sendMessage(sessionId: Int, request: IrisMessageRequestDTO) async -> DataState<IrisMessageResponseDTO>
     func resendMessage(sessionId: Int, messageId: Int) async -> DataState<IrisMessageResponseDTO>

@@ -125,6 +125,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Account", package: "artemis-ios-core-modules"),
                 .product(name: "APIClient", package: "artemis-ios-core-modules"),
+                .product(name: "ArtemisMarkdown", package: "artemis-ios-core-modules"),
                 .product(name: "Common", package: "artemis-ios-core-modules"),
                 .product(name: "DesignLibrary", package: "artemis-ios-core-modules"),
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
@@ -234,6 +235,7 @@ let package = Package(
             dependencies: [
                 "ArtemisKit",
                 "CourseView",
+                "Iris",
                 "Navigation",
                 "Messages",
                 "Notifications",

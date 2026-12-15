@@ -46,6 +46,10 @@ public struct ExercisePath: Hashable, Sendable {
 
 /// An explicit reference is kept separate from locally remembered reading position.
 public struct LectureMediaTarget: Hashable, Sendable {
+    public enum Media: Hashable, Sendable {
+        case slides, video
+    }
+
     public let unitId: Int64?
     public let attachmentId: Int?
     public let page: Int?
@@ -53,8 +57,10 @@ public struct LectureMediaTarget: Hashable, Sendable {
     public let slideId: Int?
     public let originalSlideNumber: Int?
     public let visibleSlideNumbers: [Int]?
+    public let preferredMedia: Media?
 
-    public init(unitId: Int64? = nil, attachmentId: Int? = nil, page: Int? = nil, attachmentFilename: String? = nil, slideId: Int? = nil, originalSlideNumber: Int? = nil, visibleSlideNumbers: [Int]? = nil) {
+    public init(unitId: Int64? = nil, attachmentId: Int? = nil, page: Int? = nil, attachmentFilename: String? = nil, slideId: Int? = nil, originalSlideNumber: Int? = nil, visibleSlideNumbers: [Int]? = nil,
+                preferredMedia: Media? = nil) {
         self.unitId = unitId
         self.attachmentId = attachmentId
         self.page = page
@@ -62,6 +68,7 @@ public struct LectureMediaTarget: Hashable, Sendable {
         self.slideId = slideId
         self.originalSlideNumber = originalSlideNumber
         self.visibleSlideNumbers = visibleSlideNumbers
+        self.preferredMedia = preferredMedia
     }
 
     public func resolve(in units: [LectureUnit]) -> LectureUnit? {

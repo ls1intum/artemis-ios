@@ -73,3 +73,7 @@
 "contextAdded" = "Added %@";
 "contextSwitched" = "Switched to %@";
 "contextRemoved" = "Topic cleared";
+
+"citationFaq" = "FAQ";
+"citationSource" = "Source";
+"citationShowSummary" = "Show source summary";

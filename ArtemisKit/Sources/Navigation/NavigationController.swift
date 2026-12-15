@@ -99,6 +99,14 @@ public extension NavigationController {
         lectureMediaPath = [LectureMediaPath(courseId: courseId, lectureId: lectureId, target: target)]
     }
 
+    func goToFaq(courseId: Int, faqId: Int64) {
+        goToCourse(id: courseId)
+        lectureMediaPath = []
+        courseTab = .faq
+        tabPath = NavigationPath()
+        selectedPath = FaqPath(id: faqId, courseId: courseId)
+    }
+
     func goToIrisSession(courseId: Int, sessionId: Int, defaultInput: String = "", contextSource: IrisContextSource? = nil) {
         lectureMediaPath = []
         goToCourse(id: courseId)

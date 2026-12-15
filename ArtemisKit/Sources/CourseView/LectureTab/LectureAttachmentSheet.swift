@@ -1,3 +1,4 @@
+import Navigation
 import SwiftUI
 import SharedModels
 import DesignLibrary
@@ -154,6 +155,7 @@ struct AttachmentUnitContent: View {
     var visibleSlideNumbers: [Int]?
     var studentVersion: String?
     var refreshSlide: (() async -> DataState<LectureSlideAccess>)?
+    var preferredMedia: LectureMediaTarget.Media?
 
     var body: some View {
         if let lectureId, let lectureName {
@@ -169,7 +171,7 @@ struct AttachmentUnitContent: View {
                 refreshSlide: refreshSlide
             )
         } else if let unit = attachmentUnit {
-            if let attachment = unit.attachment, unit.videoSource == nil || explicitPage != nil || originalSlideNumber != nil || refreshSlide != nil {
+            if let attachment = unit.attachment, preferredMedia == .slides || unit.videoSource == nil || explicitPage != nil || originalSlideNumber != nil || refreshSlide != nil {
                 LectureAttachmentSheet(
                     attachment: attachment,
                     identity: identity,
