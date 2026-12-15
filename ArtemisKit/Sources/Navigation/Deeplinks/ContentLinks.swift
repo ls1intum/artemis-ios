@@ -3,6 +3,7 @@
 //  ArtemisKit
 //
 
+import RswiftResources
 import SwiftUI
 
 /// Opens a link from content that does not lead into the app. Web and e-mail links go to the system, see
