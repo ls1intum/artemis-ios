@@ -13,6 +13,7 @@ import SharedServices
 import SwiftUI
 import UserStore
 
+@MainActor
 @Observable
 final class ConversationPathViewModel {
     let path: ConversationPath
@@ -50,6 +51,7 @@ final class ConversationPathViewModel {
     }
 }
 
+@MainActor
 @Observable
 final class ThreadPathViewModel {
     typealias MessageLoader = (_ messageId: Int64, _ courseId: Int, _ conversationId: Int64) async -> DataState<Message>

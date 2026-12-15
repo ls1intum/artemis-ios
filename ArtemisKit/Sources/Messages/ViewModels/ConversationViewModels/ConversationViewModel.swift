@@ -16,6 +16,7 @@ import SharedServices
 import UserStore
 import UserNotifications
 
+@MainActor
 @Observable
 class ConversationViewModel: BaseViewModel {
 

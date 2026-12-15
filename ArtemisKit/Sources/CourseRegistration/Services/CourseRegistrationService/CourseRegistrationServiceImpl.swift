@@ -3,7 +3,7 @@ import SharedModels
 import APIClient
 import Common
 
-class CourseRegistrationServiceImpl: CourseRegistrationService {
+final class CourseRegistrationServiceImpl: CourseRegistrationService {
 
     private let client = APIClient()
 

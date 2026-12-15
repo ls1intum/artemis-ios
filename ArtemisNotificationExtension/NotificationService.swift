@@ -8,7 +8,7 @@
 
 import Notifications
 import PushNotifications
-import UserNotifications
+@preconcurrency import UserNotifications
 
 class NotificationService: UNNotificationServiceExtension {
 

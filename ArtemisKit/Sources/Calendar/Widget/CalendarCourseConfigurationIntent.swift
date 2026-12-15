@@ -9,7 +9,7 @@ import AppIntents
 import WidgetKit
 
 public struct CalendarCourseConfigurationIntent: WidgetConfigurationIntent {
-    public static var title: LocalizedStringResource = "Select course"
+    public static let title: LocalizedStringResource = "Select course"
 
     @Parameter(title: "Course")
     var course: Course?

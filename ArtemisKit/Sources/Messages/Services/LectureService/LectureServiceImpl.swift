@@ -9,7 +9,7 @@ import APIClient
 import Common
 import SharedModels
 
-class LectureServiceImpl: LectureService {
+final class LectureServiceImpl: LectureService {
 
     let client = APIClient()
 

@@ -4,6 +4,7 @@ import SharedModels
 import SharedServices
 import SwiftUI
 
+@MainActor
 @Observable
 class DashboardViewModel {
 

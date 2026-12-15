@@ -10,7 +10,7 @@ final class LectureVideoPlayback {
     private let source: URL
     private let snapshot: LectureMediaSession?
     private let progress: LectureMediaProgress?
-    private let isCurrent: () -> Bool
+    private let isCurrent: @Sendable () -> Bool
     private var generation = LectureMediaLoadGeneration()
     private var activeLoadRequest: UUID?
     private var pauseRevision = UUID()
@@ -37,13 +37,15 @@ final class LectureVideoPlayback {
     private let makeItem: (URL) -> AVPlayerItem
     private let seek: (AVPlayer, CMTime, @escaping @Sendable (Bool) -> Void) -> Void
     private let preparationTimeout: Duration
+    private let sleep: @Sendable (Duration) async throws -> Void
 
-    init(source: URL, identity: String, snapshot: LectureMediaSession? = .capture(), isCurrent: (() -> Bool)? = nil,
+    init(source: URL, identity: String, snapshot: LectureMediaSession? = .capture(), isCurrent: (@Sendable () -> Bool)? = nil,
          makeItem: @escaping (URL) -> AVPlayerItem = { AVPlayerItem(url: $0) },
          seek: @escaping (AVPlayer, CMTime, @escaping @Sendable (Bool) -> Void) -> Void = { player, time, completion in
              player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero, completionHandler: completion)
          },
          preparationTimeout: Duration = .seconds(40),
+         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
          isActive: @escaping @MainActor () -> Bool = { UIApplication.shared.applicationState == .active },
          resumePlayback: @escaping (AVPlayer, Float) -> Void = { player, rate in player.rate = rate }) {
         self.isActive = isActive
@@ -51,6 +53,7 @@ final class LectureVideoPlayback {
         self.makeItem = makeItem
         self.seek = seek
         self.preparationTimeout = preparationTimeout
+        self.sleep = sleep
         self.source = source
         self.snapshot = snapshot
         self.isCurrent = isCurrent ?? { snapshot?.isCurrent == true }
@@ -99,8 +102,9 @@ final class LectureVideoPlayback {
             }
             // Preparation has a recovery deadline. User playback can take as long as needed.
             let timeout = preparationTimeout
+            let sleep = sleep
             Task { [weak self] in
-                try? await Task.sleep(for: timeout)
+                try? await sleep(timeout)
                 guard let self, self.generation.accepts(request), self.state == .loading else { return }
                 self.fail()
             }

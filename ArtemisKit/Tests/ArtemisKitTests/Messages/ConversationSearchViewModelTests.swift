@@ -33,14 +33,14 @@ final class ConversationSearchViewModelTests: XCTestCase {
         }
     }
 
-    private func match(_ id: Int64) -> Message {
+    nonisolated private static func match(_ id: Int64) -> Message {
         var message = Message(id: id)
         message.content = "match \(id)"
         return message
     }
 
     /// The debounce time passes at once, unless the waiting task was cancelled by a newer search text.
-    private func model(search: @escaping (String) async -> DataState<[Message]>) -> ConversationSearchViewModel {
+    private func model(search: @escaping @Sendable (String) async -> DataState<[Message]>) -> ConversationSearchViewModel {
         var service = DraftMessagesService(answer: { _ in .loading })
         service.search = search
         let parent = MessagesAvailableViewModel(course: MessagesServiceStub.course, messagesService: service)
@@ -53,7 +53,7 @@ final class ConversationSearchViewModelTests: XCTestCase {
         let log = SearchLog()
         let model = model { term in
             await log.record(term)
-            return .done(response: [self.match(1)])
+            return .done(response: [Self.match(1)])
         }
 
         model.searchText = "a"
@@ -70,7 +70,7 @@ final class ConversationSearchViewModelTests: XCTestCase {
         let log = SearchLog()
         let model = model { term in
             await log.record(term)
-            return .done(response: [self.match(1)])
+            return .done(response: [Self.match(1)])
         }
         model.searchText = "a"
         await model.searchTask?.value
@@ -91,7 +91,7 @@ final class ConversationSearchViewModelTests: XCTestCase {
             if term == "a" {
                 await gate.wait()
             }
-            return .done(response: [self.match(term == "a" ? 1 : 2)])
+            return .done(response: [Self.match(term == "a" ? 1 : 2)])
         }
         var startedTerms = started.makeAsyncIterator()
 
@@ -109,7 +109,7 @@ final class ConversationSearchViewModelTests: XCTestCase {
 
     func testFailedSearchShowsNoMessages() async {
         let model = model { _ in .failure(error: UserFacingError(title: "failed")) }
-        model.messages = [match(1)]
+        model.messages = [Self.match(1)]
 
         model.searchText = "a"
         await model.searchTask?.value

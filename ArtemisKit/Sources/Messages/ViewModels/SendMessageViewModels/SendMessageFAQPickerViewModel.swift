@@ -9,6 +9,7 @@ import Faq
 import SharedModels
 import SwiftUI
 
+@MainActor
 @Observable
 final class SendMessageFAQPickerViewModel {
 

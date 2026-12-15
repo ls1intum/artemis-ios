@@ -8,7 +8,7 @@ import Foundation
 import SharedModels
 
 /// Server access of the quiz participation, the quiz training and the leaderboard.
-protocol QuizService {
+protocol QuizService: Sendable {
     func startParticipation(exerciseId: Int) async -> DataState<DTO.StudentQuizParticipation>
     func joinBatch(exerciseId: Int, password: String?) async -> DataState<DTO.QuizBatch>
     func saveOrSubmitForLiveMode(

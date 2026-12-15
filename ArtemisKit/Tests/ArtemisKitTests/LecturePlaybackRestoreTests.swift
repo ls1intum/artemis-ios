@@ -21,9 +21,15 @@ final class LecturePlaybackRestoreTests: XCTestCase {
         let identity = UUID().uuidString
         snapshot.progress(identity: identity).save(seconds: 10)
         var completion: ((Bool) -> Void)?
+        // The deadline passes when the test says so, not after a wait on the clock.
+        let deadline = AsyncStream<Void>.makeStream()
         let model = LectureVideoPlayback(source: fixture.base.appending(path: "video.mp4"), identity: identity,
                                          snapshot: snapshot, isCurrent: { true }, makeItem: { ReadyMediaItem(url: $0) },
-                                         seek: { _, _, callback in completion = callback }, preparationTimeout: timeout ? .milliseconds(20) : .seconds(40))
+                                         seek: { _, _, callback in completion = callback }, preparationTimeout: .seconds(40),
+                                         sleep: { _ in
+            guard timeout else { try await Task.sleep(for: .seconds(40)); return }
+            for await _ in deadline.stream { return }
+        })
         defer { model.stop() }
         await model.load()
         for _ in 0..<100 where completion == nil { await Task.yield() }
@@ -32,7 +38,10 @@ final class LecturePlaybackRestoreTests: XCTestCase {
             NotificationCenter.default.post(name: .AVPlayerItemFailedToPlayToEndTime, object: model.player?.currentItem)
             for _ in 0..<20 { await Task.yield() }
         }
-        if timeout { try await Task.sleep(for: .milliseconds(80)) }
+        if timeout {
+            deadline.continuation.yield()
+            for _ in 0..<20 { await Task.yield() }
+        }
         callback(finished)
         for _ in 0..<20 { await Task.yield() }
         if case .failed = model.state {} else { XCTFail("A failed or unfinished restore must retain Retry") }
