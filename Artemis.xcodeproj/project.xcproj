@@ -45,7 +45,6 @@
       "path": "ArtemisUITests",
       "children": [
         { "path": "ArtemisUITests.swift", "target-membership": [ "ArtemisUITests/compile-sources" ] },
-        { "path": "SnapshotHelper.swift", "target-membership": [ "ArtemisUITests/compile-sources" ] },
       ],
     }, {
       "kind": "folder",
