@@ -10,6 +10,7 @@ import Common
 import PushNotifications
 import SharedModels
 @preconcurrency import UserNotifications
+import SwiftyBeaver
 import UserStore
 
 public struct NotificationMessageResponseHandler {

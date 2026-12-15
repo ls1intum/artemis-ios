@@ -7,6 +7,7 @@
 
 import Foundation
 import Common
+import RswiftResources
 import SharedModels
 import Observation
 

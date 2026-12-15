@@ -7,6 +7,8 @@
 //
 
 import Foundation
+import RswiftResources
+import SwiftyBeaver
 import UIKit
 import UserNotifications
 import UserStore

@@ -1,3 +1,4 @@
+import RswiftResources
 import SwiftUI
 
 struct MessageEditorLinkSheet: View {

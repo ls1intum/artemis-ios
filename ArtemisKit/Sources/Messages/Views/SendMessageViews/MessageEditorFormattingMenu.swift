@@ -1,3 +1,4 @@
+import RswiftResources
 import UIKit
 
 extension MessageRichTextEditor.Coordinator {

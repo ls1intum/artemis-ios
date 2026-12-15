@@ -6,6 +6,7 @@
 //
 
 import Common
+import DesignLibrary
 import Foundation
 import SharedModels
 import SharedServices

@@ -6,6 +6,7 @@
 //
 
 import DesignLibrary
+import RswiftResources
 import SwiftUI
 
 /// Native counterpart to the web client's "About Iris" modal.
