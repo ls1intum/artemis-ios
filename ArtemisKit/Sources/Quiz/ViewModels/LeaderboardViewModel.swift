@@ -9,6 +9,7 @@ import Common
 import Foundation
 import SharedModels
 
+@MainActor
 @Observable
 class LeaderboardViewModel {
     let courseId: Int

@@ -9,7 +9,7 @@ import Foundation
 import Common
 import SharedModels
 
-protocol ExerciseChannelService {
+protocol ExerciseChannelService: Sendable {
     func getAssociatedChannel(for exerciseId: Int, in courseId: Int) async -> DataState<Channel>
 }
 

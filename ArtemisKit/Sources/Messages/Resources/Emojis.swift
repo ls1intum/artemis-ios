@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 20.03.25.
 //
 
+import Foundation
+import RswiftResources
 import Smile
 
 /// Adds support for emojis unavailable in Smile.

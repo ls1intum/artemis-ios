@@ -9,7 +9,8 @@ import APIClient
 import Common
 import PushNotifications
 import SharedModels
-import UserNotifications
+@preconcurrency import UserNotifications
+import SwiftyBeaver
 import UserStore
 
 public struct NotificationMessageResponseHandler {
@@ -120,25 +121,60 @@ public struct NotificationMessageResponseHandler {
         }
     }
 
-    /// Sends `mute`, and once more after a transient failure, unless the task is cancelled or the login ended.
+    /// Marks the conversation of the notification `request` as read and returns whether the server did it. Only then are
+    /// the conversation's notifications removed. Otherwise the tapped notification is delivered again without sound,
+    /// so the message stays visible and the user can try again; iOS may have removed it when the action was chosen.
+    /// Once the login `session` ends, because the user signed out or switched account or server, no request is sent and
+    /// no notification changes.
     @MainActor
-    private static func send(_ mute: () async -> NetworkResponse,
+    static func markAsRead(info: PushNotificationCommunicationInfo,
+                           request: UNNotificationRequest,
+                           notifications: DeliveredNotifications = UNUserNotificationCenter.current(),
+                           retryDelay: Duration = .seconds(2),
+                           session: NotificationActionSession,
+                           markAsRead: () async -> NetworkResponse) async -> Bool {
+        let isRead = await send(markAsRead, retryDelay: retryDelay, session: session)
+        // The notifications belong to the login that received them, so the next one must not see them change.
+        guard session.isCurrent else {
+            return false
+        }
+        guard isRead else {
+            await restore(request, in: notifications)
+            if !session.isCurrent {
+                notifications.removeDeliveredNotifications(withIdentifiers: [request.identifier])
+            }
+            return false
+        }
+        let delivered = await notifications.deliveredRequests().filter {
+            PushNotificationResponseHandler.getConversationId(from: $0.content.userInfo) == info.channelId
+        }
+        guard session.isCurrent else {
+            return false
+        }
+        notifications.removeDeliveredNotifications(withIdentifiers: delivered.map(\.identifier))
+        return true
+    }
+
+    /// Sends `request` of an action, and once more after a transient failure, unless the task is cancelled or the login ended.
+    @MainActor
+    private static func send(_ request: () async -> NetworkResponse,
                              retryDelay: Duration,
                              session: NotificationActionSession) async -> Bool {
         // The login may have ended before this task started, and the request would use the next one's credentials.
         guard session.isCurrent, !Task.isCancelled else {
             return false
         }
-        var response = await mute()
+        var response = await request()
         if case .failure(let error) = response, isTransient(error), session.isCurrent {
-            // Muting sets a state, so a second request cannot do harm. It covers a short outage of the network or server.
+            // Muting and marking as read set a state, so a second request cannot do harm. It covers a short outage of the
+            // network or server.
             do {
                 try await Task.sleep(for: retryDelay)
                 if session.isCurrent {
-                    response = await mute()
+                    response = await request()
                 }
             } catch {
-                log.info("Muting a channel was cancelled, so it is not tried again.")
+                log.info("A notification action was cancelled, so it is not tried again.")
             }
         }
         if case .success = response {
@@ -215,7 +251,7 @@ public struct NotificationMessageResponseHandler {
         do {
             try await notifications.add(UNNotificationRequest(identifier: request.identifier, content: content, trigger: nil))
         } catch {
-            log.error("Could not restore the notification of a channel that was not muted: \(error)")
+            log.error("Could not restore the notification after its action failed: \(error)")
         }
     }
 

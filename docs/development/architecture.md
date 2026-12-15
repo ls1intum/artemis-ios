@@ -11,7 +11,7 @@
 | `ArtemisKitTestHost/` | Minimal app host with a real window scene for scene-dependent tests |
 | `ArtemisNotificationExtension/`, `ArtemisWidgetExtension/` | App extensions |
 | `ArtemisUITests/` | UI tests and screenshots |
-| `fastlane/`, `scripts/` | Build, test, lint and release automation |
+| `scripts/` | Build, test, lint and release automation (shell scripts) |
 | `docs/` | Documentation, including these guidelines |
 
 A feature module follows this shape. Create only the folders that you need.

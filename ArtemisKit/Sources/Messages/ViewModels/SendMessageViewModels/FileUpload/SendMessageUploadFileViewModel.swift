@@ -6,10 +6,12 @@
 //
 
 import Foundation
+import RswiftResources
 import UniformTypeIdentifiers
 import Common
 import SwiftUI
 
+@MainActor
 @Observable
 final class SendMessageUploadFileViewModel: UploadViewModel {
 

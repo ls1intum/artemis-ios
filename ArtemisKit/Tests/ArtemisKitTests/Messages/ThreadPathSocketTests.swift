@@ -1,3 +1,4 @@
+import Common
 import Navigation
 import SharedModels
 import XCTest

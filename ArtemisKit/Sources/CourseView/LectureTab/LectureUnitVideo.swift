@@ -1,6 +1,7 @@
 import AVKit
 import DesignLibrary
 import Extensions
+import RswiftResources
 import SharedModels
 import SwiftUI
 import UserStore
@@ -220,7 +221,8 @@ private struct LectureProviderPlayer: UIViewRepresentable {
             parent.loading = false; parent.failed = true
         }
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { parent.loading = false; parent.failed = true }
-        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                     decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void) {
             guard let url = action.request.url, LectureMediaSource.classify(url) != .invalid else { decisionHandler(.cancel); return }
             if action.targetFrame == nil { webView.load(action.request); decisionHandler(.cancel) } else { decisionHandler(.allow) }
         }

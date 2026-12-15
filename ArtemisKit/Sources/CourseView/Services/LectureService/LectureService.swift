@@ -15,7 +15,7 @@ struct LectureAttachmentFile {
     let studentVersion: Bool
 }
 
-protocol LectureService {
+protocol LectureService: Sendable {
     func getLecturesWithSlides(courseId: Int) async -> DataState<[LectureMediaDetails]>
     func getLectureDetails(lectureId: Int) async -> DataState<LectureMediaDetails>
     func getAttachmentFile(link: String, name: String?) async -> DataState<LectureAttachmentFile>

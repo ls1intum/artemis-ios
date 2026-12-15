@@ -1,3 +1,4 @@
+import RswiftResources
 import SwiftUI
 import PDFKit
 
@@ -109,6 +110,7 @@ private struct LecturePDFView: UIViewRepresentable {
         view.document = nil
     }
 
+    @MainActor
     final class Coordinator: NSObject {
         var parent: LecturePDFView
         private var observer: NSObjectProtocol?
@@ -138,18 +140,21 @@ private struct LecturePDFView: UIViewRepresentable {
                 if let view { self?.restoreAfterLayout(view) }
             }
             observer = NotificationCenter.default.addObserver(forName: .PDFViewPageChanged, object: view, queue: .main) { [weak self, weak view] _ in
-                guard let self, let view, self.active else { return }
-                guard view.bounds.size == self.lastSize else {
-                    self.beginRestoration(to: self.parent.page)
-                    view.setNeedsLayout()
-                    return
+                // The observer is registered for the main queue, so the block runs on the main actor.
+                MainActor.assumeIsolated {
+                    guard let self, let view, self.active else { return }
+                    guard view.bounds.size == self.lastSize else {
+                        self.beginRestoration(to: self.parent.page)
+                        view.setNeedsLayout()
+                        return
+                    }
+                    guard !self.restoring, view.document === self.parent.document,
+                          let current = view.currentPage else { return }
+                    let index = self.parent.document.index(for: current)
+                    guard index != NSNotFound else { return }
+                    self.desiredPage = index
+                    if self.parent.page != index { self.parent.page = index }
                 }
-                guard !self.restoring, view.document === self.parent.document,
-                      let current = view.currentPage else { return }
-                let index = self.parent.document.index(for: current)
-                guard index != NSNotFound else { return }
-                self.desiredPage = index
-                if self.parent.page != index { self.parent.page = index }
             }
         }
 
@@ -199,7 +204,7 @@ private struct LecturePDFView: UIViewRepresentable {
             if let observer { NotificationCenter.default.removeObserver(observer) }
             observer = nil
         }
-        deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
+        isolated deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
     }
 }
 

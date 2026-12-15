@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 13.12.24.
 //
 
+import RswiftResources
 import SwiftUI
 
 struct UploadFileProgressView: View {

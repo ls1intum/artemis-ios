@@ -8,6 +8,7 @@
 
 import Common
 import Foundation
+import SwiftyBeaver
 import UserStore
 
 protocol Deeplink {

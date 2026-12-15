@@ -5,6 +5,7 @@ import XCTest
 @testable import CourseView
 @testable import Quiz
 
+@MainActor
 final class ReviewFixWaveTests: XCTestCase {
     func testShortAnswerUsesStableSpotIdentityAndServerEvaluationWithoutExactMatch() throws {
         let question = try JSONDecoder().decode(DTO.ShortAnswerQuizQuestionWithSolution.self, from: Data(#"""

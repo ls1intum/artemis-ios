@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 28.08.26.
 //
 
+import Common
 import ProfileInfo
 import SwiftUI
 

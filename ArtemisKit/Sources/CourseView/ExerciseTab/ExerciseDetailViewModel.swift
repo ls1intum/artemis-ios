@@ -6,11 +6,13 @@
 //
 
 import Common
+import DesignLibrary
 import Foundation
 import SharedModels
 import SharedServices
 import UserStore
 
+@MainActor
 @Observable
 final class ExerciseDetailViewModel {
     let courseId: Int

@@ -1,9 +1,11 @@
 import Common
+import Extensions
 import Foundation
 import SharedModels
 import SharedServices
 import SwiftUI
 
+@MainActor
 @Observable
 class DashboardViewModel {
 

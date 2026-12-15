@@ -5,10 +5,12 @@
 //  Created by Anian Schleyer on 04.12.24.
 //
 
+import Common
 import Faq
 import SharedModels
 import SwiftUI
 
+@MainActor
 @Observable
 final class SendMessageFAQPickerViewModel {
 

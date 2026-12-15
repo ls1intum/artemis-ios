@@ -1,8 +1,11 @@
+import Common
+import RswiftResources
 import XCTest
 @testable import CourseView
 
 /// An exercise that nobody has started shows a dash instead of a score. The dash is not ASCII, so it was garbled
 /// (`‚Äî`) while the strings formatted their arguments as C strings.
+@MainActor
 final class ExercisePointsTileTests: XCTestCase {
     func testExerciseWithoutResultShowsADashAsItsScore() {
         let model = ExerciseDetailViewModel(courseId: 1, exerciseId: 2, exercise: .loading)

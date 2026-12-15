@@ -12,6 +12,7 @@ import SharedModels
 import SharedServices
 import UserStore
 
+@MainActor
 @Observable
 class ProfileViewModel {
     var error: UserFacingError?

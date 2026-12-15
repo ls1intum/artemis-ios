@@ -7,7 +7,7 @@ This file is a summary. The binding rules, with reasons and examples, are in [`d
 ## Project facts
 
 - Swift package `ArtemisKit` with feature modules in `ArtemisKit/Sources/<Module>`. The app target is in `Artemis/`. Shared code is in the separate package [`artemis-ios-core-modules`](https://github.com/ls1intum/artemis-ios-core-modules) (`APIClient`, `Common`, `SharedModels`, `DesignLibrary`, `ArtemisMarkdown`, …).
-- iOS 26 minimum, Swift 6 toolchain with the Swift 5 language mode, SwiftUI, Observation, R.swift for strings.
+- iOS 26 minimum, Swift 6 language mode with strict concurrency, SwiftUI, Observation, R.swift for strings.
 - Branch from `develop`. Pull requests target `develop` and are squash-merged.
 
 ## Commands
@@ -81,7 +81,7 @@ scripts/lint.sh        # strict SwiftLint with the pinned version
 
 1. **Read before you write.** Find the existing component, pattern and test for what you are about to build, and follow it. Open the relevant document in `docs/development/`.
 2. **Verify, never assume.** Run the commands above and report their actual output. Do not claim that tests or lint pass without running them. Do not invent APIs, files, endpoints, localization keys or test results.
-3. **Stay in scope.** Change what the task needs. Do not refactor unrelated code, rename files, reformat, update dependencies or touch `.swiftlint.yml`, `Package.resolved`, workflows or `project.pbxproj` unless the task is about them.
+3. **Stay in scope.** Change what the task needs. Do not refactor unrelated code, rename files, reformat, update dependencies or touch `.swiftlint.yml`, `Package.resolved`, workflows or `project.xcproj` unless the task is about them.
 4. **Ask before you** add a target or a dependency, change the core modules, bump the app version, add a permission or entitlement, delete a test, deviate from a MUST rule, or do anything destructive to the repository (force-push, hard reset, deleting branches or files that you did not create).
 5. **Leave the codebase better and consistent.** Remove what your change makes unused. When you find code that breaks a rule, bring it in line if you touch it substantially. Otherwise mention it and leave it alone.
 6. **Protect people's data.** No tokens, cookies, names, e-mail addresses or student work in code, fixtures, logs, screenshots or descriptions.

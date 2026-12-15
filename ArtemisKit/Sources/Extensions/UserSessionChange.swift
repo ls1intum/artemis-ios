@@ -6,7 +6,7 @@ import UserStore
 ///
 /// They are cheap to read, so a view can read them in its `body`. SwiftUI then updates the view when one of them changes,
 /// which `UserSession` being `@Observable` makes possible.
-public struct UserSessionIdentity: Equatable {
+public struct UserSessionIdentity: Equatable, Sendable {
     let isLoggedIn: Bool
     let tokenExpired: Bool
     let username: String?
