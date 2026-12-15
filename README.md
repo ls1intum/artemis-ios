@@ -144,7 +144,7 @@ Push notifications and the widget need the signing configuration of the team. Ev
 | `ArtemisKit/` | Swift package with all app code in feature modules (`Sources/<Module>`) and the tests (`Tests/ArtemisKitTests`) |
 | `ArtemisKitTestHost/` | Minimal app host with a real window scene for the tests that need one |
 | `ArtemisNotificationExtension/`, `ArtemisWidgetExtension/` | The notification service extension (decrypts push notifications) and the widget |
-| `ArtemisUITests/` | UI tests and App Store screenshots |
+| `ArtemisUITests/` | UI tests that take the App Store screenshots |
 | `scripts/`, `.github/workflows/` | Build, test, lint and release automation, as shell scripts around `xcodebuild` |
 | `tools/model-review/` | Source of the bundled offline model review viewer (a web bundle used by the result screens) |
 | `docs/` | Documentation |
