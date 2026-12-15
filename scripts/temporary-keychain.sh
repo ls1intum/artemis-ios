@@ -1,9 +1,12 @@
 #!/bin/bash
 # Sourced by the scripts that sign.
 #
-# Xcode keeps the signing identity in the default keychain, and in the session of a CI runner that keychain is locked,
-# so codesign fails with errSecInternalComponent. use_temporary_keychain makes a new keychain, unlocks it and puts it
-# first for the rest of the script; restore_keychains puts the keychains back as they were and deletes the new one.
+# Xcode keeps the signing identity in a keychain, and in the session of a CI runner the keychains of the user are locked,
+# so codesign fails with errSecInternalComponent. Xcode also prefers a valid signing identity that it finds in any
+# keychain of the search list, for example one that an earlier tool left behind, and fails when that keychain is locked.
+# use_temporary_keychain therefore makes a new keychain, unlocks it and makes it the only keychain besides the system
+# one, so that Xcode gets the identity from Apple (cloud signing) and puts it there. restore_keychains puts the
+# keychains back as they were and deletes the new one.
 
 # The state that restore_keychains needs is set up first, so it can run after a failure at any point.
 keychain=''
@@ -30,7 +33,14 @@ use_temporary_keychain() {
     security set-keychain-settings -lut 21600 "$keychain"
     security unlock-keychain -p "$password" "$keychain"
     security default-keychain -d user -s "$keychain"
-    security list-keychains -d user -s "$keychain" "${original_keychains[@]}"
+    # The system keychain stays, because it holds the certificates of Apple that the signing identity chains to.
+    local system_keychains=()
+    for path in ${original_keychains[@]+"${original_keychains[@]}"}; do
+        case "$path" in
+            */System.keychain) system_keychains+=("$path") ;;
+        esac
+    done
+    security list-keychains -d user -s "$keychain" ${system_keychains[@]+"${system_keychains[@]}"}
 }
 
 # Never fails, so that the cleanup that follows it always runs.
