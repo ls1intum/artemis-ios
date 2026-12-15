@@ -34,7 +34,7 @@ You MUST NOT claim a result that you did not observe, and MUST NOT leave numbers
 **PR-6 Run the CI gates locally before you push.** CI rejects a change that fails any of these, so run them first:
 1. `scripts/lint.sh` reports no violation (strict SwiftLint with the version pinned in `Package.resolved`).
 2. The full `ArtemisKitHostedTests` suite passes (`testing.md`).
-3. The build and test logs contain no compiler or tool warning (`scripts/check-build-warnings.rb` checks them in CI).
+3. The build and test logs contain no compiler or tool warning (`scripts/check-build-warnings.sh` checks them in CI).
 4. The app scheme builds.
 
 Do not push in the hope that CI will tell you. Every push restarts a run that takes a long time. Push once per round of work. If a check fails after your push, read the failing job's log, fix the cause, and run the checks again. A failure that clearly comes from the infrastructure (a job that never starts, a runner that disconnects) is reported, not worked around with code changes.
@@ -51,7 +51,7 @@ Do not push in the hope that CI will tell you. Every push restarts a run that ta
 
 **PR-9 Protect personal data and secrets.** Code, fixtures, logs, screenshots, recordings, descriptions and comments MUST NOT contain tokens, cookies, passwords, real names, e-mail addresses, student submissions or other personal data. Use clearly fake data. Do not add entitlements, permissions or background modes without approval. Report a suspected vulnerability privately to the maintainers instead of opening a public issue.
 
-**PR-10 Dependencies and project files.** Dependency updates come from Renovate. Do not hand-edit `Package.resolved`, and do not edit `project.xcproj` for anything but the version bump and new files, targets or schemes that the change needs. The project file is in Xcode 27's own format: edit it in Xcode, or from a script with `scripts/set-project-setting.rb`, because the `xcodeproj` Ruby gem cannot read it. Keep `Package.swift` formatted and sorted like its neighbors. Adding or changing a dependency follows `ARCH-5`.
+**PR-10 Dependencies and project files.** Dependency updates come from Renovate. Do not hand-edit `Package.resolved`, and do not edit `project.xcproj` for anything but the version bump and new files, targets or schemes that the change needs. The project file is in Xcode 27's own format: edit it in Xcode. Tools built for the old `project.pbxproj`, like the `xcodeproj` Ruby gem, cannot read it. Keep `Package.swift` formatted and sorted like its neighbors. Adding or changing a dependency follows `ARCH-5`.
 
 **PR-11 Definition of done.** A change is ready for review when all of these hold:
 - [ ] It does one thing and the title follows `PR-1`.
