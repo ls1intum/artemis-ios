@@ -1,8 +1,8 @@
 #!/bin/bash
 # Archives the app in Release and exports the IPA for App Store Connect to build/App.ipa.
 #
-# Xcode manages the signing: the API key lets it create and use the distribution certificate and the provisioning
-# profiles of the team, so no certificate or profile has to be installed on the machine.
+# The archive is not signed. The export signs it: Xcode uses the API key to get the distribution certificate and the
+# provisioning profiles of the team from Apple, so no certificate or profile has to be installed on the machine.
 #
 # Environment: BUILD_NUMBER, and API_KEY_ID, API_KEY_ISSUER_ID and API_KEY_PASSWORD as described in api-key.sh.
 set -euo pipefail
@@ -55,7 +55,7 @@ run_xcodebuild archive clean archive \
     -derivedDataPath "$repository_root/.DerivedData" \
     -clonedSourcePackagesDirPath "$repository_root/.SwiftPackages" \
     -skipMacroValidation -skipPackagePluginValidation \
-    "${signing[@]}" \
+    CODE_SIGNING_ALLOWED=NO \
     CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
 # The build number stays the one of CI, so Xcode must not renumber the build on export.
