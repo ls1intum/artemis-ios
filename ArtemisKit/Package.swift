@@ -234,8 +234,9 @@ let package = Package(
             dependencies: [
                 "ArtemisKit",
                 "CourseView",
-                "Navigation",
+                "Iris",
                 "Messages",
+                "Navigation",
                 "Notifications",
                 "Quiz",
                 .product(name: "PushNotifications", package: "artemis-ios-core-modules")
