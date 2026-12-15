@@ -50,8 +50,6 @@ if ARGV.first == '--run-fixture'
     def platform(_name, &block) = instance_eval(&block)
     def lane(name, &block) = @lanes[name] = block
     def setup_ci(*) = nil
-    def update_code_signing_settings(*) = nil
-    def increment_build_number(*) = nil
     def api_key = { fixture: true }
 
     def match(options)
@@ -87,8 +85,25 @@ cases = {
   'deprecation' => 'Build emitted 1 warning diagnostics.',
   'failure' => 'Archive export failed (exit 42).',
   'missing_ipa' => 'Expected one exported IPA, found 0.',
-  'multiple_ipas' => 'Expected one exported IPA, found 2.'
+  'multiple_ipas' => 'Expected one exported IPA, found 2.',
+  'missing_build_number' => 'BUILD_NUMBER must be set to the build number of this archive.'
 }
+
+def expected_xcodeproj_calls(build_number)
+  signing = {
+    'Artemis' => 'de.tum.cit.ase.artemis',
+    'ArtemisNotificationExtension' => 'de.tum.cit.ase.artemis.ArtemisNotificationExtension',
+    'ArtemisWidgetExtension' => 'de.tum.cit.ase.artemis.ArtemisWidgetExtension'
+  }.flat_map do |target, identifier|
+    {
+      'CODE_SIGN_STYLE' => 'Manual',
+      'CODE_SIGN_IDENTITY' => 'iPhone Distribution',
+      'PROVISIONING_PROFILE_SPECIFIER' => "match AppStore #{identifier}",
+      'DEVELOPMENT_TEAM' => 'FAKETEAM01'
+    }.map { |key, value| "setting|set|--project|Artemis.xcodeproj|#{key}|#{value}|--target|#{target}|--config|Release" }
+  end
+  signing + ["setting|set|--project|Artemis.xcodeproj|CURRENT_PROJECT_VERSION|#{build_number}"]
+end
 
 Dir.mktmpdir('artemis-archive-export') do |root|
   cases.each do |mode, expected_error|
@@ -111,7 +126,12 @@ Dir.mktmpdir('artemis-archive-export') do |root|
       abort 'Fixture bundle did not activate plist' unless Gem.loaded_specs.key?('plist')
       require 'plist'
       require 'fileutils'
-      abort 'Unexpected xcrun tool' unless ARGV.shift == 'xcodebuild'
+      tool = ARGV.shift
+      if tool == 'xcodeproj'
+        File.open(ENV.fetch('ARTEMIS_XCODEPROJ_CALLS'), 'a') { |file| file.puts(ARGV.join('|')) }
+        exit
+      end
+      abort 'Unexpected xcrun tool' unless tool == 'xcodebuild'
       abort 'Expected archive export' unless ARGV.shift == '-exportArchive'
       args = Hash[ARGV.each_slice(2).to_a]
       abort 'Wrong exporter arguments' unless args.keys.sort == %w[-archivePath -exportOptionsPlist -exportPath].sort
@@ -146,22 +166,32 @@ Dir.mktmpdir('artemis-archive-export') do |root|
       'PATH' => "#{tools}:#{ENV.fetch('PATH')}",
       'BUNDLE_GEMFILE' => File.join(repository_root, 'Gemfile'),
       'ARTEMIS_FIXTURE_GEMFILE' => File.join(repository_root, 'Gemfile'),
-      'ARTEMIS_EXPORT_MODE' => mode
+      'ARTEMIS_EXPORT_MODE' => mode,
+      'ARTEMIS_XCODEPROJ_CALLS' => File.join(directory, 'xcodeproj-calls.log')
     }
+    env['BUILD_NUMBER'] = '202612151200' unless mode == 'missing_build_number'
     output, error, status = Open3.capture3(env, RbConfig.ruby, File.expand_path(__FILE__), '--run-fixture',
                                          File.join(directory, 'fastlane/Fastfile'), chdir: directory)
     ipa = File.join(directory, 'build/App.ipa')
     if expected_error
       raise "#{mode}: failure was accepted" if status.success?
       raise "#{mode}: unrelated failure: #{output}#{error}" unless "#{output}#{error}".include?(expected_error)
-      raise "#{mode}: stale or failed IPA artifact retained" if File.exist?(ipa)
+      # A missing build number stops the lane before it reaches the IPA cleanup, so only later failures remove it.
+      raise "#{mode}: stale or failed IPA artifact retained" if File.exist?(ipa) && mode != 'missing_build_number'
     else
       raise "#{mode}: export failed: #{output}#{error}" unless status.success?
       raise 'Missing or stale final IPA' unless File.read(ipa) == 'fresh IPA'
     end
+    calls = File.join(directory, 'xcodeproj-calls.log')
+    if mode == 'missing_build_number'
+      raise "#{mode}: the project was edited without a build number" if File.exist?(calls) && File.read(calls).include?('CURRENT_PROJECT_VERSION')
+      next
+    end
+    actual = File.read(calls).lines.map(&:chomp)
+    raise "#{mode}: unexpected project edits:\n#{actual.join("\n")}" unless actual == expected_xcodeproj_calls('202612151200')
     log = File.read(File.join(directory, 'build/app-logs/export.log'))
     raise "#{mode}: stdout missing from export log" unless log.include?('exporter stdout diagnostic')
     raise "#{mode}: stderr missing from export log" unless log.include?('exporter stderr diagnostic')
   end
 end
-puts '7 archive export cases passed.'
+puts "#{cases.length} archive export cases passed."

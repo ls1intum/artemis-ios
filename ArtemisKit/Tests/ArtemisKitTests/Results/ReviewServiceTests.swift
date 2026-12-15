@@ -1,5 +1,6 @@
 import APIClient
 import Common
+import RswiftResources
 import XCTest
 @testable import CourseView
 

@@ -18,6 +18,33 @@ require "plist"
 ENV["FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT"] ||= "120"
 ENV["FASTLANE_XCODEBUILD_SETTINGS_RETRIES"] ||= "1"
 
+# Keep Xcode's own tools, some of them Ruby-based, independent of Bundler, as Gym does.
+def run_xcode_tool(*arguments, &block)
+  sh("/usr/bin/env", "-u", "RUBYLIB", "-u", "RUBYOPT", "-u", "BUNDLE_BIN_PATH",
+     "-u", "_ORIGINAL_GEM_PATH", "-u", "BUNDLE_GEMFILE", "-u", "GEM_HOME", "-u", "GEM_PATH",
+     "xcrun", *arguments, &block)
+end
+
+# The project file is in the format of Xcode 27, which the xcodeproj gem behind fastlane's own signing and version
+# actions cannot read, so the settings are written with the tool that ships with Xcode.
+def set_project_build_setting(key, value, target: nil, configuration: nil)
+  command = ["xcodeproj", "setting", "set", "--project", "Artemis.xcodeproj", key, value]
+  command += ["--target", target] if target
+  command += ["--config", configuration] if configuration
+  run_xcode_tool(*command)
+end
+
+# Archives are built in Release, so the other configurations keep Xcode's automatic development signing.
+# The tool does not write conditional keys, so the identity is set for the whole configuration, not only for iphoneos.
+def use_distribution_signing(target:, profile_name:, team_id:)
+  {
+    "CODE_SIGN_STYLE" => "Manual",
+    "CODE_SIGN_IDENTITY" => "iPhone Distribution",
+    "PROVISIONING_PROFILE_SPECIFIER" => profile_name,
+    "DEVELOPMENT_TEAM" => team_id
+  }.each { |key, value| set_project_build_setting(key, value, target: target, configuration: "Release") }
+end
+
 default_platform(:ios)
 
 platform :ios do
@@ -102,36 +129,16 @@ platform :ios do
       git_branch: "main",
       readonly: false
     )
-    update_code_signing_settings(
-      use_automatic_signing: false,
-      code_sign_identity: "iPhone Distribution",
-      sdk: "iphoneos*",
-      profile_name: "match AppStore de.tum.cit.ase.artemis",
-      bundle_identifier: app_identifier,
-      team_id: team_id
-    )
-    update_code_signing_settings(
-      use_automatic_signing: false,
-      code_sign_identity: "iPhone Distribution",
-      sdk: "iphoneos*",
-      profile_name: "match AppStore de.tum.cit.ase.artemis.ArtemisNotificationExtension",
-      bundle_identifier: notification_extension_identifier,
-      team_id: team_id,
-      targets: ["ArtemisNotificationExtension"]
-    )
-    update_code_signing_settings(
-      use_automatic_signing: false,
-      code_sign_identity: "iPhone Distribution",
-      sdk: "iphoneos*",
-      profile_name: "match AppStore de.tum.cit.ase.artemis.ArtemisWidgetExtension",
-      bundle_identifier: widget_extension_identifier,
-      team_id: team_id,
-      targets: ["ArtemisWidgetExtension"]
-    )
-    increment_build_number(
-      build_number: ENV['BUILD_NUMBER'],
-      xcodeproj: "Artemis.xcodeproj"
-    )
+    {
+      "Artemis" => app_identifier,
+      "ArtemisNotificationExtension" => notification_extension_identifier,
+      "ArtemisWidgetExtension" => widget_extension_identifier
+    }.each do |target, identifier|
+      use_distribution_signing(target: target, profile_name: "match AppStore #{identifier}", team_id: team_id)
+    end
+    build_number = ENV['BUILD_NUMBER'].to_s
+    UI.user_error!("BUILD_NUMBER must be set to the build number of this archive.") if build_number.empty?
+    set_project_build_setting("CURRENT_PROJECT_VERSION", build_number)
     export_options = {
       method: "app-store-connect",
       destination: "export",
@@ -167,11 +174,8 @@ platform :ios do
     FileUtils.mkdir_p([export_path, archive_logs_path])
     export_options_path = File.join(export_path, "ExportOptions.plist")
     File.write(export_options_path, export_options.to_plist)
-    # Keep Xcode's Ruby-based packaging tools independent of Bundler, as Gym does.
-    sh("/usr/bin/env", "-u", "RUBYLIB", "-u", "RUBYOPT", "-u", "BUNDLE_BIN_PATH",
-       "-u", "_ORIGINAL_GEM_PATH", "-u", "BUNDLE_GEMFILE", "-u", "GEM_HOME", "-u", "GEM_PATH",
-       "xcrun", "xcodebuild", "-exportArchive", "-archivePath", archive_path,
-       "-exportPath", export_path, "-exportOptionsPlist", export_options_path) do |status, output, _|
+    run_xcode_tool("xcodebuild", "-exportArchive", "-archivePath", archive_path,
+                   "-exportPath", export_path, "-exportOptionsPlist", export_options_path) do |status, output, _|
       File.write(File.join(archive_logs_path, "export.log"), output)
       UI.user_error!("Archive export failed (exit #{status.exitstatus}).") unless status.success?
     end
