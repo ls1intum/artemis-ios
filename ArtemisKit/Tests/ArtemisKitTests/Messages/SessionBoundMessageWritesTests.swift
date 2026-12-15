@@ -14,8 +14,8 @@ final class SessionBoundMessageWritesTests: XCTestCase {
     private var session: LoginSessionStub!
     private var repository: MessagesRepository!
 
-    override func setUpWithError() throws {
-        try super.setUpWithError()
+    override func setUp() async throws {
+        try await super.setUp()
         // Without a host the composer stores nothing, and the tests that expect nothing to be stored would prove nothing.
         _ = try XCTUnwrap(UserSessionFactory.shared.institution?.baseURL?.host(), "The tests need the host of a server")
         session = LoginSessionStub()
@@ -24,12 +24,12 @@ final class SessionBoundMessageWritesTests: XCTestCase {
         URLProtocol.registerClass(RecordingURLProtocol.self)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         URLProtocol.unregisterClass(RecordingURLProtocol.self)
         RecordingURLProtocol.reset()
         session = nil
         repository = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     func testDraftIsNotStoredAfterTheSessionEnded() throws {
@@ -221,7 +221,7 @@ final class SessionBoundMessageWritesTests: XCTestCase {
     }
 
     private func makeOfflineModel(sessionID: UUID?,
-                                  send: @escaping (String) async -> DataState<Message>)
+                                  send: @escaping @Sendable (String) async -> DataState<Message>)
     throws -> (offline: ConversationOfflineSectionModel, conversation: ConversationViewModel) {
         let conversation = makeConversation()
         let message = try repository.insertConversationOfflineMessage(host: host, courseId: courseId, conversationId: courseId,

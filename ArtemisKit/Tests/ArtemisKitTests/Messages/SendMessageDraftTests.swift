@@ -334,7 +334,7 @@ struct DraftMessagesService: MessagesService {
     var downloadResponse: DataState<Data> = .loading
     var search: @Sendable (String) async -> DataState<[Message]> = { _ in .loading }
     var unresolvedChannelIds: DataState<[Int64]> = .loading
-    var send: (String) async -> DataState<Message> = { _ in .loading }
+    var send: @Sendable (String) async -> DataState<Message> = { _ in .loading }
 
     func getConversations(for courseId: Int) async -> DataState<[Conversation]> { .loading }
     func updateIsConversationFavorite(for courseId: Int, and conversationId: Int64, isFavorite: Bool) async -> NetworkResponse { .loading }
