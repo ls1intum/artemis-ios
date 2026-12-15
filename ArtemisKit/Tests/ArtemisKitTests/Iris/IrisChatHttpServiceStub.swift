@@ -8,6 +8,7 @@ struct SolutionChoiceRequest: Equatable {
     let choice: IrisSolutionChoice
 }
 
+@MainActor
 final class IrisChatHttpServiceStub: IrisChatHttpService {
     var messages: DataState<[IrisMessageResponseDTO]>
     var choiceResult: DataState<IrisMessageResponseDTO> = .loading

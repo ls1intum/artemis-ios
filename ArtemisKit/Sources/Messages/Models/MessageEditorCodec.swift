@@ -153,8 +153,63 @@ struct MessageEditorCodec {
         return delimiter + content + delimiter
     }
 
+    /// Whether the text after the `&` at `ampersandIndex` forms a character reference (`&name;`, `&#123;`,
+    /// `&#x1F;`) that Markdown renderers would decode. Checked on Unicode scalars, because a combining mark after `;`
+    /// joins it into one `Character`. Digit counts are unbounded on purpose: Foundation also decodes overlong numeric
+    /// references. Shared by encoder and decoder so both agree on which `&` stay literal.
+    static func looksLikeCharacterReference(_ characters: [Character], afterAmpersandAt ampersandIndex: Int) -> Bool {
+        // Read scalars lazily, only as far as the reference shape goes, so many `&` stay linear.
+        var scalars = characters[(ampersandIndex + 1)...].lazy.flatMap(\.unicodeScalars).makeIterator()
+        func isASCIIDigit(_ scalar: Unicode.Scalar) -> Bool { ("0"..."9").contains(scalar) }
+        func isASCIIHexDigit(_ scalar: Unicode.Scalar) -> Bool { isASCIIDigit(scalar) || ("a"..."f").contains(scalar) || ("A"..."F").contains(scalar) }
+        func isASCIILetter(_ scalar: Unicode.Scalar) -> Bool { ("a"..."z").contains(scalar) || ("A"..."Z").contains(scalar) }
+        guard var scalar = scalars.next() else { return false }
+        let isBodyScalar: (Unicode.Scalar) -> Bool
+        if scalar == "#" {
+            guard let next = scalars.next() else { return false }
+            scalar = next
+            if scalar == "x" || scalar == "X" {
+                guard let digit = scalars.next() else { return false }
+                scalar = digit
+                isBodyScalar = isASCIIHexDigit
+            } else {
+                isBodyScalar = isASCIIDigit
+            }
+        } else {
+            guard isASCIILetter(scalar) else { return false }
+            isBodyScalar = { isASCIILetter($0) || isASCIIDigit($0) }
+        }
+        guard isBodyScalar(scalar) else { return false }
+        while let next = scalars.next() {
+            if next == ";" { return true }
+            guard isBodyScalar(next) else { return false }
+        }
+        return false
+    }
+
+    /// An underscore between two letters or digits never delimits emphasis, so it needs no escape. The neighbouring
+    /// scalars must be letters or numbers by general category: symbols such as `Ⓐ` count as punctuation in CommonMark.
+    static func isIntrawordUnderscore(_ characters: [Character], at index: Int) -> Bool {
+        guard index > 0, index + 1 < characters.count,
+              let before = characters[index - 1].unicodeScalars.last,
+              let after = characters[index + 1].unicodeScalars.first else {
+            return false
+        }
+        return isLetterOrNumber(before) && isLetterOrNumber(after)
+    }
+
+    private static func isLetterOrNumber(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.properties.generalCategory {
+        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+             .decimalNumber, .letterNumber, .otherNumber:
+            return true
+        default:
+            return false
+        }
+    }
+
     private static func escapeText(_ text: String) -> String {
-        let alwaysEscaped = Set(#"\`*_[]<>~|&$"#)
+        let alwaysEscaped = Set(#"\`*[]<>~|$"#)
         let characters = Array(text)
         var result = ""
         var atLineStart = true
@@ -170,7 +225,10 @@ struct MessageEditorCodec {
             let startsNumberedList = (character == "." || character == ")")
                 && onlyIndentAndDigits && hasDigits
                 && offset + 1 < characters.count && characters[offset + 1].isWhitespace
-            if alwaysEscaped.contains(character) || startsBlock || startsNumberedList { result += "\\" }
+            let needsEscape = alwaysEscaped.contains(character)
+                || (character == "_" && !isIntrawordUnderscore(characters, at: offset))
+                || (character == "&" && looksLikeCharacterReference(characters, afterAmpersandAt: offset))
+            if needsEscape || startsBlock || startsNumberedList { result += "\\" }
             result.append(character)
             if character == "\n" {
                 atLineStart = true

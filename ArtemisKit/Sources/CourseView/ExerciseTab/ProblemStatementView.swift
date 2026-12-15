@@ -39,7 +39,7 @@ struct ProblemStatementView: View {
         DataStateView(data: darkMode ? $viewModel.problemStatementRenderedDark : $viewModel.problemStatementRendered) {
             await viewModel.loadRenderedProblemStatement(darkMode: darkMode)
         } content: { html in
-            ArtemisWebView(
+            ProblemStatementWebView(
                 html: html,
                 contentHeight: $viewModel.webViewHeight,
                 isLoading: $viewModel.isWebViewLoading

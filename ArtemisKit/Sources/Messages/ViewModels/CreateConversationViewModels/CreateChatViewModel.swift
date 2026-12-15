@@ -8,11 +8,13 @@
 import Foundation
 import Common
 import SharedModels
+import Observation
 
 @MainActor
+@Observable
 class CreateChatViewModel: BaseViewModel {
 
-    @Published var searchText = "" {
+    var searchText = "" {
         didSet {
             if searchText.count > 2 {
                 searchResults = .loading
@@ -22,9 +24,9 @@ class CreateChatViewModel: BaseViewModel {
             }
         }
     }
-    @Published var searchResults: DataState<[ConversationUser]> = .done(response: [])
+    var searchResults: DataState<[ConversationUser]> = .done(response: [])
 
-    @Published var selectedUsers: [ConversationUser] = []
+    var selectedUsers: [ConversationUser] = []
 
     let courseId: Int
 

@@ -5,10 +5,10 @@
 //  Created by Anian Schleyer on 11.11.25.
 //
 
-import Combine
 import SharedModels
 import SwiftUI
 
+@MainActor
 @Observable
 class ConversationSearchViewModel {
     let conversationListViewModel: ConversationListViewModel
@@ -17,81 +17,86 @@ class ConversationSearchViewModel {
     var limitConversations = true
     var limitMessages = true
 
-    /// Search text to be used/modified by the view
+    /// Search text to be used/modified by the view. The messages are searched when it has not changed for the debounce time.
     var searchText = "" {
         didSet {
-            __searchText = searchText
-        }
-    }
-    /// Debounced state for searchText
-    private var debouncedSearchText = "" {
-        didSet {
-            Task {
-                await loadMessages()
-            }
+            scheduleSearch()
         }
     }
 
-    /// Helper variables for debouncing search text
-    @ObservationIgnored @Published private var __searchText = "" // swiftlint:disable:this identifier_name
-    @ObservationIgnored private var cancellables = Set<AnyCancellable>()
+    var messages = [Message]()
+    @ObservationIgnored private(set) var searchTask: Task<Void, Never>?
 
-    @MainActor var noResults: Bool {
+    private let messagesService: MessagesService
+    private let debounce: @Sendable () async throws -> Void
+
+    var noResults: Bool {
         conversations.isEmpty && !isLoading && messages.isEmpty
     }
 
-    @MainActor var conversations: ArraySlice<Conversation> {
+    var conversations: ArraySlice<Conversation> {
         conversationListViewModel.conversations.filter {
             $0.baseConversation.conversationName.localizedStandardContains(searchText)
         }
         .prefix(limitConversations ? 5 : .max)
     }
-    var messages = [Message]()
+
     var limitedMessages: ArraySlice<Message> {
         messages.prefix(limitMessages ? 3 : .max)
     }
 
-    init(conversationListViewModel: ConversationListViewModel) {
+    /// - Parameter debounce: Returns when the search text has been stable long enough, and throws when the task was cancelled.
+    init(conversationListViewModel: ConversationListViewModel,
+         messagesService: MessagesService = MessagesServiceFactory.shared,
+         debounce: @escaping @Sendable () async throws -> Void = { try await Task.sleep(for: .milliseconds(400)) }) {
         self.conversationListViewModel = conversationListViewModel
-        observeSearch()
+        self.messagesService = messagesService
+        self.debounce = debounce
+    }
+
+    deinit {
+        searchTask?.cancel()
     }
 }
 
 private extension ConversationSearchViewModel {
-    func observeSearch() {
-        $__searchText
-            .debounce(for: 0.4, scheduler: DispatchQueue.main)
-            .sink { [weak self] value in
-                guard let self else { return }
-                if debouncedSearchText != value {
-                    debouncedSearchText = value
-                }
-            }
-            .store(in: &cancellables)
-    }
-
-    func loadMessages() async {
-        guard !debouncedSearchText.isEmpty else {
+    /// Replaces the pending search by one for the current text.
+    func scheduleSearch() {
+        searchTask?.cancel()
+        let searchTerm = searchText
+        guard !searchTerm.isEmpty else {
+            searchTask = nil
             messages = []
+            isLoading = false
             return
         }
-
-        isLoading = true
-        defer {
-            isLoading = false
+        searchTask = Task { [weak self, debounce] in
+            do {
+                try await debounce()
+            } catch {
+                // Cancelled by a newer search text, which has its own task.
+                return
+            }
+            await self?.loadMessages(matching: searchTerm)
         }
+    }
 
-        let channelIds = await conversationListViewModel.conversations.map { $0.id }
-        let service = MessagesServiceFactory.shared
-
-        let result = await service.searchMessages(for: conversationListViewModel.parentViewModel.courseId,
-                                                  channelIds: channelIds,
-                                                  searchTerm: debouncedSearchText)
+    func loadMessages(matching searchTerm: String) async {
+        isLoading = true
+        let channelIds = conversationListViewModel.conversations.map { $0.id }
+        let result = await messagesService.searchMessages(for: conversationListViewModel.parentViewModel.courseId,
+                                                          channelIds: channelIds,
+                                                          searchTerm: searchTerm)
+        // A newer search text replaced this search while it was loading. The newer one owns the state.
+        guard !Task.isCancelled else {
+            return
+        }
+        isLoading = false
         switch result {
         case let .done(response: matches):
-            self.messages = matches
+            messages = matches
         default:
-            self.messages = []
+            messages = []
         }
     }
 }

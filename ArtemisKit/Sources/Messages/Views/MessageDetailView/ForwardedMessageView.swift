@@ -12,7 +12,7 @@ import SharedModels
 import SwiftUI
 
 struct ForwardedMessageView: View {
-    @ObservedObject var viewModel: ConversationViewModel
+    @Bindable var viewModel: ConversationViewModel
     let message: Message?
 
     var body: some View {

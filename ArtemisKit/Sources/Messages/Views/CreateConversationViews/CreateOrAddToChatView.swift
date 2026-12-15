@@ -9,6 +9,7 @@ import SwiftUI
 import SharedModels
 import DesignLibrary
 import Navigation
+import Extensions
 
 struct CreateOrAddToChatView: View {
 
@@ -21,7 +22,7 @@ struct CreateOrAddToChatView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(NavigationController.self) var navigationController
 
-    @StateObject var viewModel: CreateChatViewModel
+    @LazyViewModel var viewModel: CreateChatViewModel
 
     var configuration: Configuration
 

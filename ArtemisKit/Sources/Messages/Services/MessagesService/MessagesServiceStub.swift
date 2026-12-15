@@ -107,6 +107,22 @@ extension MessagesServiceStub: MessagesService {
         .loading
     }
 
+    func markConversationAsRead(for courseId: Int, and conversationId: Int64) async -> NetworkResponse {
+        .loading
+    }
+
+    func markAllConversationsAsRead(for courseId: Int) async -> NetworkResponse {
+        .loading
+    }
+
+    func grantChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse {
+        .loading
+    }
+
+    func revokeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse {
+        .loading
+    }
+
     func getMessages(for courseId: Int, and conversationId: Int64, filter: MessageRequestFilter, page: Int) async -> DataState<[Message]> {
         .done(response: messages)
     }
@@ -203,7 +219,7 @@ extension MessagesServiceStub: MessagesService {
         .loading
     }
 
-    func getMembersOfConversation(for courseId: Int, conversationId: Int64, page: Int) async -> DataState<[ConversationUser]> {
+    func getMembersOfConversation(for courseId: Int, conversationId: Int64, searchText: String, page: Int) async -> DataState<[ConversationUser]> {
         .loading
     }
 
@@ -216,6 +232,10 @@ extension MessagesServiceStub: MessagesService {
     }
 
     func uploadFile(for courseId: Int, and conversationId: Int64, file: Data, filename: String, mimeType: String) async -> DataState<String> {
+        .loading
+    }
+
+    func downloadFile(at url: URL) async -> DataState<Data> {
         .loading
     }
 

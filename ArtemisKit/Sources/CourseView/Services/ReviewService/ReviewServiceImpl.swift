@@ -250,13 +250,21 @@ struct ReviewServiceImpl: ReviewService {
         return source
     }
 
+    struct SubmittedFileRequest: APIRequest {
+        typealias Response = DataResponse
+
+        /// Percent-encoded path and query of a file of the signed-in server.
+        let resourceName: String
+
+        var method: HTTPMethod { .get }
+    }
+
     func getSubmittedFile(path: String) async throws -> Data {
         guard let baseURL = UserSessionFactory.shared.institution?.baseURL,
-              let url = Self.fileURL(for: path, baseURL: baseURL) else { throw ReviewError.invalidURL }
-        let (data, response) = try await URLSession.shared.data(from: url)
-        guard let response = response as? HTTPURLResponse else { throw ReviewError.http(0) }
-        guard (200..<300).contains(response.statusCode) else { throw ReviewError.map(statusCode: response.statusCode) }
-        return data
+              let url = Self.fileURL(for: path, baseURL: baseURL),
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { throw ReviewError.invalidURL }
+        let query = components.percentEncodedQuery.map { "?" + $0 } ?? ""
+        return try await send(SubmittedFileRequest(resourceName: components.percentEncodedPath + query)).data
     }
 
     /// Submitted files are only loaded from the server the student is signed in to.

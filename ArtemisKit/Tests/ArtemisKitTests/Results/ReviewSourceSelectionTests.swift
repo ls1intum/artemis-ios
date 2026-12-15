@@ -1,4 +1,5 @@
 import Foundation
+import SharedModels
 import XCTest
 @testable import CourseView
 
@@ -9,7 +10,7 @@ final class ReviewSourceSelectionTests: XCTestCase {
     @MainActor
     func testSourceBRemainsSelectedWhenACompletesLast() async {
         let server = ControlledSourceServer()
-        let service = ReviewServiceFixture(source: server.data)
+        let service = ReviewServiceFixture(source: { try await server.data($0) })
         let selection = ReviewSourceSelection()
         let first = Task { await selection.load(file: "A.java", reference: reference, commit: commit, service: service) }
         await server.waitForRequests(1)
@@ -27,7 +28,7 @@ final class ReviewSourceSelectionTests: XCTestCase {
     @MainActor
     func testSelectingBImmediatelyClearsAAndFailureDoesNotRestoreOldFile() async {
         let server = ControlledSourceServer()
-        let service = ReviewServiceFixture(source: server.data)
+        let service = ReviewServiceFixture(source: { try await server.data($0) })
         let selection = ReviewSourceSelection()
         let first = Task { await selection.load(file: "A.java", reference: reference, commit: commit, service: service) }
         await server.waitForRequests(1)
@@ -66,7 +67,7 @@ private actor ControlledSourceServer {
         await withCheckedContinuation { waiters.append((target, $0)) }
     }
 
-    func complete(file: String, result: Result<Data, Error>) {
+    func complete(file: String, result: Swift.Result<Data, Error>) {
         pending.removeValue(forKey: file)?.resume(with: result)
     }
 }

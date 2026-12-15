@@ -12,8 +12,10 @@ import SharedModels
 import SwiftUI
 import APIClient
 import Navigation
+import Observation
 
 @MainActor
+@Observable
 class ConversationInfoSheetViewModel: BaseViewModel {
     let course: CourseForOverviewDTO
 
@@ -27,11 +29,13 @@ class ConversationInfoSheetViewModel: BaseViewModel {
         }
     }
 
-    @Published var isAddMemberSheetPresented = false
-    @Published var members: DataState<[ConversationUser]> = .loading
-    @Published var page = 0
+    var isAddMemberSheetPresented = false
+    var members: DataState<[ConversationUser]> = .loading
+    var page = 0
+    /// What the user typed to find members by name or login.
+    var searchText = ""
 
-    private let messagesService: MessagesService
+    let messagesService: MessagesService
 
     init(course: CourseForOverviewDTO, conversation: Binding<Conversation>, messagesService: MessagesService = MessagesServiceFactory.shared) {
         self.course = course
@@ -116,47 +120,6 @@ extension ConversationInfoSheetViewModel {
             presentError(userFacingError: error)
         case let .done(response):
             conversation = response
-        }
-    }
-
-    func loadMembers() async {
-        members = await messagesService.getMembersOfConversation(for: course.id, conversationId: conversation.id, page: page)
-    }
-
-    func loadNextMemberPage() async {
-        page += 1
-        await loadMembers()
-    }
-
-    func loadPreviousMemberPage() async {
-        page -= 1
-        await loadMembers()
-    }
-
-    func removeMemberFromConversation(member: ConversationUser) async {
-        guard let username = member.login else {
-            presentError(userFacingError: UserFacingError(title: R.string.localizable.cantRemoveMembers()))
-            return
-        }
-
-        let result: NetworkResponse
-        switch conversation {
-        case .channel(let conversation):
-            result = await messagesService.removeMembersFromChannel(for: course.id, channelId: conversation.id, usernames: [username])
-        case .groupChat(let conversation):
-            result = await messagesService.removeMembersFromGroupChat(for: course.id, groupChatId: conversation.id, usernames: [username])
-        case .oneToOneChat, .unknown:
-            result = .failure(error: UserFacingError(title: R.string.localizable.conversationNotLoaded()))
-        }
-
-        switch result {
-        case .notStarted, .loading:
-            break
-        case .success:
-            await loadMembers()
-            await refreshConversation()
-        case .failure(let error):
-            presentError(userFacingError: UserFacingError(title: error.localizedDescription))
         }
     }
 

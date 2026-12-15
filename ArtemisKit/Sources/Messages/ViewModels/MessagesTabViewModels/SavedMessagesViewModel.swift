@@ -10,6 +10,7 @@ import Foundation
 import SharedModels
 import SwiftUI
 
+@MainActor
 @Observable
 class SavedMessagesViewModel {
     let service = MessagesServiceFactory.shared

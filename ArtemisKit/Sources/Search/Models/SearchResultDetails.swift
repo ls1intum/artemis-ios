@@ -9,7 +9,7 @@ import Foundation
 import Navigation
 import SwiftUI
 
-protocol SearchResultDetails: Decodable, Hashable {
+protocol SearchResultDetails: Decodable, Hashable, Sendable {
     var courseId: Int? { get }
     var courseName: String? { get }
 

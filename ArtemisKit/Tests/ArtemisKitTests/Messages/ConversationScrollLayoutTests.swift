@@ -117,6 +117,10 @@ final class ConversationScrollLayoutTests: XCTestCase {
         let previousKeyWindow = window.windowScene?.windows.first(where: \.isKeyWindow)
         window.rootViewController = controller
         window.makeKeyAndVisible()
+        // Finish the initial synchronous render before measuring asynchronous
+        // settling; a cold SwiftUI layout can otherwise consume the deadline.
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
         try await waitForLayout(controller, description: "The conversation scroll hierarchy is laid out") {
             guard let scrollView = self.conversationScrollViewCandidate(in: controller.view) else { return false }
             return scrollView.contentSize.height > scrollView.bounds.height + 200
@@ -171,7 +175,9 @@ final class ConversationScrollLayoutTests: XCTestCase {
                                until mutationIsVisible: () -> Bool) async throws {
         let clock = ContinuousClock()
         let startedAt = clock.now
-        let deadline = startedAt.advanced(by: .seconds(3))
+        // The first hosted conversation in the test process pays one-off warm-up costs, which took
+        // almost 3 seconds on CI runners. The loop returns as soon as the layout is stable.
+        let deadline = startedAt.advanced(by: .seconds(15))
         var previousSample: LayoutSample?
         var stableSamples = 0
         var totalSamples = 0

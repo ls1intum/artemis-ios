@@ -18,7 +18,7 @@ struct MessageCell: View {
     @Environment(\.messageUseFullWidth) var useFullWidth: Bool
     @Environment(NavigationController.self) var navigationController
 
-    @ObservedObject var conversationViewModel: ConversationViewModel
+    @Bindable var conversationViewModel: ConversationViewModel
 
     @Binding var message: DataState<BaseMessage>
 
@@ -37,7 +37,7 @@ struct MessageCell: View {
                     Text(title)
                         .fontWeight(.bold)
                 }
-                ArtemisMarkdownView(string: content.surroundingMarkdownImagesWithNewlines())
+                ArtemisMarkdownView(string: LectureSlideReference.rendering(content).surroundingMarkdownImagesWithNewlines())
                     .opacity(isMessageOffline ? 0.5 : 1)
                     .messageUrlHandler(conversationViewModel: conversationViewModel,
                                        cellViewModel: viewModel)
@@ -263,7 +263,7 @@ private extension MessageCell {
                 openThread(showErrorOnFailure: true)
             } label: {
                 Label {
-                    Text("^[\(answerCount) \(R.string.localizable.reply())](inflect: true)")
+                    Text(R.string.localizable.replyCount(answerCount))
                 } icon: {
                     Image(systemName: "arrow.turn.down.right")
                 }

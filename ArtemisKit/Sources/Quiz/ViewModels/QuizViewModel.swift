@@ -9,12 +9,16 @@ import Common
 import Foundation
 import SharedModels
 
+@MainActor
 @Observable
 class QuizViewModel {
     var lastSubmissionResults: DataState<[DTO.SubmittedAnswerAfterEvaluation]> = .loading
     var lastSubmissionResult: DataState<DTO.SubmittedAnswerAfterEvaluation> = .loading
 
     var isReadOnly = false
+
+    /// Whether the inputs of the current question reject changes.
+    @MainActor var locksAnswerEditing: Bool { hasSubmitted }
 
     var hasSubmitted: Bool {
         if isReadOnly { return true }

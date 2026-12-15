@@ -6,15 +6,16 @@
 //
 
 import DesignLibrary
+import Extensions
 import PushNotifications
 import SwiftUI
 
 struct NotificationView: View {
-    @State private var viewModel: NotificationViewModel
+    @LazyViewModel private var viewModel: NotificationViewModel
     @Environment(\.dismiss) private var dismiss
 
     init(courseId: Int) {
-        _viewModel = State(initialValue: NotificationViewModel(courseId: courseId))
+        _viewModel = LazyViewModel(wrappedValue: NotificationViewModel(courseId: courseId))
     }
 
     var body: some View {

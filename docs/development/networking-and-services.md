@@ -54,7 +54,9 @@ init(courseService: CourseService = CourseServiceFactory.shared) { ... }
 
 **NET-1 `APIClient` is the only way to the Artemis server.** All HTTP requests to the server MUST use the generated OpenAPI client or `APIClient.sendRequest`. You MUST NOT create a `URLSession`, a `URLSessionConfiguration`, a `URLRequest` for the server, or a custom transport. Do not add a networking library. Do not attach tokens or cookies yourself.
 
-*Legacy:* `MessageAttachmentViewModel` and `LectureServiceImpl` use `URLSession` for downloads and media that `APIClient` cannot express, and `AppDelegate` reads the cookie storage of `URLSession.shared`. They are not a precedent. If you believe that a new case needs it, say why in the pull request and ask for approval before you write the code. Prefer extending `APIClient` in the core modules.
+*Exception:* Lecture media (`LectureMediaDownloader` and `LectureMediaProxy` in `CourseView/LectureTab`) is fetched with its own ephemeral `URLSession`, and it attaches the session token itself. This is deliberate. `APIClient` installs the token as a domain-wide cookie, and AVFoundation adds cookies from its own store even when it is given none, so a media URL that redirects to another host could receive the token. The private session has no cookie or credential storage, sends the token only to the Artemis origin, and drops it on a redirect to another origin (`LectureMediaRequestPolicy`). Everything else, including binary downloads (`DataResponse` of `APIClient`), goes through `APIClient`.
+
+*Legacy:* `AppDelegate` reads the cookie storage of `URLSession.shared`. It is not a precedent. If you believe that a new case needs its own `URLSession`, say why in the pull request and ask for approval before you write the code. Prefer extending `APIClient` in the core modules.
 
 **NET-2 Services have the standard shape.** Every group of related endpoints is a service:
 - a `protocol <Name>Service` in `<Name>Service.swift`,

@@ -6,18 +6,19 @@
 //
 
 import APIClient
-import Combine
 import Common
 import Foundation
+import Observation
 import SharedModels
 import SwiftUI
 import UserStore
 
 @MainActor
+@Observable
 class MessagesAvailableViewModel: BaseViewModel {
 
-    @Published var allConversations: DataState<[Conversation]> = .loading
-    @Published var isCodeOfConductPresented = false
+    var allConversations: DataState<[Conversation]> = .loading
+    var isCodeOfConductPresented = false
 
     var isDirectMessagingEnabled: Bool {
         course.courseInformationSharingConfiguration == .communicationAndMessaging
@@ -29,7 +30,7 @@ class MessagesAvailableViewModel: BaseViewModel {
     private let messagesService: MessagesService
     private let userSession: UserSession
 
-    private var subscriptions = Set<AnyCancellable>()
+    @ObservationIgnored private var socketTasks: [Task<Void, Never>] = []
 
     init(
         course: CourseForOverviewDTO,
@@ -50,12 +51,12 @@ class MessagesAvailableViewModel: BaseViewModel {
                                                object: nil)
     }
 
-    deinit {
+    // The socket handler belongs to the main actor, so the model leaves on it as well.
+    isolated deinit {
         SocketConnectionHandler.shared.cancelSubscriptions()
-        subscriptions.forEach {
+        socketTasks.forEach {
             $0.cancel()
         }
-        subscriptions = []
     }
 
     func subscribeToWebsocketUpdates() {
@@ -64,34 +65,33 @@ class MessagesAvailableViewModel: BaseViewModel {
             return
         }
 
-        guard subscriptions.isEmpty else {
+        guard socketTasks.isEmpty else {
             // Already subscribed
             return
         }
 
         let socketConnection = SocketConnectionHandler.shared
 
-        socketConnection
-            .conversationPublisher
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] conversationWebsocketDTO in
-                guard let self else {
-                    return
+        let conversations = socketConnection.conversations()
+        let messages = socketConnection.messages()
+        socketTasks = [
+            Task { [weak self] in
+                for await conversationWebsocketDTO in conversations {
+                    guard let self else {
+                        return
+                    }
+                    onConversationMembershipMessageReceived(conversationWebsocketDTO: conversationWebsocketDTO)
                 }
-                onConversationMembershipMessageReceived(conversationWebsocketDTO: conversationWebsocketDTO)
-            }
-            .store(in: &subscriptions)
-
-        socketConnection
-            .messagePublisher
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] messageWebsocketDTO in
-                guard let self else {
-                    return
+            },
+            Task { [weak self] in
+                for await messageWebsocketDTO in messages {
+                    guard let self else {
+                        return
+                    }
+                    onNewSocketMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
                 }
-                onNewSocketMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
             }
-            .store(in: &subscriptions)
+        ]
 
         socketConnection.subscribeToMembershipNotifications(courseId: courseId, userId: userId)
         socketConnection.subscribeToChannelNotifications(courseId: courseId)
@@ -191,12 +191,40 @@ class MessagesAvailableViewModel: BaseViewModel {
             }
         }
     }
+
+    /// Whether a conversation has unread messages, that is whether marking all conversations as read changes anything.
+    var hasUnreadConversations: Bool {
+        allConversations.value?.contains { ($0.baseConversation.unreadMessagesCount ?? 0) > 0 } ?? false
+    }
+
+    /// Marks every conversation of the course as read and shows what the server says afterwards, so that the unread
+    /// counts never differ from it. Does nothing while another request runs, so that a double tap sends one request.
+    func markAllConversationsAsRead() async {
+        guard hasUnreadConversations, !isLoading else {
+            return
+        }
+        isLoading = true
+        let result = await messagesService.markAllConversationsAsRead(for: courseId)
+        switch result {
+        case .notStarted, .loading:
+            break
+        case .success:
+            await loadConversations()
+        case .failure(let error):
+            if let apiClientError = error as? APIClientError {
+                presentError(userFacingError: UserFacingError(error: apiClientError))
+            } else {
+                presentError(userFacingError: UserFacingError(title: error.localizedDescription))
+            }
+        }
+        isLoading = false
+    }
 }
 
 // MARK: Functions to handle new conversation received socket
 
-private extension MessagesAvailableViewModel {
-    func onConversationMembershipMessageReceived(conversationWebsocketDTO: ConversationWebsocketDTO) {
+extension MessagesAvailableViewModel {
+    private func onConversationMembershipMessageReceived(conversationWebsocketDTO: ConversationWebsocketDTO) {
         switch conversationWebsocketDTO.action {
         case .create, .update:
             handleUpdateOrCreate(updatedOrNewConversation: conversationWebsocketDTO.conversation)
@@ -207,14 +235,14 @@ private extension MessagesAvailableViewModel {
         }
     }
 
-    func onNewSocketMessageReceived(messageWebsocketDTO: MessageWebsocketDTO) {
+    private func onNewSocketMessageReceived(messageWebsocketDTO: MessageWebsocketDTO) {
         if case .create = messageWebsocketDTO.action,
            let conversation = messageWebsocketDTO.post.conversation {
             handleNewMessage(conversationWithNewMessage: conversation)
         }
     }
 
-    func handleUpdateOrCreate(updatedOrNewConversation: Conversation) {
+    private func handleUpdateOrCreate(updatedOrNewConversation: Conversation) {
         guard var conversations = allConversations.value else {
             // conversations not loaded yet
             return
@@ -230,7 +258,7 @@ private extension MessagesAvailableViewModel {
         allConversations = .done(response: conversations)
     }
 
-    func handleDelete(deletedConversation: Conversation) {
+    private func handleDelete(deletedConversation: Conversation) {
         guard var conversations = allConversations.value else {
             // conversations not loaded yet
             return
@@ -239,6 +267,8 @@ private extension MessagesAvailableViewModel {
         allConversations = .done(response: conversations)
     }
 
+    /// Counts a new message as unread unless the conversation is muted: the server does not count messages for muted
+    /// participants, so a count here would disagree with the next reload.
     func handleNewMessage(conversationWithNewMessage: Conversation) {
         guard var conversations = allConversations.value else {
             // conversations not loaded yet
@@ -251,7 +281,9 @@ private extension MessagesAvailableViewModel {
         var conversation = conversations[conversationIndex].baseConversation
 
         conversation.lastMessageDate = conversationWithNewMessage.baseConversation.lastMessageDate
-        conversation.unreadMessagesCount = (conversation.unreadMessagesCount ?? 0) + 1
+        if !(conversation.isMuted ?? false) {
+            conversation.unreadMessagesCount = (conversation.unreadMessagesCount ?? 0) + 1
+        }
 
         guard let updatedConversation = Conversation(conversation: conversation) else {
             log.error("Error adding new message to conversation")

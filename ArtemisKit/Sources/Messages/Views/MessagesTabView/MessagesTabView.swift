@@ -10,13 +10,14 @@ import Common
 import DesignLibrary
 import SharedModels
 import SwiftUI
+import Extensions
 
 public struct MessagesTabView: View {
 
-    @StateObject private var viewModel: MessagesTabViewModel
+    @LazyViewModel private var viewModel: MessagesTabViewModel
 
     public init(course: CourseForOverviewDTO) {
-        self._viewModel = StateObject(wrappedValue: MessagesTabViewModel(course: course))
+        self._viewModel = LazyViewModel(wrappedValue: MessagesTabViewModel(course: course))
     }
 
     public var body: some View {

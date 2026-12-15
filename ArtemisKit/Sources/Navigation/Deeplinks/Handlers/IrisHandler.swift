@@ -25,8 +25,6 @@ struct IrisHandler: Deeplink {
     }
 
     func handle(with navigationController: NavigationController) {
-        Task(priority: .userInitiated) {
-            await navigationController.goToIrisSession(courseId: courseId, sessionId: sessionId)
-        }
+        navigationController.goToIrisSession(courseId: courseId, sessionId: sessionId)
     }
 }

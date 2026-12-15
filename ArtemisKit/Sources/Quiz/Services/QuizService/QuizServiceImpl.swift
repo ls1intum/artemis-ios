@@ -52,13 +52,19 @@ struct QuizServiceImpl: QuizService {
         }
     }
 
-    func loadTrainingQuestions(courseId: Int) async -> DataState<[DTO.QuizQuestionTraining]> {
+    func loadTrainingPage(courseId: Int, request: TrainingPageRequest) async -> DataState<TrainingPage> {
         await client.call { client in
-            try await client
+            let ok = try await client
                 .getQuizQuestionsForPractice(path: .init(courseId: Int64(courseId)),
-                                             query: .init(isNewSession: true),
-                                             body: .json([]))
-                .ok.body.json
+                                             query: .init(page: request.page,
+                                                          size: TrainingPageRequest.size,
+                                                          sort: ["id,asc"],
+                                                          isNewSession: request.isNewSession),
+                                             body: .json(request.questionIDs))
+                .ok
+            // The server announces further pages only in this header. Continuing without it could skip questions.
+            guard let hasNext = ok.headers.xHasNext else { throw TrainingError.missingPagingHeader }
+            return TrainingPage(questions: try ok.body.json, hasNext: hasNext)
         }
     }
 
@@ -82,6 +88,19 @@ struct QuizServiceImpl: QuizService {
         await client.call { client in
             try await client.getQuizTrainingLeaderboard(path: .init(courseId: Int64(courseId)))
                 .ok.body.json
+        }
+    }
+
+    func loadLeaderboardVisibility() async -> DataState<Bool?> {
+        await client.call { client in
+            try await client.getLeaderboardSettings().ok.body.json.showInLeaderboard
+        }
+    }
+
+    func updateLeaderboardVisibility(_ isVisible: Bool) async -> DataState<Bool> {
+        await client.call { client in
+            _ = try await client.updateLeaderboardSettings(body: .json(.init(showInLeaderboard: isVisible))).ok
+            return isVisible
         }
     }
 }

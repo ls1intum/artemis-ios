@@ -8,42 +8,51 @@
 import APIClient
 import Foundation
 import Common
-import Combine
 import Extensions
+import Observation
 import PushNotifications
 import SharedModels
 import SharedServices
 import UserStore
 import UserNotifications
 
+@MainActor
+@Observable
 class ConversationViewModel: BaseViewModel {
 
     let course: CourseForOverviewDTO
 
-    @Published var conversation: Conversation
+    var conversation: Conversation
 
-    @Published var messages: Set<IdentifiableMessage> = []
+    var messages: Set<IdentifiableMessage> = []
     /// Tracks added and removed messages.
-    var diff = 0
-    private var page = 0
+    @ObservationIgnored var diff = 0
+    /// The page that `loadEarlierMessages` continues from. After a short page it steps back, so the next load retries it.
+    @ObservationIgnored var page = 0
+    /// The highest page loaded so far, which a reconcile fetches again.
+    @ObservationIgnored var highestLoadedPage = 0
+    /// Increases whenever the loaded messages are replaced as a whole, so loads that started before are dropped.
+    @ObservationIgnored var loadGeneration = 0
 
-    @Published var forwardedSourcePosts: [ForwardedMessagesGroupDTO] = []
+    var forwardedSourcePosts: [ForwardedMessagesGroupDTO] = []
 
-    @Published var offlineMessages: [ConversationOfflineMessageModel] = []
+    var offlineMessages: [ConversationOfflineMessageModel] = []
 
-    @Published var filter: MessageRequestFilter = .init() {
+    var filter: MessageRequestFilter = .init() {
         didSet {
             isLoadingMessages = true
             diff = 0
             page = 0
+            highestLoadedPage = 0
+            loadGeneration += 1
             Task {
                 await loadMessages(keepingOldMessages: false)
             }
         }
     }
-    @Published var isConversationInfoSheetPresented = false
-    @Published var selectedMessageId: Int64?
-    @Published var isLoadingMessages = true
+    var isConversationInfoSheetPresented = false
+    var selectedMessageId: Int64?
+    var isLoadingMessages = true
 
     var isAllowedToPost: Bool {
         guard let channel = conversation.baseConversation as? Channel else {
@@ -60,10 +69,14 @@ class ConversationViewModel: BaseViewModel {
         return true
     }
 
-    var shouldScrollToId: String?
-    var subscription: AnyCancellable?
+    @ObservationIgnored var shouldScrollToId: String?
+    @ObservationIgnored var socketTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var ownMessageTask: Task<Void, Never>?
+    @ObservationIgnored var reconnectTask: Task<Void, Never>?
+    /// The websocket messages that arrived while a reconcile is loading. `nil` while none is running.
+    @ObservationIgnored var missedEventsDuringReconcile: [MessageWebsocketDTO]?
 
-    fileprivate let messagesRepository: MessagesRepository
+    let messagesRepository: MessagesRepository
     let messagesService: MessagesService
     private let userSession: UserSession
 
@@ -98,6 +111,7 @@ class ConversationViewModel: BaseViewModel {
                                                name: .favoriteConversationChanged,
                                                object: nil)
 
+        listen(toConnectionEvents: SocketConnectionHandler.shared.connectionEvents())
         Task {
             await loadMessages()
             await removeAssociatedNotifications()
@@ -105,7 +119,22 @@ class ConversationViewModel: BaseViewModel {
     }
 
     deinit {
-        subscription?.cancel()
+        socketTask?.cancel()
+        ownMessageTask?.cancel()
+        reconnectTask?.cancel()
+    }
+
+    /// Applies the messages of this conversation that arrive on `messages` until the stream ends.
+    func listen(to messages: AsyncStream<MessageWebsocketDTO>) {
+        socketTask?.cancel()
+        socketTask = Task { [weak self] in
+            for await messageWebsocketDTO in messages {
+                guard let self else {
+                    return
+                }
+                onMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
+            }
+        }
     }
 
     /// Saves changes to offline saved data. Call this whenever the view is dismissed.
@@ -131,52 +160,9 @@ extension ConversationViewModel {
 
     // MARK: Load
 
-    func loadEarlierMessages() async {
-        // Loading history must not replay the scroll requested by a previous incoming message.
-        shouldScrollToId = nil
-        let (quotient, _) = diff.quotientAndRemainder(dividingBy: MessagesServiceImpl.GetMessagesRequest.size)
-        page += 1 + quotient
-        await loadMessages()
-    }
-
-    func loadMessages(keepingOldMessages: Bool = true) async {
-        defer {
-            isLoadingMessages = false
-        }
-
-        let result = await messagesService.getMessages(for: course.id, and: conversation.id, filter: filter, page: page)
-        switch result {
-        case .loading:
-            break
-        case let .done(response: response):
-            // Keep existing members in new, i.e., update existing members in messages.
-            messages = Set(response.map(IdentifiableMessage.init))
-                .union(keepingOldMessages ? messages : [])
-            if page > 0, response.count < MessagesServiceImpl.GetMessagesRequest.size {
-                page -= 1
-            }
-            diff = 0
-            await loadForwardedMessages()
-        case let .failure(error: error):
-            presentError(userFacingError: error)
-        }
-    }
-
-    func loadForwardedMessages(forceIds: [Int64] = []) async {
-        let messagesWithForwarded = messages.filter { $0.rawValue.hasForwardedMessages ?? false }
-        let loadedIds = Set(forwardedSourcePosts.map(\.id))
-        let missingIds = messagesWithForwarded.map(\.id).filter { !loadedIds.contains($0) } + forceIds
-        if !missingIds.isEmpty {
-            let result = await messagesService.getForwardedMessages(for: missingIds, courseId: course.id)
-            switch result {
-            case .loading:
-                break
-            case .failure(let error):
-                presentError(userFacingError: error)
-            case .done(let response):
-                forwardedSourcePosts += response
-            }
-        }
+    /// Applies `missedEvents` without loading forwarded previews, which the caller loads silently once afterwards.
+    func replay(_ missedEvents: [MessageWebsocketDTO]) {
+        missedEvents.forEach { onMessageReceived(messageWebsocketDTO: $0, loadingForwardedMessages: false) }
     }
 
     func loadMessage(messageId: Int64) async -> DataState<Message> {
@@ -244,14 +230,7 @@ private extension ConversationViewModel {
 
     func subscribeToConversationTopic() {
         let socketConnection = SocketConnectionHandler.shared
-        subscription = socketConnection
-            .messagePublisher
-            .sink { [weak self] messageWebsocketDTO in
-                guard let self else {
-                    return
-                }
-                onMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
-            }
+        listen(to: socketConnection.messages())
 
         if conversation.baseConversation.type == .channel,
            let channel = conversation.baseConversation as? Channel,
@@ -261,10 +240,22 @@ private extension ConversationViewModel {
             socketConnection.subscribeToConversationNotifications(userId: id)
         }
 
-        NotificationCenter.default.addObserver(self,
-                                               selector: #selector(onOwnMessageSent(notification:)),
-                                               name: .newMessageSent,
-                                               object: nil)
+        listenForOwnMessages()
+    }
+
+    /// Shows the messages that this user sends, without waiting for the websocket to deliver them.
+    func listenForOwnMessages() {
+        ownMessageTask = Task { [weak self] in
+            for await notification in NotificationCenter.default.notifications(named: .newMessageSent) {
+                guard let self else {
+                    return
+                }
+                guard let message = notification.userInfo?["message"] as? Message else {
+                    continue
+                }
+                onMessageReceived(messageWebsocketDTO: .init(post: message, action: .create, notification: nil))
+            }
+        }
     }
 
     func fetchOfflineMessages() {
@@ -283,35 +274,25 @@ private extension ConversationViewModel {
 
     // MARK: Receive message
 
-    func onMessageReceived(messageWebsocketDTO: MessageWebsocketDTO) {
+    func onMessageReceived(messageWebsocketDTO: MessageWebsocketDTO, loadingForwardedMessages: Bool = true) {
         // Guard message corresponds to conversation
         guard messageWebsocketDTO.post.conversation?.id == conversation.id else {
             return
         }
-        DispatchQueue.main.async {
-            switch messageWebsocketDTO.action {
-            case .create:
-                self.handle(new: messageWebsocketDTO.post)
-            case .update:
-                self.handle(update: messageWebsocketDTO.post)
-            case .delete:
-                self.handle(delete: messageWebsocketDTO.post)
-            default:
-                return
-            }
+        missedEventsDuringReconcile?.append(messageWebsocketDTO)
+        switch messageWebsocketDTO.action {
+        case .create:
+            handle(new: messageWebsocketDTO.post, loadingForwardedMessages: loadingForwardedMessages)
+        case .update:
+            handle(update: messageWebsocketDTO.post)
+        case .delete:
+            handle(delete: messageWebsocketDTO.post)
+        default:
+            return
         }
     }
 
-    @objc
-    func onOwnMessageSent(notification: Foundation.Notification) {
-        if let message = notification.userInfo?["message"] as? Message {
-            DispatchQueue.main.async {
-                self.onMessageReceived(messageWebsocketDTO: .init(post: message, action: .create, notification: nil))
-            }
-        }
-    }
-
-    func handle(new message: Message) {
+    func handle(new message: Message, loadingForwardedMessages: Bool = true) {
         // Only insert message if it matches current filter
         guard filter.messageMatchesSelectedFilter(message) else {
             return
@@ -320,6 +301,9 @@ private extension ConversationViewModel {
         let (inserted, _) = messages.insert(.message(message))
         if inserted {
             diff += 1
+        }
+        guard loadingForwardedMessages else {
+            return
         }
         Task {
             await loadForwardedMessages()
@@ -382,18 +366,5 @@ private extension ConversationViewModel {
 extension SendMessageViewModelDelegate {
     init(_ conversationViewModel: ConversationViewModel) {
         self.init(presentError: conversationViewModel.presentError, sendMessageWithResult: conversationViewModel.sendMessage)
-    }
-}
-
-// MARK: - ConversationViewModel+ConversationOfflineSectionModelDelegate
-
-extension ConversationOfflineSectionModelDelegate {
-    init(_ conversationViewModel: ConversationViewModel) {
-        self.didSendOfflineMessage = { message in
-            if let index = conversationViewModel.offlineMessages.firstIndex(of: message) {
-                let message = conversationViewModel.offlineMessages.remove(at: index)
-                conversationViewModel.messagesRepository.delete(conversationOfflineMessage: message)
-            }
-        }
     }
 }

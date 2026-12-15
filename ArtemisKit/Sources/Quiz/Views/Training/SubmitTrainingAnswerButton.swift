@@ -5,7 +5,7 @@
 //  Created by Anian Schleyer on 07.06.26.
 //
 
-import DesignLibrary
+import Foundation
 import SharedModels
 import SwiftUI
 
@@ -16,57 +16,30 @@ struct SubmitTrainingAnswerButton: View {
     let isRated: Bool?
     let answer: DTO.SubmittedAnswerFromLiveClient
 
-    @State private var isLoading = false
-
     var body: some View {
-        Spacer()
+        Color.clear
+            .frame(height: 0)
+            .onAppear { viewModel.updateDraft(answer) }
+            .onChange(of: answer) { _, newAnswer in viewModel.updateDraft(newAnswer) }
             .toolbar {
-                ToolbarItem(placement: .bottomBar) {
-                    Button {
-                        if case .done = viewModel.lastSubmissionResult {
-                            viewModel.goToNextQuestion()
-                        } else {
-                            submit()
+                if viewModel.phase == .answering || viewModel.phase == .submitting {
+                    ToolbarItem(placement: .bottomBar) {
+                        Button(action: submit) {
+                            if viewModel.phase == .submitting {
+                                ProgressView(R.string.localizable.trainingSubmitting())
+                            } else {
+                                Text(R.string.localizable.submit())
+                            }
                         }
-                    } label: {
-                        if case .done = viewModel.lastSubmissionResult {
-                            Text(R.string.localizable.nextQuestion())
-                        } else {
-                            Text(R.string.localizable.submit())
-                        }
+                        .buttonStyle(.glassProminent)
+                        .disabled(viewModel.phase == .submitting || questionId == nil || isRated == nil)
                     }
-                    .buttonStyle(.glassProminent)
-                    .disabled(isLoading)
-                    .loadingIndicator(isLoading: $isLoading)
-                }
-            }
-            .alert(R.string.localizable.failedToSubmit(), isPresented: .init(
-                get: {
-                    if case .failure = viewModel.lastSubmissionResult {
-                        return true
-                    } else {
-                        return false
-                    }
-                }, set: { newValue in
-                    if !newValue {
-                        viewModel.lastSubmissionResult = .loading
-                    }
-                })
-            ) {
-                Button(R.string.localizable.ok()) {}
-                Button(R.string.localizable.retry()) {
-                    submit()
                 }
             }
     }
 
-    func submit() {
-        isLoading = true
-        Task {
-            await viewModel.submitAnswer(questionId: questionId ?? -1,
-                                         isRated: isRated ?? false,
-                                         answer: answer)
-            isLoading = false
-        }
+    private func submit() {
+        guard let questionId, let isRated else { return }
+        Task { await viewModel.submitAnswer(questionId: questionId, isRated: isRated, answer: answer) }
     }
 }

@@ -3,18 +3,21 @@
 The compiler and SwiftLint enforce part of this. SwiftLint runs in strict mode (`scripts/lint.sh`), configured in [`.swiftlint.yml`](../../.swiftlint.yml). CI fails on any lint violation and on any compiler or tool warning.
 Follow the [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/) for everything that is not covered here.
 
-The package uses the Swift 6 toolchain with the Swift 5 language mode while the concurrency migration is in progress. Write new code so that it is also correct under strict concurrency checking.
+The package and the app targets build in the Swift 6 language mode, so the compiler reports a data race as an error. The core modules are built the same way.
 
 ## Rules
 
 **SWIFT-1 Use Observation.** Observable state is an `@Observable` class. A view owns its view model with `@State` and receives it with `@Bindable` or as a plain property. New code MUST NOT use `ObservableObject`, `@Published`, `@StateObject`, `@ObservedObject`, `@EnvironmentObject` or Combine pipelines. Mark view models and other types that drive UI with `@MainActor`.
+- `@State private var model = Model()` evaluates its default value once. A view model that needs arguments from the initializer MUST be declared with `@LazyViewModel` (module `Extensions`) instead. `@State` evaluates a value that the initializer assigns every time the parent builds the view, so a view model that loads data or subscribes in its initializer would do that again on every update of the parent.
+- `@ObservationIgnored` belongs on stored `var`s that must not trigger view updates (cancellables, tasks, counters, callbacks). `@Observable` never observes a `let`, with or without `private`, so do not annotate it.
 
-*Legacy:* `BaseViewModel` of the core modules is an `ObservableObject`, and the view models that inherit from it (the `Messages` view models, `CourseViewModel`, `ModelingExerciseViewModel`, `LectureDetailViewModel`) still use `@Published`, `@StateObject` and `@ObservedObject`, some with Combine pipelines. The migration needs an `@Observable` replacement of `BaseViewModel` in the core modules (`ARCH-4`). Until then, do not copy this pattern, and do not write a new view model on `BaseViewModel`. `RootViewModel` still reads the `objectWillChange` publisher of `UserSession` for the same reason.
+*Legacy:* `BaseViewModel` of the core modules is `@Observable` since 22.0.0, and its subclasses add `@Observable` themselves. `UserSession` is `@Observable` since 23.0.0. The app no longer uses Combine, so do not add it back.
 
 **SWIFT-2 Use structured concurrency.** Write asynchronous code with `async`/`await`.
 - You MUST NOT use completion handlers, `DispatchQueue`, `OperationQueue`, `Timer`-driven polling, or `Thread.sleep` in new code. Use `Task.sleep(for:)` and `AsyncSequence`.
 - Start work from `.task` or `.task(id:)`. A plain `Task { }` is allowed in an event handler. Keep its handle if it must be cancelled, and cancel it when it is replaced or when the owner goes away.
-- `Task.detached` and `@unchecked Sendable` MUST NOT be used without a comment that states the invariant that makes them safe.
+- `Task.detached`, `@unchecked Sendable`, `nonisolated(unsafe)` and `MainActor.assumeIsolated` MUST NOT be used without a comment that states the invariant that makes them safe.
+- Data that crosses an isolation boundary is `Sendable`: service protocols are `Sendable` and their implementations are `final` with immutable state, models are value types, and a closure that runs on another thread is `@Sendable`. State that several threads change sits behind a `Mutex` (module `Synchronization`) or in an actor.
 - Treat `CancellationError` as normal control flow, not as a failure to show.
 
 **SWIFT-3 Zero warnings, zero lint violations.** Build and test output MUST contain no compiler warnings. SwiftLint `--strict` MUST report nothing. Fix the cause. You MUST NOT silence a warning with a blanket suppression or by disabling a rule for a file or a module. A `// swiftlint:disable:next <rule>` is allowed for one line and MUST be followed by a comment that says why. Do not change `.swiftlint.yml` to make a change pass.

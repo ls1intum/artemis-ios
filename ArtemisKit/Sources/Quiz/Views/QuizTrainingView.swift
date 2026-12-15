@@ -11,12 +11,15 @@ public struct QuizTrainingView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: LeaderboardViewModel
+    /// Owned here so that leaving the questions and coming back resumes the same session.
+    @State private var session: QuizTrainingViewModel
 
     let courseId: Int
 
-    public init(courseId: Int) {
+    public init(courseId: Int, scorePrecision: Int = 1) {
         self.courseId = courseId
         self._viewModel = State(initialValue: LeaderboardViewModel(courseId: courseId))
+        self._session = State(initialValue: QuizTrainingViewModel(courseId: courseId, scorePrecision: scorePrecision))
     }
 
     public var body: some View {
@@ -35,17 +38,19 @@ public struct QuizTrainingView: View {
                 }
                 ToolbarItem(placement: .bottomBar) {
                     NavigationLink {
-                        QuizTraingQuestionsView(courseId: courseId)
+                        QuizTraingQuestionsView(viewModel: session)
                     } label: {
                         HStack(alignment: .center, spacing: .m) {
                             Image(systemName: "dumbbell")
-                            Text(R.string.localizable.startTraining())
+                            Text(session.hasActiveSession
+                                 ? R.string.localizable.resumeTraining()
+                                 : R.string.localizable.startTraining())
                         }
                         .padding(.trailing, .s)
                     }
                     .labelStyle(.titleAndIcon)
                     .buttonStyle(.glassProminent)
-                    .disabled(!canStartRated)
+                    .disabled(!canStartRated && !session.hasActiveSession)
                 }
             }
         }

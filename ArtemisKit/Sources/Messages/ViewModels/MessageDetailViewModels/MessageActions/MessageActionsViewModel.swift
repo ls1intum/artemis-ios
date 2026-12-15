@@ -11,9 +11,10 @@ import Navigation
 import SharedModels
 import SwiftUI
 
+@MainActor
 @Observable
 class MessageActionsViewModel {
-    @ObservationIgnored @ObservedObject var conversationViewModel: ConversationViewModel
+    @ObservationIgnored var conversationViewModel: ConversationViewModel
     @ObservationIgnored @Binding var message: DataState<BaseMessage>
     let service = MessagesServiceFactory.shared
 

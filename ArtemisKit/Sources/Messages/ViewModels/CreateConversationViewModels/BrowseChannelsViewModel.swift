@@ -8,11 +8,13 @@
 import Foundation
 import Common
 import SharedModels
+import Observation
 
 @MainActor
+@Observable
 class BrowseChannelsViewModel: BaseViewModel {
 
-    @Published var allChannels: DataState<[Channel]> = .loading
+    var allChannels: DataState<[Channel]> = .loading
 
     let courseId: Int
 

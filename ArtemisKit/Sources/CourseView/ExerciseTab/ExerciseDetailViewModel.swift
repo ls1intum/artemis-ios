@@ -11,6 +11,7 @@ import SharedModels
 import SharedServices
 import UserStore
 
+@MainActor
 @Observable
 final class ExerciseDetailViewModel {
     let courseId: Int

@@ -11,7 +11,7 @@ import SharedModels
 
 @MainActor
 struct ConversationOfflineSectionModelDelegate {
-    let didSendOfflineMessage: (ConversationOfflineMessageModel) async -> Void
+    let didSendOfflineMessage: @MainActor (ConversationOfflineMessageModel) async -> Void
 }
 
 @MainActor
@@ -69,6 +69,19 @@ final class ConversationOfflineSectionModel {
             await delegate.didSendOfflineMessage(message)
         case .failure:
             taskDidFail = true
+        }
+    }
+}
+
+// MARK: - ConversationViewModel+ConversationOfflineSectionModelDelegate
+
+extension ConversationOfflineSectionModelDelegate {
+    init(_ conversationViewModel: ConversationViewModel) {
+        self.didSendOfflineMessage = { message in
+            if let index = conversationViewModel.offlineMessages.firstIndex(of: message) {
+                let message = conversationViewModel.offlineMessages.remove(at: index)
+                conversationViewModel.messagesRepository.delete(conversationOfflineMessage: message)
+            }
         }
     }
 }

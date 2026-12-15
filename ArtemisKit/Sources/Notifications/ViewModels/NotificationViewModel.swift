@@ -5,13 +5,14 @@
 //  Created by Anian Schleyer on 23.03.25.
 //
 
-import Combine
 import Common
 import DesignLibrary
+import Observation
 import SwiftUI
 import UserStore
 
 @Observable
+@MainActor
 class NotificationViewModel {
     let courseId: Int
 
@@ -23,12 +24,16 @@ class NotificationViewModel {
     var filter: NotificationFilter = .communication
 
     var skippedNotifications: Bool
-    private var cancellables = Set<AnyCancellable>()
+    @ObservationIgnored private var skippedStatusTask: Task<Void, Never>?
 
     init(courseId: Int) {
         self.courseId = courseId
         self.skippedNotifications = UserSessionFactory.shared.getCurrentNotificationDeviceConfiguration()?.skippedNotifications ?? true
         updateSkippedStatus()
+    }
+
+    deinit {
+        skippedStatusTask?.cancel()
     }
 
     func loadNotifications() async {
@@ -38,11 +43,17 @@ class NotificationViewModel {
 
     /// Ensures the status of skippedNotifications always reflects the one in UserSession
     private func updateSkippedStatus() {
-        UserSessionFactory.shared.notificationChangePublisher.sink { [weak self] config in
-            if let self {
-                skippedNotifications = config?.skippedNotifications ?? true
+        let updates = Observations {
+            UserSessionFactory.shared.getCurrentNotificationDeviceConfiguration()?.skippedNotifications ?? true
+        }
+        skippedStatusTask = Task { [weak self] in
+            for await skipped in updates {
+                guard let self else {
+                    return
+                }
+                skippedNotifications = skipped
             }
-        }.store(in: &cancellables)
+        }
     }
 }
 

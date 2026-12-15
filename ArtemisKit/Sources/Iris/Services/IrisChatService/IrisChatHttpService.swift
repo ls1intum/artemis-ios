@@ -7,7 +7,7 @@
 
 import Common
 
-protocol IrisChatHttpService {
+protocol IrisChatHttpService: Sendable {
     func getCurrentOrCreateSession(mode: IrisChatMode, entityId: Int) async -> DataState<IrisSession>
     func createSession(courseId: Int) async -> DataState<IrisSession>
 

@@ -6,9 +6,10 @@
 //  Copyright © 2023 orgName. All rights reserved.
 //
 
-import Combine
 import Common
 import Foundation
+import Navigation
+import Observation
 import PushNotifications
 import ProfileInfo
 import SwiftUI
@@ -24,20 +25,38 @@ class RootViewModel {
     var didSetupNotifications = false
     var updateRequirement: UpdateRequirement = .upToDate
 
-    @ObservationIgnored private let userSession: UserSession
-    @ObservationIgnored private let accountService: AccountService
+    /// Whether the content that links navigate to is shown.
+    var isContentReady: Bool {
+        !isLoading && isLoggedIn && didSetupNotifications
+    }
 
-    /// `UserSession` is an `ObservableObject` of the core modules. Its publisher is the only way to learn about changes.
-    @ObservationIgnored private var cancellable: Set<AnyCancellable> = Set()
+    @ObservationIgnored private let userSession: RootViewModelSession
+    @ObservationIgnored private let accountService: AccountService
+    @ObservationIgnored private let deeplinkHandler: DeeplinkHandler
+    private let removeNotifications: @MainActor () -> Void
+
+    @ObservationIgnored private var sessionTask: Task<Void, Never>?
+    /// The values of the session that were last handled, so that a change of another value of the session is ignored.
+    @ObservationIgnored private var handledSessionState: SessionState
 
     init(
-        userSession: UserSession = UserSessionFactory.shared,
-        accountService: AccountService = AccountServiceFactory.shared
+        userSession: RootViewModelSession = UserSessionFactory.shared,
+        accountService: AccountService = AccountServiceFactory.shared,
+        deeplinkHandler: DeeplinkHandler? = nil,
+        removeNotifications: @escaping @MainActor () -> Void = RootViewModel.removeAllNotifications
     ) {
         self.userSession = userSession
         self.accountService = accountService
+        // Default arguments are evaluated outside the main actor, so the shared handler is read here.
+        self.deeplinkHandler = deeplinkHandler ?? .shared
+        self.removeNotifications = removeNotifications
+        self.handledSessionState = SessionState(userSession)
 
         start()
+    }
+
+    deinit {
+        sessionTask?.cancel()
     }
 
     /// Performs a request to the server to ensure the client is compatible and check which features are available.
@@ -63,25 +82,32 @@ class RootViewModel {
 }
 
 private extension RootViewModel {
+    /// Links wait in the handler until the content that they navigate to is shown.
+    /// Called after all values of a change are set, so that the handler never sees a mix of old and new values.
+    func reportContentReadiness() {
+        deeplinkHandler.setContentReady(isContentReady)
+    }
+
     func start() {
-        userSession.objectWillChange.sink { [weak self] in
-            // The publisher fires before the change, so read the session on the next turn of the main actor.
-            Task { @MainActor [weak self] in
+        let updates = Observations { [userSession] in SessionState(userSession) }
+        sessionTask = Task { [weak self] in
+            for await state in updates {
                 guard let self else {
                     return
                 }
-
-                if !self.isLoggedIn && self.userSession.isLoggedIn {
-                    self.updateDeviceToken()
-                    Task {
-                        await self.checkFeaturesAndUpdates(forceCheck: true)
-                    }
+                guard state != handledSessionState else {
+                    continue
                 }
-                self.isLoggedIn = self.userSession.isLoggedIn
-                self.didSetupNotifications = self.userSession.getCurrentNotificationDeviceConfiguration() != nil
+                let previousState = handledSessionState
+                // Delivered notifications show the content of the account that logged out, and pending ones
+                // include its session-expired reminder.
+                if previousState.isLoggedIn && !state.isLoggedIn {
+                    removeNotifications()
+                }
+                handledSessionState = state
+                sessionChanged(from: previousState)
             }
         }
-        .store(in: &cancellable)
 
         Task(priority: .high) {
             let user = await accountService.getAccount()
@@ -97,9 +123,33 @@ private extension RootViewModel {
                 didSetupNotifications = userSession.getCurrentNotificationDeviceConfiguration() != nil
             }
             isLoading = false
+            reportContentReadiness()
         }
 
         updateDeviceToken()
+    }
+
+    func sessionChanged(from previousState: SessionState) {
+        if !isLoggedIn && userSession.isLoggedIn {
+            updateDeviceToken()
+            Task {
+                await checkFeaturesAndUpdates(forceCheck: true)
+            }
+        }
+        // A link of the ended session must not open in the next one. The previous session state tells whether it ended,
+        // because isLoggedIn of the view model is still false while the launch is running.
+        if previousState.isLoggedIn && !userSession.isLoggedIn {
+            deeplinkHandler.discardPendingLink()
+        }
+        isLoggedIn = userSession.isLoggedIn
+        didSetupNotifications = userSession.getCurrentNotificationDeviceConfiguration() != nil
+        reportContentReadiness()
+    }
+
+    nonisolated static func removeAllNotifications() {
+        let center = UNUserNotificationCenter.current()
+        center.removeAllDeliveredNotifications()
+        center.removeAllPendingNotificationRequests()
     }
 
     func updateDeviceToken() {
@@ -120,6 +170,17 @@ private extension RootViewModel {
                 }
             }
         }
+    }
+}
+
+/// The values of the user session that `RootViewModel` reacts to.
+private struct SessionState: Equatable, Sendable {
+    let isLoggedIn: Bool
+    let didSetupNotifications: Bool
+
+    init(_ session: RootViewModelSession) {
+        isLoggedIn = session.isLoggedIn
+        didSetupNotifications = session.getCurrentNotificationDeviceConfiguration() != nil
     }
 }
 

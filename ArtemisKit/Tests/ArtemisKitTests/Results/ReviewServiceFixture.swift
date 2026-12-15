@@ -1,11 +1,12 @@
 import APIClient
 import Foundation
+import SharedModels
 @testable import CourseView
 
 /// Serves recorded payloads by endpoint path and decodes them like the app does.
 /// A path is the resource of the request with its query, for example `/api/text/participations/3/text-editor?resultId=5`.
-class ReviewServiceFixture: ReviewService {
-    typealias Source = (String) async throws -> Data
+final class ReviewServiceFixture: ReviewService {
+    typealias Source = @Sendable (String) async throws -> Data
     private let source: Source
 
     init(source: @escaping Source) {

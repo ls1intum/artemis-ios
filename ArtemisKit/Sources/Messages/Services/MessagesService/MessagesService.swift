@@ -11,7 +11,12 @@ import APIClient
 import SharedModels
 import UserStore
 
-protocol MessagesService {
+/// The members of a conversation come in pages, which the server cuts and the info sheet counts.
+enum ConversationMembersPaging {
+    static let pageSize = 20
+}
+
+protocol MessagesService: Sendable {
 
     /**
      * Perform a get request for all conversations of a course to the server.
@@ -32,6 +37,16 @@ protocol MessagesService {
      * Perform an update hide/show post request for a specific conversation of a specific course to the server.
      */
     func updateIsConversationHidden(for courseId: Int, and conversationId: Int64, isHidden: Bool) async -> NetworkResponse
+
+    /**
+     * Perform a request that marks all messages of a specific conversation as read for the signed-in user.
+     */
+    func markConversationAsRead(for courseId: Int, and conversationId: Int64) async -> NetworkResponse
+
+    /**
+     * Perform a request that marks every conversation of the user in a specific course as read.
+     */
+    func markAllConversationsAsRead(for courseId: Int) async -> NetworkResponse
 
     /**
      * Perform a get request for Messages of a specific conversation in a specific course to the server.
@@ -62,6 +77,12 @@ protocol MessagesService {
      * Perform a post request for uploading a file  in a specific conversation to the server.
      */
     func uploadFile(for courseId: Int, and conversationId: Int64, file: Data, filename: String, mimeType: String) async -> DataState<String>
+
+    /**
+     * Perform a get request for a file of the server the user is signed in to, for example a message attachment.
+     * Only the path and query of the URL are used, so the request always goes to the signed-in server.
+     */
+    func downloadFile(at url: URL) async -> DataState<Data>
 
     /**
      * Perform a delete request for a message in a specific course to the server.
@@ -124,6 +145,16 @@ protocol MessagesService {
     func removeMembersFromChannel(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse
 
     /**
+     * Perform a request that makes members of a channel moderators of it.
+     */
+    func grantChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse
+
+    /**
+     * Perform a request that takes the moderator role of a channel away from its members.
+     */
+    func revokeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse
+
+    /**
      * Perform a post request to add members to a specific group chat in a specific course to the server.
      */
     func addMembersToGroupChat(for courseId: Int, groupChatId: Int64, usernames: [String]) async -> NetworkResponse
@@ -155,9 +186,11 @@ protocol MessagesService {
     func createOneToOneChat(for courseId: Int, userId: Int) async -> DataState<OneToOneChat>
 
     /**
-     * Perform a get request to find 20 users with paging of a specific conversation in a specific course to the server.
+     * Perform a get request to find the users of a specific conversation in a specific course, a page of
+     * `ConversationMembersPaging.pageSize` at a time. Only users whose name or login contains `searchText` are found,
+     * all of them when it is empty.
      */
-    func getMembersOfConversation(for courseId: Int, conversationId: Int64, page: Int) async -> DataState<[ConversationUser]>
+    func getMembersOfConversation(for courseId: Int, conversationId: Int64, searchText: String, page: Int) async -> DataState<[ConversationUser]>
 
     /**
      * Perform a post request to archive  a specific channel in a specific course to the server.

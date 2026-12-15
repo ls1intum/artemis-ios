@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct CreateOrAddChannelButton: View {
-    @ObservedObject var viewModel: MessagesAvailableViewModel
+    @Bindable var viewModel: MessagesAvailableViewModel
 
     @State private var isCreateNewConversationPresented = false
     @State private var isNewConversationDialogPresented = false

@@ -6,111 +6,136 @@
 //
 
 import DesignLibrary
-import SharedModels
 import SwiftUI
 
 struct QuizTraingQuestionsView: View {
-
-    @State private var viewModel: QuizTrainingViewModel
-
-    init(courseId: Int) {
-        _viewModel = State(initialValue: QuizTrainingViewModel(courseId: courseId))
-    }
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @Bindable var viewModel: QuizTrainingViewModel
 
     var body: some View {
-        DataStateView(data: $viewModel.questions) {
-            await viewModel.loadQuestions()
-        } content: { questions in
-            if let question = questions.first {
-                QuizQuestionView(question: question)
-                    .toolbar {
-                        if let score = viewModel.currentScore {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                let percent = score.reached / score.total
-                                Button {
-                                    // This needs to be a button, otherwise .tint has no effect
-                                } label: {
-                                    Text("\(score.reached.formatted(.number)) / \(score.total.formatted(.number))")
-                                        .padding(.horizontal, .s)
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .tint(percent > 0.8 ? .green : percent > 0.4 ? .yellow : .red)
-                            }
-                        }
-                    }
-            } else {
-                VStack(alignment: .center) {
-                    Text("🎉")
-                        .font(.largeTitle)
-                    Text(R.string.localizable.noMoreQuestions())
-                        .font(.title2)
-                }
-            }
-        }
-        .interactiveDismissDisabled()
-        // We need to inject it as both types, otherwise @Environment only finds subclasses
-        .environment(viewModel as QuizViewModel)
-        .environment(viewModel)
-        .task(id: "loadQuestions") {
-            viewModel.questions = .loading
-            await viewModel.loadQuestions()
-        }
-    }
-}
-
-struct QuizQuestionView: View {
-    let question: DTO.QuizQuestionTraining
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: .m) {
-                if let title {
-                    Text(title)
-                        .font(.title)
-                        .padding(.horizontal)
-                }
-
-                switch question.quizQuestionWithSolutionDTO {
-                case .multipleChoice(let mcQuestion):
-                    MCQuestionView(question: question, questionWithAnswer: mcQuestion)
-                case .dragAndDrop(let dndQuestion):
-                    DNDQuestionView(question: question, questionWithAnswer: dndQuestion)
-                case .shortAnswer(let saQuestion):
-                    ShortAnswerQuestionView(question: question, questionWithSolution: saQuestion)
-                @unknown default:
-                    UnsupportedQuestionView(type: "\(question.quizQuestionWithSolutionDTO)")
-                }
-            }
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .id(question.id)
-        .scrollDismissesKeyboard(.interactively)
-    }
-
-    var title: String? {
-        switch question.quizQuestionWithSolutionDTO {
-        case .dragAndDrop(let question): question.title
-        case .multipleChoice(let question): question.title
-        case .shortAnswer(let question): question.title
-        }
-    }
-}
-
-struct UnsupportedQuestionView: View {
-    @Environment(QuizTrainingViewModel.self) private var viewModel
-
-    let type: String?
-
-    var body: some View {
-        Text(R.string.localizable.questionTypeNotSupported(type ?? ""))
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .navigationTitle(R.string.localizable.quizTraining())
+            .navigationBarTitleDisplayMode(.inline)
+            .interactiveDismissDisabled()
+            // We need to inject it as both types, otherwise @Environment only finds subclasses
+            .environment(viewModel as QuizViewModel)
+            .environment(viewModel)
             .toolbar {
-                ToolbarItem(placement: .bottomBar) {
-                    Button(R.string.localizable.skip()) {
-                        viewModel.goToNextQuestion()
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button(R.string.localizable.trainingFinish(), action: finish)
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .accessibilityLabel(R.string.localizable.trainingActions())
+                    }
+                    .disabled(viewModel.phase == .submitting)
+                }
+                if let score = viewModel.currentScore {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        ScoreBadge(reached: score.reached, total: score.total)
                     }
                 }
             }
+            .task { await viewModel.loadQuestions() }
+            .onAppear { viewModel.validateSession() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { viewModel.validateSession() }
+            }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch viewModel.phase {
+        case .idle, .loading:
+            ProgressView(R.string.localizable.trainingLoading())
+        case .answering, .submitting, .evaluated, .uncertain:
+            if let presentation = viewModel.presentation {
+                QuizQuestionView(question: presentation.question)
+                    .id("\(presentation.question.id ?? -1):\(viewModel.hasSubmitted)")
+            }
+        case .unratedConfirmation:
+            TrainingStatusView(title: R.string.localizable.trainingPractice(),
+                               message: R.string.localizable.trainingPracticeInfo(),
+                               symbol: "book") {
+                Button(R.string.localizable.trainingPracticeContinue()) { viewModel.acceptUnratedPractice() }
+                    .buttonStyle(.borderedProminent)
+                finishButton
+            }
+        case .summary:
+            summary
+        case .pageFailure:
+            TrainingStatusView(title: R.string.localizable.trainingPageError(),
+                               message: R.string.localizable.trainingPageInfo(),
+                               symbol: "wifi.exclamationmark") {
+                Button(R.string.localizable.retry()) { Task { await viewModel.retryPage() } }
+                    .buttonStyle(.borderedProminent)
+                finishButton
+            }
+        case .revisionRequired:
+            TrainingStatusView(title: R.string.localizable.trainingRevisionTitle(),
+                               message: R.string.localizable.trainingRevisionInfo(),
+                               symbol: "arrow.clockwise") {
+                Button(R.string.localizable.trainingRevisionStart()) { Task { await viewModel.startFreshRevision() } }
+                    .buttonStyle(.borderedProminent)
+                finishButton
+            }
+        case .empty:
+            TrainingStatusView(title: R.string.localizable.trainingEmptyTitle(),
+                               message: R.string.localizable.trainingEmptyInfo(),
+                               symbol: "books.vertical") {
+                Button(R.string.localizable.retry()) { Task { await viewModel.startFreshRevision() } }
+                    .buttonStyle(.bordered)
+                finishButton
+            }
+        case .accessLost:
+            TrainingStatusView(title: R.string.localizable.trainingAccessTitle(),
+                               message: R.string.localizable.trainingAccessInfo(),
+                               symbol: "lock") {
+                finishButton
+            }
+        }
+    }
+
+    private var summary: some View {
+        TrainingStatusView(title: R.string.localizable.trainingSummary(),
+                           message: R.string.localizable.trainingSummaryInfo(),
+                           symbol: "checkmark.circle") {
+            Text(R.string.localizable.trainingAnsweredCount(viewModel.confirmedCount))
+                .font(.title3.bold())
+            LabeledContent(R.string.localizable.trainingSummaryRated(), value: viewModel.ratedCount.formatted())
+            LabeledContent(R.string.localizable.trainingSummaryPractice(),
+                           value: (viewModel.confirmedCount - viewModel.ratedCount).formatted())
+            Button(R.string.localizable.trainingContinue()) { Task { await viewModel.continueTraining() } }
+                .buttonStyle(.borderedProminent)
+            finishButton
+        }
+    }
+
+    private var finishButton: some View {
+        Button(R.string.localizable.trainingFinish(), action: finish)
+            .buttonStyle(.bordered)
+    }
+
+    private func finish() {
+        viewModel.finish()
+        dismiss()
+    }
+}
+
+private struct ScoreBadge: View {
+    let reached: Double
+    let total: Double
+
+    var body: some View {
+        let percent = total > 0 ? reached / total : 0
+        Button {
+            // This needs to be a button, otherwise .tint has no effect
+        } label: {
+            Text(R.string.localizable.leaguePoints(reached.formatted(.number), total.formatted(.number)))
+                .padding(.horizontal, .s)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(percent > 0.8 ? .green : percent > 0.4 ? .yellow : .red)
     }
 }

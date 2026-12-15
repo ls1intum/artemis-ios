@@ -16,7 +16,7 @@ import SwiftUI
 struct MessageDetailView: View {
 
     @Environment(NavigationController.self) var navController
-    @ObservedObject var viewModel: ConversationViewModel
+    @Bindable var viewModel: ConversationViewModel
     @Binding private var message: DataState<BaseMessage>
 
     @State private var viewRerenderWorkaround = false
@@ -214,6 +214,7 @@ private extension MessageDetailView {
         viewModel.shouldScrollToId = "bottom"
         guard let messageId else { return }
         let result = await viewModel.loadMessage(messageId: messageId)
+        guard message.acceptsReloadResult else { return }
         switch result {
         case .loading:
             message = .loading
@@ -228,7 +229,7 @@ private extension MessageDetailView {
 
 private struct MessageCellWrapper: View {
 
-    @ObservedObject var viewModel: ConversationViewModel
+    @Bindable var viewModel: ConversationViewModel
 
     let message: Binding<DataState<BaseMessage>>
     let answerMessage: AnswerMessage

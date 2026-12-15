@@ -2,5 +2,12 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "packageRules": [
+    {
+      "description": "tools/model-review pins the dependencies that are bundled into the shipped model review resources. Refresh them by hand together with a rebuilt bundle.",
+      "matchFileNames": ["tools/model-review/**"],
+      "enabled": false
+    }
   ]
 }
