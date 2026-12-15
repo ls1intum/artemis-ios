@@ -108,6 +108,12 @@ public class DeeplinkHandler {
         return true
     }
 
+    /// Whether `communication` is on screen, so that a notification about it needs no banner.
+    @MainActor
+    public func isShowing(_ communication: VisibleCommunication) -> Bool {
+        navigationController?.isShowing(communication) ?? false
+    }
+
     private func buildHandler(from url: URL) -> Deeplink? {
         // Attention: the order of the array matters; ordered from deepest to shallowest.
         let builders: [(URL) -> Deeplink?] = [

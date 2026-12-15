@@ -5,6 +5,15 @@ import RswiftResources
 import SharedModels
 
 extension ConversationViewModel {
+    // MARK: Select
+
+    /// The actions menu of a message is on screen. Only the menu of the selected message is brought into view, because
+    /// the menu of a message that was deselected in the meantime is going away.
+    func messageActionsDidAppear(for messageId: Int64) {
+        guard selectedMessageId == messageId else { return }
+        messageToRevealActionsOf = messageId
+    }
+
     // MARK: React
 
     func addReactionToMessage(for message: Message, emojiId: String) async -> DataState<Message> {

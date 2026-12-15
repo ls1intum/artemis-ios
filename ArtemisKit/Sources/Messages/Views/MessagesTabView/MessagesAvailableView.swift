@@ -60,6 +60,7 @@ public struct MessagesAvailableView: View {
                     .contentMargins(.l, for: .scrollContent)
                     .navigationTitle(R.string.localizable.codeOfConduct())
                     .navigationBarTitleDisplayMode(.inline)
+                    .handlesContentLinks()
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button {
