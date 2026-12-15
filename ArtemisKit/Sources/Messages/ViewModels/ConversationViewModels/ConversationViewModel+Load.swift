@@ -5,6 +5,7 @@
 
 import Common
 import SharedModels
+import SwiftyBeaver
 
 extension ConversationViewModel {
 

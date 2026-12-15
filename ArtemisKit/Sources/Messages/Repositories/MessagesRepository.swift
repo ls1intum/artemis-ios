@@ -8,6 +8,7 @@
 import Common
 import Foundation
 import SwiftData
+import SwiftyBeaver
 
 @MainActor
 final class MessagesRepository {
@@ -172,7 +173,8 @@ extension MessagesRepository {
                 false
             }
         }
-        return try container.mainContext.fetch(FetchDescriptor(predicate: predicate, sortBy: [SortDescriptor(\.date)]))
+        // Sorted here rather than by a `SortDescriptor`, whose key path must be `Sendable`, which the model classes do not allow.
+        return try container.mainContext.fetch(FetchDescriptor(predicate: predicate)).sorted { $0.date < $1.date }
     }
 
     func delete(conversationOfflineMessage: ConversationOfflineMessageModel) {
@@ -252,7 +254,8 @@ extension MessagesRepository {
                 false
             }
         }
-        return try container.mainContext.fetch(FetchDescriptor(predicate: predicate, sortBy: [SortDescriptor(\.date)]))
+        // Sorted here rather than by a `SortDescriptor`, whose key path must be `Sendable`, which the model classes do not allow.
+        return try container.mainContext.fetch(FetchDescriptor(predicate: predicate)).sorted { $0.date < $1.date }
     }
 
     func delete(messageOfflineAnswer: MessageOfflineAnswerModel) {

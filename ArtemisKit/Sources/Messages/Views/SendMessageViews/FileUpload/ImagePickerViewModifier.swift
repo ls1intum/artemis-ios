@@ -50,6 +50,7 @@ private struct UseImagePickerViewModifier: ViewModifier {
     }
 }
 
+@MainActor
 @Observable
 class ImagePickerManager {
     var isPresented: Binding<Bool> = .constant(false)
@@ -57,7 +58,8 @@ class ImagePickerManager {
 }
 
 private enum ImagePickerManagerKey: EnvironmentKey {
-    static let defaultValue = ImagePickerManager()
+    // SwiftUI reads the environment on the main actor; the manager only exists there.
+    static let defaultValue = MainActor.assumeIsolated { ImagePickerManager() }
 }
 
 private extension EnvironmentValues {

@@ -8,10 +8,11 @@
 import Common
 import Foundation
 import SharedModels
+import SwiftyBeaver
 
 @MainActor
 struct ConversationOfflineSectionModelDelegate {
-    let didSendOfflineMessage: (ConversationOfflineMessageModel) async -> Void
+    let didSendOfflineMessage: @MainActor (ConversationOfflineMessageModel) async -> Void
 }
 
 @MainActor

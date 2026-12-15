@@ -5,6 +5,7 @@ import CourseView
 import DesignLibrary
 import Navigation
 import Notifications
+import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -30,7 +31,8 @@ public struct DashboardView: View {
                         viewModel.error = error
                         viewModel.showError = true
                     }
-                })
+                }),
+                about: .artemis
             )
             .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
     }

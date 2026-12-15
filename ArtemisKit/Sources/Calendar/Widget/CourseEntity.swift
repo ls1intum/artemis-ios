@@ -7,14 +7,16 @@
 
 import APIClient
 import AppIntents
+import Common
+import SharedModels
 import SharedServices
 
 public struct Course: AppEntity {
     public let id: Int
     let name: String
 
-    public static var typeDisplayRepresentation: TypeDisplayRepresentation = "Course"
-    public static var defaultQuery = CourseQuery()
+    public static let typeDisplayRepresentation: TypeDisplayRepresentation = "Course"
+    public static let defaultQuery = CourseQuery()
 
     public var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: "\(name)")

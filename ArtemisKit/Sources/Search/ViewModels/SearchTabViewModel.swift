@@ -6,8 +6,10 @@
 //
 
 import Common
+import Extensions
 import Foundation
 
+@MainActor
 @Observable
 class SearchTabViewModel {
     let courseId: Int
@@ -40,14 +42,17 @@ class SearchTabViewModel {
         withObservationTracking {
             _ = searchRequest
         } onChange: { [weak self] in
-            guard let self else { return }
-            updateSearchTask?.cancel()
-            updateSearchTask = Task { [weak self] in
-                do {
-                    try await Task.sleep(nanoseconds: 350_000_000)
-                    await self?.performSearch()
-                } catch {
-                    // task cancelled -> new change was triggered within 350ms
+            // The observation fires on whichever thread changed the value.
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                updateSearchTask?.cancel()
+                updateSearchTask = Task { [weak self] in
+                    do {
+                        try await Task.sleep(nanoseconds: 350_000_000)
+                        await self?.performSearch()
+                    } catch {
+                        // task cancelled -> new change was triggered within 350ms
+                    }
                 }
             }
         }

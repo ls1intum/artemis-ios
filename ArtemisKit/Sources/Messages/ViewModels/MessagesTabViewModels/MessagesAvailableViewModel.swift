@@ -11,6 +11,7 @@ import Foundation
 import Observation
 import SharedModels
 import SwiftUI
+import SwiftyBeaver
 import UserStore
 
 @MainActor
@@ -51,7 +52,8 @@ class MessagesAvailableViewModel: BaseViewModel {
                                                object: nil)
     }
 
-    deinit {
+    // The socket handler belongs to the main actor, so the model leaves on it as well.
+    isolated deinit {
         SocketConnectionHandler.shared.cancelSubscriptions()
         socketTasks.forEach {
             $0.cancel()
@@ -189,6 +191,34 @@ class MessagesAvailableViewModel: BaseViewModel {
                 presentError(userFacingError: UserFacingError(title: error.localizedDescription))
             }
         }
+    }
+
+    /// Whether a conversation has unread messages, that is whether marking all conversations as read changes anything.
+    var hasUnreadConversations: Bool {
+        allConversations.value?.contains { ($0.baseConversation.unreadMessagesCount ?? 0) > 0 } ?? false
+    }
+
+    /// Marks every conversation of the course as read and shows what the server says afterwards, so that the unread
+    /// counts never differ from it. Does nothing while another request runs, so that a double tap sends one request.
+    func markAllConversationsAsRead() async {
+        guard hasUnreadConversations, !isLoading else {
+            return
+        }
+        isLoading = true
+        let result = await messagesService.markAllConversationsAsRead(for: courseId)
+        switch result {
+        case .notStarted, .loading:
+            break
+        case .success:
+            await loadConversations()
+        case .failure(let error):
+            if let apiClientError = error as? APIClientError {
+                presentError(userFacingError: UserFacingError(error: apiClientError))
+            } else {
+                presentError(userFacingError: UserFacingError(title: error.localizedDescription))
+            }
+        }
+        isLoading = false
     }
 }
 

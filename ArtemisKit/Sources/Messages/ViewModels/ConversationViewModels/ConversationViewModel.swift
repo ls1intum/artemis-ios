@@ -11,11 +11,14 @@ import Common
 import Extensions
 import Observation
 import PushNotifications
+import RswiftResources
 import SharedModels
 import SharedServices
+import SwiftyBeaver
 import UserStore
 import UserNotifications
 
+@MainActor
 @Observable
 class ConversationViewModel: BaseViewModel {
 

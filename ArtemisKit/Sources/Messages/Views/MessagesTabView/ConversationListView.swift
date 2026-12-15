@@ -5,7 +5,9 @@
 //  Created by Anian Schleyer on 18.12.24.
 //
 
+import Common
 import DesignLibrary
+import RswiftResources
 import SharedModels
 import SwiftUI
 import Navigation
@@ -131,6 +133,16 @@ struct ConversationListView: View {
         }
         .loadingIndicator(isLoading: $viewModel.showUnresolvedLoadingIndicator)
         .searchable(text: $searchModel.searchText)
+        .toolbar {
+            ToolbarItem(placement: .secondaryAction) {
+                Button(R.string.localizable.markAllAsRead(), systemImage: "checkmark.message") {
+                    Task {
+                        await viewModel.parentViewModel.markAllConversationsAsRead()
+                    }
+                }
+                .disabled(!viewModel.parentViewModel.hasUnreadConversations)
+            }
+        }
         .overlay(alignment: .bottomTrailing) {
             CreateOrAddChannelButton(viewModel: viewModel.parentViewModel)
                 .padding()

@@ -1,4 +1,5 @@
 import Foundation
+import RswiftResources
 import SharedModels
 
 extension StudentFeedback.Group {

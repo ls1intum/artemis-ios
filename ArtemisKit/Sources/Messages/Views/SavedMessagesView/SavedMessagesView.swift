@@ -7,6 +7,7 @@
 
 import Common
 import DesignLibrary
+import RswiftResources
 import SwiftUI
 
 struct SavedMessagesView: View {

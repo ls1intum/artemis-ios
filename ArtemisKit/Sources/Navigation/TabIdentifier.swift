@@ -5,7 +5,7 @@
 //  Created by Nityananda Zbil on 26.02.24.
 //
 
-public enum TabIdentifier {
+public enum TabIdentifier: Sendable {
     case exercise
     case lecture
     case communication

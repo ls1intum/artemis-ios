@@ -7,6 +7,7 @@
 
 import Foundation
 import Common
+import RswiftResources
 import SharedModels
 import SharedServices
 import Navigation
@@ -16,6 +17,7 @@ extension Notification.Name {
     static let lectureUnitCompletionDidChange = Notification.Name("lectureUnitCompletionDidChange")
 }
 
+@MainActor
 @Observable
 class LectureDetailViewModel: BaseViewModel {
 

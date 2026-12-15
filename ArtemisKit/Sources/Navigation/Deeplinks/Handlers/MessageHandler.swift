@@ -7,6 +7,7 @@
 
 import Foundation
 import SharedModels
+import SwiftUI
 
 struct MessageHandler: Deeplink {
 

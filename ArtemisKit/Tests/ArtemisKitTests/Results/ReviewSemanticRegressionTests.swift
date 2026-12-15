@@ -5,6 +5,7 @@ import XCTest
 @testable import CourseView
 @testable import Quiz
 
+@MainActor
 final class ReviewSemanticRegressionTests: XCTestCase {
     func testSelectedShortAnswerRestoresPlaceholderUsingSpotNumberRatherThanID() throws {
         let question = try JSONDecoder().decode(DTO.ShortAnswerQuizQuestionWithSolution.self, from: Data(#"{"id":1,"type":"short-answer","text":"[-spot 1]","spots":[{"id":913,"spotNr":1}]}"#.utf8))

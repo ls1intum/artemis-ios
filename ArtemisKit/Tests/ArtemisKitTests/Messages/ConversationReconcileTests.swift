@@ -12,7 +12,7 @@ final class ConversationReconcileTests: XCTestCase {
 
     private func viewModel(
         forwarded: DataState<[ForwardedMessagesGroupDTO]> = .loading,
-        pages: @escaping (Int) async -> DataState<[Message]>
+        pages: @escaping @Sendable (Int) async -> DataState<[Message]>
     ) throws -> ConversationViewModel {
         try ConversationViewModel(
             course: MessagesServiceStub.course,

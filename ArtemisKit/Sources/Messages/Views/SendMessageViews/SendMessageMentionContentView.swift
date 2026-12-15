@@ -5,6 +5,7 @@
 //  Created by Nityananda Zbil on 30.05.24.
 //
 
+import RswiftResources
 import SwiftUI
 
 struct SendMessageMentionContentView: View {

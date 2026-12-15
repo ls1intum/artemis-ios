@@ -5,6 +5,7 @@
 //  Created by Eylul Naz Can on 29.04.2025.
 //
 
+import RswiftResources
 import SwiftUI
 import SharedModels
 import Common

@@ -9,6 +9,7 @@ import Common
 import Foundation
 import SharedModels
 
+@MainActor
 @Observable
 class QuizViewModel {
     var lastSubmissionResults: DataState<[DTO.SubmittedAnswerAfterEvaluation]> = .loading

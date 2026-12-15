@@ -7,7 +7,7 @@ import Foundation
 import SharedModels
 
 /// Reads the released results of the signed-in student.
-protocol ReviewService {
+protocol ReviewService: Sendable {
     func getExerciseDetails(exerciseId: Int) async throws -> ReviewExercise
     func getExampleSolution(exerciseId: Int) async throws -> ReviewExercise
     func getCourseScoreMetadata(courseId: Int) async throws -> CourseScoreMetadata

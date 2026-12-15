@@ -1,4 +1,5 @@
 import APIClient
+import Common
 import Foundation
 import UserStore
 
@@ -76,7 +77,7 @@ struct TextExerciseEditorContext: Decodable {
 }
 
 @MainActor
-protocol TextExerciseEditingService {
+protocol TextExerciseEditingService: Sendable {
     func load(participationId: Int) async throws -> TextExerciseEditorContext
     func submit(exerciseId: Int, submissionId: Int?, text: String) async throws -> TextExerciseEditorSubmission
 }
