@@ -20,11 +20,8 @@
       "kind": "group",
       "path": "Artemis",
       "children": [
-        { "path": "<PROJECT>/fastlane" },
         { "path": "<PROJECT>/.gitignore", "encoding": "utf8" },
         { "path": "<PROJECT>/.swiftlint.yml", "encoding": "utf8" },
-        { "path": "<PROJECT>/Gemfile", "encoding": "utf8" },
-        { "path": "<PROJECT>/Gemfile.lock" },
         { "path": "<PROJECT>/LICENSE", "encoding": "utf8" },
         { "path": "<PROJECT>/README.md", "encoding": "utf8" },
         { "path": "ArtemisApp.swift", "target-membership": [ "Artemis/compile-sources" ] },
