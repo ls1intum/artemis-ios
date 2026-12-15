@@ -35,6 +35,7 @@ final class ExerciseDetailViewModel {
     private let exerciseService: ExerciseService
     private let userSession: UserSession
     private let reviewService: ReviewService
+    private let participationDidChange: @MainActor () async -> Void
     var scorePrecision = 1
 
     init(
@@ -43,7 +44,8 @@ final class ExerciseDetailViewModel {
         exercise: DataState<Exercise>,
         exerciseService: ExerciseService = ExerciseServiceFactory.shared,
         userSession: UserSession = UserSessionFactory.shared,
-        reviewService: ReviewService = ReviewServiceFactory.shared
+        reviewService: ReviewService = ReviewServiceFactory.shared,
+        participationDidChange: @escaping @MainActor () async -> Void = {}
     ) {
         self.courseId = courseId
         self.exerciseId = exerciseId
@@ -54,6 +56,7 @@ final class ExerciseDetailViewModel {
         self.exerciseService = exerciseService
         self.userSession = userSession
         self.reviewService = reviewService
+        self.participationDidChange = participationDidChange
     }
 
     func loadExercise() async {
@@ -82,6 +85,17 @@ final class ExerciseDetailViewModel {
         }
     }
 
+    /// The student has left the participation of the exercise. Starting it created a participation on the server, so the
+    /// exercise and whatever lists it, such as the exercises of the course, have to show it as started.
+    func participationDidEnd() async {
+        let refreshed = await exerciseService.getExercise(exerciseId: exerciseId)
+        // A failed refresh keeps what is shown, as the participation was started anyway.
+        guard let exercise = refreshed.value else { return }
+        self.exercise = refreshed
+        setParticipationAndResultId(from: exercise, preserveKnownParticipation: true, reloadsWebView: false)
+        await participationDidChange()
+    }
+
     func loadRenderedProblemStatement(darkMode: Bool) async {
         if exercise.value?.baseExercise.problemStatement == nil {
             await refreshExercise()
@@ -104,8 +118,12 @@ final class ExerciseDetailViewModel {
         channel = await ExerciseChannelServiceFactory.shared.getAssociatedChannel(for: exerciseId, in: courseId)
     }
 
-    private func setParticipationAndResultId(from exercise: Exercise, preserveKnownParticipation: Bool = false) {
-        isWebViewLoading = true
+    private func setParticipationAndResultId(from exercise: Exercise,
+                                             preserveKnownParticipation: Bool = false,
+                                             reloadsWebView: Bool = true) {
+        if reloadsWebView {
+            isWebViewLoading = true
+        }
 
         let participation = exercise.getSpecificStudentParticipation(testRun: false)
         if let participation {

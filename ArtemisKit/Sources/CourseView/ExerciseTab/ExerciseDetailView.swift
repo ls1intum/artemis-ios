@@ -85,7 +85,7 @@ public struct ExerciseDetailView: View {
             }
             .sheet(isPresented: $viewModel.showQuizParticipation) {
                 Task {
-                    await viewModel.refreshExercise()
+                    await viewModel.participationDidEnd()
                 }
             } content: {
                 if case .quiz(let quiz) = exercise {
@@ -106,23 +106,34 @@ public struct ExerciseDetailView: View {
         .navigationDestination(isPresented: $viewModel.showTextParticipation) {
             TextExerciseEntryView(exerciseId: viewModel.exerciseId, participationId: $viewModel.participationId)
         }
+        .onChange(of: viewModel.showTextParticipation) { oldValue, newValue in
+            if oldValue && !newValue {
+                Task {
+                    await viewModel.participationDidEnd()
+                }
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
     }
 }
 
 public extension ExerciseDetailView {
-    init(course: CourseForOverviewDTO, exercise: Exercise) {
+    /// `participationDidChange` is called after the student left the participation of the exercise, so that the list
+    /// of exercises that opened this view can show the new participation.
+    init(course: CourseForOverviewDTO, exercise: Exercise, participationDidChange: @escaping @MainActor () async -> Void = {}) {
         self.init(viewModel: ExerciseDetailViewModel(
             courseId: course.id,
             exerciseId: exercise.id,
-            exercise: .done(response: exercise)))
+            exercise: .done(response: exercise),
+            participationDidChange: participationDidChange))
     }
 
-    init(courseId: Int, exerciseId: Int) {
+    init(courseId: Int, exerciseId: Int, participationDidChange: @escaping @MainActor () async -> Void = {}) {
         self.init(viewModel: ExerciseDetailViewModel(
             courseId: courseId,
             exerciseId: exerciseId,
-            exercise: .loading))
+            exercise: .loading,
+            participationDidChange: participationDidChange))
     }
 }
 
