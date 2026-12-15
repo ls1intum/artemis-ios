@@ -104,8 +104,11 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             completionHandler(presentation)
             return
         }
-        completionHandler(NotificationPresentation.options(for: notification.request.content.userInfo,
-                                                           isShowing: { DeeplinkHandler.shared.isShowing($0) }))
+        // Only the main actor knows what is on screen, so it gives the answer.
+        nonisolated(unsafe) let userInfo = notification.request.content.userInfo
+        Task { @MainActor in
+            completionHandler(NotificationPresentation.options(for: userInfo, isShowing: { DeeplinkHandler.shared.isShowing($0) }))
+        }
     }
 
     /// UserNotifications does not promise to call this on the main actor, so everything but the target of the link is
