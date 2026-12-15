@@ -2,11 +2,14 @@ import Common
 import CourseRegistration
 import CourseView
 import Dashboard
+import DesignLibrary
 import Login
 import Messages
 import Navigation
 import PushNotifications
+import RswiftResources
 import SwiftUI
+import SwiftyBeaver
 
 public struct RootView: View {
 

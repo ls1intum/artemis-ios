@@ -1,3 +1,4 @@
+import RswiftResources
 import SharedModels
 import SwiftUI
 import XCTest

@@ -10,6 +10,7 @@ import DesignLibrary
 import Foundation
 import Faq
 import Navigation
+import RswiftResources
 import SharedModels
 import SwiftUI
 import UserStore

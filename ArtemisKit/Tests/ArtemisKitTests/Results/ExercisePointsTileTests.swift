@@ -1,3 +1,5 @@
+import Common
+import RswiftResources
 import XCTest
 @testable import CourseView
 

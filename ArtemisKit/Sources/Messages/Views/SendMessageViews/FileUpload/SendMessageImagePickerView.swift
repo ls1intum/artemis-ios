@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 09.11.24.
 //
 
+import RswiftResources
 import SwiftUI
 
 struct SendMessageImagePickerView: View {
