@@ -27,10 +27,6 @@ jobs:
           test -d "$DEVELOPER_DIR"
           scripts/select-ci-xcode.sh iphonesimulator
 
-      - uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-
       - name: Cache Swift package dependencies
         uses: actions/cache@v6
         with:
@@ -39,19 +35,13 @@ jobs:
 
       - name: Test CI verification helpers
         run: |
-          ruby scripts/tests/check_build_warnings_test.rb
-          ruby scripts/tests/setup_ci_ruby_test.rb
-          ruby scripts/tests/select_ci_xcode_test.rb
-          ruby scripts/tests/xcodebuild_diagnostics_test.rb
-          ruby scripts/tests/lint_test.rb
-          ruby scripts/tests/set_project_setting_test.rb
-          bundle exec ruby scripts/tests/archive_export_test.rb
+          for test in scripts/tests/*_test.sh; do bash "$test"; done
 
       - name: Run ArtemisKit tests
-        run: bundle exec fastlane test
+        run: scripts/test.sh
 
       - name: Require warning-free static code quality
-        run: bundle exec fastlane swift_lint
+        run: scripts/lint.sh
 
       - name: Upload test results
         if: ${{ always() }}
@@ -74,17 +64,11 @@ jobs:
       - name: Select compatible Xcode and print versions
         run: scripts/select-ci-xcode.sh iphoneos
 
-      - name: Install required Ruby and gems
-        run: scripts/setup-ci-ruby.sh
-
-      - name: Print versions
-        run: ruby -v
-
       - name: Resolve build dependencies
         run: xcodebuild -resolvePackageDependencies -project Artemis.xcodeproj -scheme Artemis -clonedSourcePackagesDirPath .SwiftPackages -skipMacroValidation -skipPackagePluginValidation
 
       - name: Check static code quality of iOS App
-        run: bundle exec fastlane swift_lint
+        run: scripts/lint.sh
 
       - name: Generate build number
         run: |
@@ -93,12 +77,17 @@ jobs:
           echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
           echo "Build is $(date +'%Y%m%d%H%M')"
         
-      - name: Build iOS App 
-        run: bundle exec fastlane build
-        env: 
-          MATCH_GITLAB_AUTH: ${{ secrets.IOS_MATCH_GITLAB_AUTH }}
-          MATCH_PASSWORD: ${{ secrets.IOS_MATCH_PASSWORD }}
-          MATCH_GIT_URL: ${{ vars.IOS_MATCH_GIT_URL }}
+      - name: Build iOS App
+        run: scripts/archive.sh
+        env:
+          API_KEY_ID: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_KEY_ID }}
+          API_KEY_ISSUER_ID: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+          API_KEY_PASSWORD: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_PASSWORD }}
+
+      # Apple checks the IPA the same way as for the upload, so a problem shows up on the pull request and not on develop.
+      - name: Validate the IPA with App Store Connect
+        run: scripts/upload-testflight.sh --validate build/App.ipa
+        env:
           API_KEY_ID: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_KEY_ID }}
           API_KEY_ISSUER_ID: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
           API_KEY_PASSWORD: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_PASSWORD }}
