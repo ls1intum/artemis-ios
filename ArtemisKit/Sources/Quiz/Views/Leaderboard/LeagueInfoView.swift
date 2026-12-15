@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 20.06.26.
 //
 
+import DesignLibrary
+import RswiftResources
 import SwiftUI
 
 struct LeagueInfoView: View {

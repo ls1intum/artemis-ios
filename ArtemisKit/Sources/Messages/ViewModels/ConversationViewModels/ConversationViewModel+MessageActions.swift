@@ -1,5 +1,7 @@
 import APIClient
 import Common
+import Foundation
+import RswiftResources
 import SharedModels
 
 extension ConversationViewModel {

@@ -8,6 +8,7 @@
 import DesignLibrary
 import Extensions
 import PushNotifications
+import RswiftResources
 import SwiftUI
 
 struct NotificationView: View {

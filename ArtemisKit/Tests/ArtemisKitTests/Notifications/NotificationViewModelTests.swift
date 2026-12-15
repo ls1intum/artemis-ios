@@ -1,3 +1,4 @@
+import Common
 import UserStore
 import XCTest
 @testable import Notifications

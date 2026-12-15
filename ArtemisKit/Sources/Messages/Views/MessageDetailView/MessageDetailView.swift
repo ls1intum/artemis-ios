@@ -9,6 +9,7 @@ import ArtemisMarkdown
 import Common
 import DesignLibrary
 import Navigation
+import RswiftResources
 import SharedModels
 import SwiftUI
 

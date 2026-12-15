@@ -4,6 +4,7 @@
 //
 
 import Common
+import RswiftResources
 
 extension UserFacingError {
     static let messageUnavailableCode = "messageUnavailable"

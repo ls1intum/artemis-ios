@@ -3,6 +3,7 @@ import Common
 import DesignLibrary
 import Extensions
 import Quiz
+import RswiftResources
 import SharedModels
 import SwiftUI
 import UserStore

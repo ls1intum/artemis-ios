@@ -7,6 +7,7 @@
 
 import APIClient
 import Common
+import Foundation
 import SharedModels
 import Observation
 
