@@ -6,6 +6,7 @@
 import APIClient
 import Common
 import Foundation
+import RswiftResources
 import SharedModels
 
 /// The member list of the info sheet: who may change which role, the search and the pages, and the changes to the members.

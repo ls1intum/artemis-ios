@@ -7,6 +7,7 @@
 
 import Foundation
 import Navigation
+import SharedModels
 import SwiftUI
 
 struct PostSearchResult: SearchResultDetails {

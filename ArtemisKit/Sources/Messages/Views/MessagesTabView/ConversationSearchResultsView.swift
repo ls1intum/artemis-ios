@@ -5,6 +5,9 @@
 //  Created by Anian Schleyer on 11.11.25.
 //
 
+import DesignLibrary
+import RswiftResources
+import SharedModels
 import SwiftUI
 
 struct ConversationSearchResultsView: View {

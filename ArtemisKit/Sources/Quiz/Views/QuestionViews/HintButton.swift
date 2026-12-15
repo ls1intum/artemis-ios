@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 09.10.26.
 //
 
+import RswiftResources
 import SwiftUI
 
 struct HintButton: View {
