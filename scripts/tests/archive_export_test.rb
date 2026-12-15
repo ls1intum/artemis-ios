@@ -41,8 +41,9 @@ if ARGV.first == '--run-fixture'
         options.fetch(:app_identifier).to_h { |identifier| [identifier, "match AppStore #{identifier}"] }
     end
 
+    # Like the sh of a Fastfile, which runs commands in the fastlane folder and not in the project root.
     def sh(*arguments, &block)
-      Fastlane::Actions.sh_no_action(*arguments, log: true, &block)
+      Dir.chdir('fastlane') { Fastlane::Actions.sh_no_action(*arguments, log: true, &block) }
     end
 
     def run_build = instance_exec(&@lanes.fetch(:build))
@@ -103,14 +104,17 @@ Dir.mktmpdir('artemis-archive-export') do |root|
     File.write(archiver, <<~'ARCHIVER')
       #!/usr/bin/env ruby
       require 'fileutils'
-      expected = {
-        '-project' => 'Artemis.xcodeproj', '-scheme' => 'Artemis', '-configuration' => 'Release',
-        '-destination' => 'generic/platform=iOS', '-derivedDataPath' => '.DerivedData',
-        '-clonedSourcePackagesDirPath' => '.SwiftPackages'
-      }
+      expected = { '-scheme' => 'Artemis', '-configuration' => 'Release', '-destination' => 'generic/platform=iOS' }
       abort 'Expected a clean archive' unless ARGV.first(2) == %w[clean archive]
       args = Hash[ARGV.drop(2).reject { |argument| argument.start_with?('-skip') }.each_slice(2).to_a]
       expected.each { |flag, value| abort "Wrong #{flag}: #{args[flag].inspect}" unless args[flag] == value }
+      # The command runs in the fastlane folder, so a path relative to the project root would not be found.
+      root = File.realpath(File.expand_path('..', Dir.pwd))
+      { '-project' => 'Artemis.xcodeproj', '-derivedDataPath' => '.DerivedData', '-clonedSourcePackagesDirPath' => '.SwiftPackages' }.each do |flag, name|
+        path = args[flag].to_s
+        abort "#{flag} is not absolute: #{path.inspect}" unless path.start_with?('/')
+        abort "Wrong #{flag}: #{path}" unless File.basename(path) == name && File.realpath(File.dirname(path)) == root
+      end
       abort 'Missing macro and plugin validation skips' unless (%w[-skipMacroValidation -skipPackagePluginValidation] - ARGV).empty?
       abort 'NSUnbufferedIO was not set' unless ENV['NSUnbufferedIO'] == 'YES'
       puts 'archive stdout diagnostic'

@@ -144,13 +144,15 @@ platform :ios do
       }
     }
     # Gym reads the project with the xcodeproj gem, which cannot open the Xcode 27 format, so the archive is built directly.
+    # Commands run in the fastlane folder, so every path is absolute.
     archive_path = File.expand_path("../build/Artemis.xcarchive", __dir__)
     FileUtils.rm_rf(archive_path)
     FileUtils.mkdir_p(archive_logs_path)
     sh(File.expand_path("../scripts/xcodebuild-with-diagnostics.sh", __dir__), "clean", "archive",
-       "-project", "Artemis.xcodeproj", "-scheme", "Artemis", "-configuration", "Release",
+       "-project", File.expand_path("../Artemis.xcodeproj", __dir__), "-scheme", "Artemis", "-configuration", "Release",
        "-destination", "generic/platform=iOS", "-archivePath", archive_path,
-       "-derivedDataPath", ".DerivedData", "-clonedSourcePackagesDirPath", ".SwiftPackages",
+       "-derivedDataPath", File.expand_path("../.DerivedData", __dir__),
+       "-clonedSourcePackagesDirPath", File.expand_path("../.SwiftPackages", __dir__),
        "-skipMacroValidation", "-skipPackagePluginValidation") do |status, output, _|
       File.write(File.join(archive_logs_path, "archive.log"), output)
       UI.user_error!("Archive failed (exit #{status.exitstatus}).") unless status.success?
