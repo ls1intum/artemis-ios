@@ -90,7 +90,7 @@ final class NotificationSessionGateTests: XCTestCase {
 
     func testTapOrActionOnANotificationOfAnEndedSessionRunsNothing() {
         var actions = 0
-        var completions = 0
+        let completions = Locked(0)
 
         makeDelegate().handleResponse(to: request(sessionID: UUID().uuidString),
                                       targetURL: "courses/3/communication?conversationId=275",
@@ -98,10 +98,10 @@ final class NotificationSessionGateTests: XCTestCase {
                                           actions += 1
                                           return nil
                                       },
-                                      completionHandler: { completions += 1 })
+                                      completionHandler: { completions.value += 1 })
 
         XCTAssertEqual(actions, 0, "Neither an action nor the deep link may run")
-        XCTAssertEqual(completions, 1)
+        XCTAssertEqual(completions.value, 1)
         XCTAssertEqual(removed, ["notification"])
     }
 
@@ -187,7 +187,9 @@ final class NotificationSessionGateTests: XCTestCase {
         let info = try PushNotificationCommunicationInfo(with: Data(json.utf8))
         let request = UNNotificationRequest(identifier: "read", content: UNMutableNotificationContent(), trigger: nil)
         // The session of the notification ended before the action started. No current session is ever this one.
-        let action = NotificationAction.markAsRead(info: info, request: request, sessionID: UUID())
+        let endedSessionID = UUID()
+        let action = NotificationAction.markAsRead(info: info, request: request, sessionID: endedSessionID)
+        XCTAssertEqual(action.session.sessionID, endedSessionID, "The action belongs to the session of its notification")
 
         NotificationActionOperation.run(action,
                                         repository: try MessagesRepository(inMemory: true),
