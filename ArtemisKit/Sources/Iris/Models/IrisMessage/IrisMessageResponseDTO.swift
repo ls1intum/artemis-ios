@@ -8,6 +8,7 @@
 import Common
 import Foundation
 import SharedModels
+import SwiftyBeaver
 
 /// Wire format for a message returned by REST endpoints and WebSocket payloads.
 /// Mirrors the server `IrisMessageResponseDTO` record. Receive-only, hence

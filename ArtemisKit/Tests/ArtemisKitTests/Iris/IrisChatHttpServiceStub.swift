@@ -21,10 +21,13 @@ final class IrisChatHttpServiceStub: IrisChatHttpService {
         self.messages = .done(response: messages)
     }
 
+    // A main actor method has to say so to witness an async requirement, or it counts as nonisolated.
+    @MainActor
     func getMessages(sessionId: Int) async -> DataState<[IrisMessageResponseDTO]> {
         messages
     }
 
+    @MainActor
     func chooseSolution(sessionId: Int, messageId: Int, choice: IrisSolutionChoice) async -> DataState<IrisMessageResponseDTO> {
         choices.append(SolutionChoiceRequest(sessionId: sessionId, messageId: messageId, choice: choice))
         await onChoose?()
