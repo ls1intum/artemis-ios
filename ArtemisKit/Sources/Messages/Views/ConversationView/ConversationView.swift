@@ -20,6 +20,7 @@ public struct ConversationView: View {
 
     @LazyViewModel var viewModel: ConversationViewModel
     @State private var scrollPosition: Int64?
+    @State private var isMessageSearchPresented = false
 
     var dailyMessages: [(key: Date?, value: [Message])] {
         Dictionary(grouping: viewModel.messages, by: \.rawValue.creationDate?.startOfDay)
@@ -138,6 +139,11 @@ public struct ConversationView: View {
                     } label: {
                         Label(R.string.localizable.details(), systemImage: "info")
                     }
+                    Button {
+                        isMessageSearchPresented = true
+                    } label: {
+                        Label(R.string.localizable.searchConversationMessages(), systemImage: "magnifyingglass")
+                    }
                     Picker(selection: $viewModel.filter.selectedFilter) {
                         Text(R.string.localizable.allFilter())
                             .tag("all")
@@ -162,6 +168,10 @@ public struct ConversationView: View {
         }
         .sheet(isPresented: $viewModel.isConversationInfoSheetPresented) {
             ConversationInfoSheetView(course: viewModel.course, conversation: $viewModel.conversation)
+        }
+        .sheet(isPresented: $isMessageSearchPresented) {
+            ConversationMessageSearchView(
+                viewModel: ConversationMessageSearchViewModel(course: viewModel.course, conversation: viewModel.conversation))
         }
         .onDisappear {
             if navigationController.courseTab != .communication && navigationController.tabPath.isEmpty {
