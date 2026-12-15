@@ -83,6 +83,7 @@ struct ExerciseListView: View {
             }
             .sheet(isPresented: $showQuizTraining) {
                 QuizTrainingView(courseId: viewModel.course.id, scorePrecision: viewModel.scorePrecision)
+                    .handlesContentLinks()
             }
             .courseToolbar()
         } detail: {

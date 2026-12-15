@@ -102,6 +102,7 @@ private struct MessageActions: View {
             } content: {
                 ForwardMessageView(viewModel: viewModel)
                     .font(nil)
+                    .handlesContentLinks()
             }
         }
     }

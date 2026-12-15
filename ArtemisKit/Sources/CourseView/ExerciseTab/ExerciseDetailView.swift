@@ -90,6 +90,7 @@ public struct ExerciseDetailView: View {
             } content: {
                 if case .quiz(let quiz) = exercise {
                     QuizParticipationView(exercise: quiz, courseId: viewModel.courseId)
+                        .handlesContentLinks()
                 }
             }
         }
