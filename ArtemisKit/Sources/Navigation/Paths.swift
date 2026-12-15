@@ -87,11 +87,14 @@ public struct LectureMediaTarget: Hashable, Sendable {
 }
 
 /// A fresh page request. Only resource identity is carried; the page reloads access metadata.
-public struct LectureMediaPath: Hashable, Sendable {
+public struct LectureMediaPath: Hashable, Identifiable, Sendable {
     public let courseId: Int
     public let lectureId: Int
     public let target: LectureMediaTarget?
     public let requestID = UUID()
+
+    public var id: UUID { requestID }
+    public var presentsAttachmentSheet: Bool { target?.preferredMedia == .slides }
 
     /// A nil target opens the lecture's combined PDF.
     public init(courseId: Int, lectureId: Int, target: LectureMediaTarget? = nil) {

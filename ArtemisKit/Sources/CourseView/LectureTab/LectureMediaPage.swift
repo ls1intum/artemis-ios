@@ -12,7 +12,7 @@ struct LectureMediaNavigation: View {
     let course: CourseForOverviewDTO
 
     var body: some View {
-        NavigationStack(path: Bindable(navigation).lectureMediaPath) {
+        NavigationStack(path: pushedPaths) {
             Color.clear
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: LectureMediaPath.self) { path in
@@ -20,9 +20,42 @@ struct LectureMediaNavigation: View {
                         .toolbar(.visible, for: .navigationBar)
                 }
         }
-        .opacity(navigation.lectureMediaPath.isEmpty ? 0 : 1)
-        .allowsHitTesting(!navigation.lectureMediaPath.isEmpty)
-        .accessibilityHidden(navigation.lectureMediaPath.isEmpty)
+        .opacity(pushedPaths.wrappedValue.isEmpty ? 0 : 1)
+        .allowsHitTesting(!pushedPaths.wrappedValue.isEmpty)
+        .accessibilityHidden(pushedPaths.wrappedValue.isEmpty)
+        .sheet(item: attachmentSheet) { path in
+            NavigationStack {
+                LectureMediaPage(course: course, path: path)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(R.string.localizable.close(), systemImage: "xmark") {
+                                attachmentSheet.wrappedValue = nil
+                            }
+                            .labelStyle(.iconOnly)
+                        }
+                    }
+            }
+        }
+    }
+
+    private var pushedPaths: Binding<[LectureMediaPath]> {
+        Binding {
+            navigation.lectureMediaPath.filter { !$0.presentsAttachmentSheet }
+        } set: { paths in
+            if !navigation.lectureMediaPath.contains(where: \.presentsAttachmentSheet) {
+                navigation.lectureMediaPath = paths
+            }
+        }
+    }
+
+    private var attachmentSheet: Binding<LectureMediaPath?> {
+        Binding {
+            navigation.lectureMediaPath.last(where: \.presentsAttachmentSheet)
+        } set: { path in
+            if path == nil {
+                navigation.lectureMediaPath.removeAll(where: \.presentsAttachmentSheet)
+            }
+        }
     }
 }
 
