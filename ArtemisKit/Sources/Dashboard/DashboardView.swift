@@ -5,6 +5,7 @@ import CourseView
 import DesignLibrary
 import Navigation
 import Notifications
+import RswiftResources
 import SharedModels
 import SwiftUI
 

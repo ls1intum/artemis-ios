@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 13.07.26.
 //
 
+import DesignLibrary
+import RswiftResources
 import SwiftUI
 
 struct QuizSubmissionStatusIndicator: View {

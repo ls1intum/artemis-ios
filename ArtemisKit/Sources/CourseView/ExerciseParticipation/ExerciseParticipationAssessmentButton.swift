@@ -5,6 +5,7 @@
 //  Created by Nityananda Zbil on 17.06.24.
 //
 
+import DesignLibrary
 import SwiftUI
 
 struct ExerciseParticipationAssessmentButton: View {

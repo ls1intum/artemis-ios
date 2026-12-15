@@ -11,6 +11,7 @@ import Foundation
 import Observation
 import SharedModels
 import SwiftUI
+import SwiftyBeaver
 import UserStore
 
 @MainActor

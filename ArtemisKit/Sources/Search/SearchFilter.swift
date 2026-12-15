@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 21.03.26.
 //
 
+import RswiftResources
 import SwiftUI
 
 enum SearchFilter: CaseIterable, Identifiable, Equatable {

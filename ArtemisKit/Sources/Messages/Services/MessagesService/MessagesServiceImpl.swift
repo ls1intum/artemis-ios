@@ -8,6 +8,7 @@
 import Foundation
 import APIClient
 import Common
+import RswiftResources
 import SharedModels
 import UserStore
 

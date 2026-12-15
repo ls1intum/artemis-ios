@@ -145,7 +145,7 @@ Push notifications and the widget need the signing configuration of the team. Ev
 | `ArtemisKitTestHost/` | Minimal app host with a real window scene for the tests that need one |
 | `ArtemisNotificationExtension/`, `ArtemisWidgetExtension/` | The notification service extension (decrypts push notifications) and the widget |
 | `ArtemisUITests/` | UI tests and App Store screenshots |
-| `fastlane/`, `scripts/`, `.github/workflows/` | Build, test, lint and release automation |
+| `scripts/`, `.github/workflows/` | Build, test, lint and release automation, as shell scripts around `xcodebuild` |
 | `tools/model-review/` | Source of the bundled offline model review viewer (a web bundle used by the result screens) |
 | `docs/` | Documentation |
 
@@ -209,9 +209,9 @@ scripts/lint.sh
 
 The `ArtemisKitHostedTests` scheme runs the tests of the package inside a minimal app host with a real window scene. It starts none of the production services. Some tests need that window scene, so running the package tests alone is not enough.
 
-Lint, the test run and a warnings check run in CI for every push (`build-and-test-ios-app`). CI fails on compiler and tool warnings. A pull request to `develop` must also bump `APP_VERSION_NUMBER`, which `check-version-bump` verifies, and it must not duplicate a pull request to `main`. The checks under `scripts/tests/` cover the helper scripts of the pipeline.
+Lint, the test run and a warnings check run in CI for every push (`build-and-test-ios-app`). CI fails on compiler and tool warnings. A pull request to `develop` must also bump `APP_VERSION_NUMBER`, which `check-version-bump` verifies, and it must not duplicate a pull request to `main`. The checks under `scripts/tests/` cover the scripts of the pipeline and run with `for test in scripts/tests/*_test.sh; do bash "$test"; done`. `scripts/test.sh` runs the tests on a new simulator, as CI does.
 
-Releases go to TestFlight with fastlane (`fastlane release`, run by the `release-ios-app` workflow). `fastlane screenshots` regenerates the App Store screenshots with the UI tests.
+Releases go to TestFlight: `scripts/archive.sh` builds and exports the IPA, and `scripts/upload-testflight.sh` uploads it (the `release-ios-app` workflow runs both on every push to `develop`). Xcode signs with an App Store Connect API key (the three `IOS_APP_STORE_CONNECT_API_KEY_*` secrets), so the machine needs Xcode and no other tool. The key needs the Admin role, because Apple lets only Admins use cloud-managed distribution certificates; a key with a lower role fails in the export with "Cloud signing permission error". The App Store screenshots are made by hand.
 
 ## Contributing
 

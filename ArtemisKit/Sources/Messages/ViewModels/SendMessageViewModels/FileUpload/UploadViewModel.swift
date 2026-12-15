@@ -7,6 +7,7 @@
 
 import Common
 import Foundation
+import RswiftResources
 import SwiftUI
 
 enum UploadState: Equatable {

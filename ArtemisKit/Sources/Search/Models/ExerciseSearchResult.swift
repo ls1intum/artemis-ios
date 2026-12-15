@@ -5,8 +5,10 @@
 //  Created by Anian Schleyer on 22.03.26.
 //
 
+import Common
 import Foundation
 import Navigation
+import RswiftResources
 import SwiftUI
 
 struct ExerciseSearchResult: SearchResultDetails {

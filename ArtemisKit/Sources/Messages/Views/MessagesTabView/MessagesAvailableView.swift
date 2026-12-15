@@ -10,6 +10,7 @@ import DesignLibrary
 import Faq
 import Navigation
 import Notifications
+import RswiftResources
 import SharedModels
 import SwiftUI
 import Extensions
