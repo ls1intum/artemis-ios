@@ -4,7 +4,7 @@ import DesignLibrary
 
 public struct CourseRegistrationView: View {
 
-    @StateObject var viewModel: CourseRegistrationViewModel
+    @State var viewModel: CourseRegistrationViewModel
 
     @Environment(\.dismiss) var dismiss
 
@@ -54,12 +54,12 @@ public struct CourseRegistrationView: View {
 
 public extension CourseRegistrationView {
     init(successCompletion: @escaping () -> Void) {
-        _viewModel = StateObject(wrappedValue: CourseRegistrationViewModel(successCompletion: successCompletion))
+        _viewModel = State(initialValue: CourseRegistrationViewModel(successCompletion: successCompletion))
     }
 }
 
 private struct CourseRegistrationListCell: View {
-    @ObservedObject var viewModel: CourseRegistrationViewModel
+    let viewModel: CourseRegistrationViewModel
 
     @State private var showSignUpAlert = false
 

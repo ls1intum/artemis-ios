@@ -11,36 +11,58 @@ import SharedModels
 import DesignLibrary
 import UserStore
 import Navigation
+import Extensions
 
-// swiftlint:disable:next identifier_name
-private var PAGINATION_SIZE = 20
+private enum MembersSection {
+    static let id = "members"
+}
 
 struct ConversationInfoSheetView: View {
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
     @Environment(\.dismiss) var dismiss
 
-    @StateObject private var viewModel: ConversationInfoSheetViewModel
+    @LazyViewModel private var viewModel: ConversationInfoSheetViewModel
 
     // Triggers view update
     @Binding private var conversation: Conversation
     @State private var showDeleteConfirmation = false
     @State private var showTogglePrivacyAlert = false
     @State private var togglePrivacyTargetIsPublic = true
+    @State private var moderatorRoleChange: ModeratorRoleConfirmation.Change?
 
     var body: some View {
         NavigationView {
-            List {
-                InfoSection(viewModel: viewModel, conversation: $conversation)
-                membersSection
-                switch conversation {
-                case .channel, .groupChat:
-                    actionsSection
-                default:
-                    EmptyView()
+            ScrollViewReader { proxy in
+                List {
+                    InfoSection(viewModel: viewModel, conversation: $conversation)
+                    membersSection
+                    switch conversation {
+                    case .channel, .groupChat:
+                        actionsSection
+                    default:
+                        EmptyView()
+                    }
+                }
+                // The members are far below the fold and the keyboard covers what is left, so a search takes the user to them.
+                .onChange(of: viewModel.searchText) { _, searchText in
+                    if !searchText.isEmpty {
+                        withAnimation {
+                            proxy.scrollTo(MembersSection.id, anchor: .top)
+                        }
+                    }
                 }
             }
-            .task {
-                await viewModel.loadMembers()
+            .searchable(text: $viewModel.searchText, prompt: R.string.localizable.searchMembersPrompt())
+            .task(id: viewModel.searchText) {
+                // The next keystroke cancels this task and starts a new one, so only the text the user stopped at is searched.
+                // The cancellation ends the sleep with an error that needs no handling, the guard below returns.
+                if !viewModel.searchText.isEmpty {
+                    try? await Task.sleep(for: .milliseconds(300))
+                }
+                guard !Task.isCancelled else {
+                    return
+                }
+                await viewModel.searchMembers()
             }
             .navigationTitle(conversation.baseConversation.conversationName)
             .toolbar {
@@ -52,6 +74,11 @@ struct ConversationInfoSheetView: View {
             }
             .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
             .loadingIndicator(isLoading: $viewModel.isLoading)
+            .moderatorRoleConfirmation(change: $moderatorRoleChange) { change in
+                Task {
+                    await viewModel.setModeratorRole(change.isModerator, for: change.member)
+                }
+            }
             .sheet(isPresented: $viewModel.isAddMemberSheetPresented) {
                 viewModel.isLoading = true
                 Task {
@@ -181,6 +208,10 @@ private extension ConversationInfoSheetView {
             DataStateView(data: $viewModel.members) {
                 await viewModel.loadMembers()
             } content: { members in
+                if members.isEmpty {
+                    Text(R.string.localizable.noMembersFound())
+                        .foregroundStyle(.secondary)
+                }
                 ForEach(members, id: \.id) { member in
                     if let name = member.name {
                         HStack {
@@ -190,6 +221,7 @@ private extension ConversationInfoSheetView {
                                 course: viewModel.course,
                                 size: 25,
                                 actions: [
+                                    moderatorRoleAction(member: member),
                                     ProfileInfoSheetAction(
                                         title: R.string.localizable.removeUserButtonLabel(),
                                         iconName: "person.badge.minus",
@@ -201,18 +233,23 @@ private extension ConversationInfoSheetView {
                                 ])
                             Text(name)
                             Spacer()
+                            if member.isChannelModerator == true {
+                                Chip(text: R.string.localizable.moderatorLabel(), backgroundColor: .Artemis.badgeSuccessColor)
+                            }
                             if UserSessionFactory.shared.user?.login == member.login {
                                 Chip(text: R.string.localizable.youLabel(), backgroundColor: .Artemis.artemisBlue)
                             }
                         }
                         .swipeActions(edge: .trailing) {
                             removeUserButton(member: member)
+                            moderatorRoleButton(member: member)
                         }
                     }
                 }
             }
         } header: {
             Text(R.string.localizable.membersLabel(conversation.baseConversation.numberOfMembers ?? 0))
+                .id(MembersSection.id)
         } footer: {
             pageActions
         }
@@ -229,6 +266,34 @@ private extension ConversationInfoSheetView {
         }
     }
 
+    /// Makes the member a moderator or takes the role away, after a confirmation.
+    @ViewBuilder
+    func moderatorRoleButton(member: ConversationUser) -> some View {
+        if viewModel.canGrantModeratorRole(to: member) {
+            Button(R.string.localizable.makeModeratorButtonLabel(), systemImage: "shield.lefthalf.filled") {
+                moderatorRoleChange = .init(member: member, isModerator: true)
+            }
+            .tint(.Artemis.artemisBlue)
+        } else if viewModel.canRevokeModeratorRole(from: member) {
+            Button(R.string.localizable.revokeModeratorButtonLabel(), systemImage: "shield.slash") {
+                moderatorRoleChange = .init(member: member, isModerator: false)
+            }
+            .tint(.orange)
+        }
+    }
+
+    private func moderatorRoleAction(member: ConversationUser) -> ProfileInfoSheetAction {
+        let isGrant = viewModel.canGrantModeratorRole(to: member)
+        return ProfileInfoSheetAction(
+            title: isGrant ? R.string.localizable.makeModeratorButtonLabel() : R.string.localizable.revokeModeratorButtonLabel(),
+            iconName: isGrant ? "shield.lefthalf.filled" : "shield.slash",
+            isDestructive: false,
+            isEnabled: isGrant || viewModel.canRevokeModeratorRole(from: member),
+            action: {
+                moderatorRoleChange = .init(member: member, isModerator: isGrant)
+            })
+    }
+
     private func removeFromConversation(user: ConversationUser) {
         viewModel.isLoading = true
         Task {
@@ -238,7 +303,7 @@ private extension ConversationInfoSheetView {
     }
 
     @ViewBuilder var pageActions: some View {
-        if (conversation.baseConversation.numberOfMembers ?? 0) > PAGINATION_SIZE || viewModel.page > 0 {
+        if viewModel.showsMemberPageControls {
             HStack(spacing: .l) {
                 Spacer()
                 Text("\(Image(systemName: "chevron.backward")) \(R.string.localizable.previous())")
@@ -256,14 +321,8 @@ private extension ConversationInfoSheetView {
                             await viewModel.loadNextMemberPage()
                         }
                     }
-                    .disabled(
-                        (conversation.baseConversation.numberOfMembers ?? 0) <= (viewModel.page + 1) * PAGINATION_SIZE
-                    )
-                    .foregroundColor(
-                        (conversation.baseConversation.numberOfMembers ?? 0) <= (viewModel.page + 1) * PAGINATION_SIZE
-                            ? .Artemis.buttonDisabledColor
-                            : .Artemis.artemisBlue
-                    )
+                    .disabled(!viewModel.hasNextMemberPage)
+                    .foregroundColor(viewModel.hasNextMemberPage ? .Artemis.artemisBlue : .Artemis.buttonDisabledColor)
                 Spacer()
             }.font(.body)
         }
@@ -273,7 +332,7 @@ private extension ConversationInfoSheetView {
 // MARK: - InfoSection
 
 private struct InfoSection: View {
-    @ObservedObject var viewModel: ConversationInfoSheetViewModel
+    @Bindable var viewModel: ConversationInfoSheetViewModel
 
     // Triggers view update
     @Binding var conversation: Conversation

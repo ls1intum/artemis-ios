@@ -12,7 +12,7 @@ import SwiftUI
 import UserStore
 
 struct MessageActionsBar: View {
-    @ObservedObject var viewModel: ConversationViewModel
+    @Bindable var viewModel: ConversationViewModel
     @Binding var message: DataState<BaseMessage>
     let conversationPath: ConversationPath?
 
@@ -23,7 +23,7 @@ struct MessageActionsBar: View {
 }
 
 struct MessageActionsMenu: View {
-    @ObservedObject var viewModel: ConversationViewModel
+    @Bindable var viewModel: ConversationViewModel
     @Binding var message: DataState<BaseMessage>
     let conversationPath: ConversationPath?
 
@@ -35,7 +35,7 @@ struct MessageActionsMenu: View {
 }
 
 private struct MessageActions: View {
-    @ObservedObject var viewModel: ConversationViewModel
+    @Bindable var viewModel: ConversationViewModel
     @Binding var message: DataState<BaseMessage>
     let conversationPath: ConversationPath?
 
@@ -56,8 +56,8 @@ private struct MessageActions: View {
     }
 
     struct ReplyButton: View {
-        @EnvironmentObject var navigationController: NavigationController
-        @ObservedObject var viewModel: ConversationViewModel
+        @Environment(NavigationController.self) var navigationController
+        @Bindable var viewModel: ConversationViewModel
         @Binding var message: DataState<BaseMessage>
         let conversationPath: ConversationPath?
 
@@ -81,7 +81,7 @@ private struct MessageActions: View {
     }
 
     struct ForwardButton: View {
-        @EnvironmentObject var navigationController: NavigationController
+        @Environment(NavigationController.self) var navigationController
         @State private var viewModel: MessageActionsViewModel
         @Binding private var message: DataState<BaseMessage>
 
@@ -105,8 +105,8 @@ private struct MessageActions: View {
     }
 
     struct CopyTextButton: View {
-        @EnvironmentObject var navController: NavigationController
-        @ObservedObject var viewModel: ConversationViewModel
+        @Environment(NavigationController.self) var navController
+        @Bindable var viewModel: ConversationViewModel
         @Binding var message: DataState<BaseMessage>
         @State private var showSuccess = false
 
@@ -121,14 +121,14 @@ private struct MessageActions: View {
             .opacity(showSuccess ? 0 : 1)
             .overlay {
                 if showSuccess {
-                    Label("Copied", systemImage: "checkmark.circle.fill")
+                    Label(R.string.localizable.copied(), systemImage: "checkmark.circle.fill")
                         .font(.title3.bold())
                         .foregroundStyle(.green)
                         .transition(.scale)
-                        .onAppear {
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                                showSuccess = false
-                            }
+                        .task {
+                            // A cancelled sleep means that the view is already gone.
+                            guard (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+                            showSuccess = false
                         }
                 }
             }
@@ -159,7 +159,7 @@ private struct MessageActions: View {
     }
 
     struct EditDeleteSection: View {
-        @EnvironmentObject var navigationController: NavigationController
+        @Environment(NavigationController.self) var navigationController
         @State private var viewModel: MessageActionsViewModel
         @Binding private var message: DataState<BaseMessage>
 
@@ -219,8 +219,8 @@ private struct MessageActions: View {
     }
 
     struct MarkResolvingButton: View {
-        @EnvironmentObject var navigationController: NavigationController
-        @ObservedObject var viewModel: ConversationViewModel
+        @Environment(NavigationController.self) var navigationController
+        @Bindable var viewModel: ConversationViewModel
         @Binding var message: DataState<BaseMessage>
 
         @Environment(\.isOriginalMessageAuthor) var isOriginalMessageAuthor

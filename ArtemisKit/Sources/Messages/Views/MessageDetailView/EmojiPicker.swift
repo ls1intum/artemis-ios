@@ -25,32 +25,32 @@ struct EmojiPicker: View {
                 DisclosureGroup(isExpanded: $expanded) {
                     emojiCategory(emojis: emojis, reactions: reactions)
                 } label: {
-                    Label("Emojis", systemImage: "smiley")
+                    Label(R.string.localizable.emojis(), systemImage: "smiley")
                 }
                 DisclosureGroup {
                     emojiCategory(emojis: animals, reactions: reactions)
                 } label: {
-                    Label("Animals & Nature", systemImage: "tree")
+                    Label(R.string.localizable.emojiCategoryNature(), systemImage: "tree")
                 }
                 DisclosureGroup {
                     emojiCategory(emojis: fruit, reactions: reactions)
                 } label: {
-                    Label("Eat & Drink", systemImage: "takeoutbag.and.cup.and.straw")
+                    Label(R.string.localizable.emojiCategoryFood(), systemImage: "takeoutbag.and.cup.and.straw")
                 }
                 DisclosureGroup {
                     emojiCategory(emojis: travel, reactions: reactions)
                 } label: {
-                    Label("Travel", systemImage: "airplane")
+                    Label(R.string.localizable.emojiCategoryTravel(), systemImage: "airplane")
                 }
                 DisclosureGroup {
                     emojiCategory(emojis: objects, reactions: reactions)
                 } label: {
-                    Label("Objects", systemImage: "hourglass")
+                    Label(R.string.localizable.emojiCategoryObjects(), systemImage: "hourglass")
                 }
                 DisclosureGroup {
                     emojiCategory(emojis: symbols, reactions: reactions)
                 } label: {
-                    Label("Symbols", systemImage: "checkmark.circle.fill")
+                    Label(R.string.localizable.emojiCategorySymbols(), systemImage: "checkmark.circle.fill")
                 }
             }
             .labelStyle(EmojiPickerLabelStyle())

@@ -23,7 +23,9 @@ struct ShortAnswerQuestionView: View {
          previousAnswer: DTO.SubmittedAnswerFromLiveClient? = nil) {
         self.question = question
         self.questionWithSolution = questionWithSolution
-        self.segments = Segment.create(from: questionWithSolution.text)
+        self.segments = question.isRated != nil
+            ? Segment.createTraining(question: questionWithSolution)
+            : Segment.create(from: questionWithSolution.text)
 
         let inputs = segments.filter(\.isInput)
         if let previousAnswer, case let .shortAnswer(answer) = previousAnswer, var texts = answer.submittedTexts {
@@ -49,7 +51,18 @@ struct ShortAnswerQuestionView: View {
         ForEach(segments, id: \.self) { segment in
             switch segment {
             case .input(let spot):
-                TextField("Input \(spot)", text: textBinding(for: spot))
+                Group {
+                    if viewModel.hasSubmitted {
+                        let text = textBinding(for: spot).wrappedValue
+                        Text(text.isEmpty ? "—" : text)
+                            .foregroundStyle(.primary)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 8).padding(.leading, 8).padding(.trailing, 40)
+                            .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 8))
+                    } else {
+                TextField(R.string.localizable.shortAnswerInput("\(inputNumber(of: spot))"), text: textBinding(for: spot))
+                    .disabled(viewModel.locksAnswerEditing)
                     .focused($focus, equals: segment)
                     .textFieldStyle(.roundedBorder)
                     .submitLabel(.next)
@@ -60,6 +73,8 @@ struct ShortAnswerQuestionView: View {
                             focus = next.first(where: \.isInput)
                         }
                     }
+                    }
+                }
                     .overlay(alignment: .trailing) {
                         let text = textBinding(for: spot).wrappedValue
                         if viewModel.hasSubmitted, let solutions = solutions(for: spot) {
@@ -84,19 +99,23 @@ struct ShortAnswerQuestionView: View {
                     }
                 }
             case .text(let text):
-                Text(LocalizedStringKey(text))
+                QuizMarkdownText(text)
             }
         }
         .padding(.horizontal)
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
-        .disabled(viewModel.hasSubmitted)
 
         SubmitAnswerButton(questionId: question.id, isRated: question.isRated, answer: answer)
     }
 
     private var answer: DTO.SubmittedAnswerFromLiveClient {
         .shortAnswer(.init(quizQuestion: .init(id: question.id), submittedTexts: textInputs, _type: .shortAnswer))
+    }
+
+    /// Spot ids are server ids in training and can be large, so the field label uses the position among the inputs.
+    private func inputNumber(of spot: Int64) -> Int {
+        (segments.filter(\.isInput).firstIndex(of: .input(spot: spot)) ?? 0) + 1
     }
 
     private func solutions(for spot: Int64) -> [String]? {
@@ -132,6 +151,15 @@ private enum Segment: Hashable {
             return true
         } else {
             return false
+        }
+    }
+
+    static func createTraining(question: DTO.ShortAnswerQuizQuestionWithSolution) -> [Segment] {
+        ShortAnswerReviewPresentation(question: question, answer: nil).segments.compactMap { segment in
+            switch segment {
+            case .text(let text): return .text(text: text)
+            case .answer(let answer): return answer.spotID.map { .input(spot: $0) }
+            }
         }
     }
 

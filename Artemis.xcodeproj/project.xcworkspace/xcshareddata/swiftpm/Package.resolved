@@ -1,13 +1,13 @@
 {
-  "originHash" : "999992dbacc10882e1ba4bb5e259270547c6f319c939c51ecdc3eafd5f827c21",
+  "originHash" : "8bea0e0ad82f0fa9259c2ddd0104c96620b8fdcbd6029f16184757cdae6b62ce",
   "pins" : [
     {
       "identity" : "artemis-ios-core-modules",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ls1intum/artemis-ios-core-modules",
       "state" : {
-        "revision" : "9528c12fd8d2a037e226f95da3db4c5e4a689336",
-        "version" : "21.3.0"
+        "revision" : "fe1349abd58ffb4f47f63425a31362a4ee115231",
+        "version" : "25.1.0"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/onevcat/Kingfisher.git",
       "state" : {
-        "revision" : "21caad71af5d1cb34ab174786e75c864fd2417bd",
-        "version" : "8.16.0"
+        "revision" : "46e639b1ad2e1ae04ed546aded9193994bc33eae",
+        "version" : "8.17.1"
       }
     },
     {
@@ -114,8 +114,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-collections",
       "state" : {
-        "revision" : "88754449ab766a739610b660e117762115fabc9c",
-        "version" : "1.7.6"
+        "revision" : "1fafba0208bc3daf47ecd707fc41d2f40c4337e7",
+        "version" : "1.7.7"
       }
     },
     {
@@ -213,8 +213,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/jpsim/Yams",
       "state" : {
-        "revision" : "a27b21e0c81c5bf42049b897a62aaf387e80f279",
-        "version" : "6.2.2"
+        "revision" : "a2bfbce1e81b25c497111762e8082d1062c9cee0",
+        "version" : "6.3.0"
       }
     }
   ],

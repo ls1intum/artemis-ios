@@ -71,7 +71,7 @@ public struct GlobalSearchSection: View {
 // Split into two parts such that @Environment cannot be accessed
 // accidentally when global search is disabled
 private struct GlobalSearchSectionContent: View {
-    @EnvironmentObject private var navController: NavigationController
+    @Environment(NavigationController.self) private var navController
     @Environment(SearchTabViewModel.self) private var viewModel
 
     var body: some View {

@@ -7,17 +7,18 @@
 
 import APIClient
 import Common
-import Combine
 import SharedModels
+import Observation
 
 @MainActor
+@Observable
 class MessagesTabViewModel: BaseViewModel {
 
     let course: CourseForOverviewDTO
     let courseId: Int
 
-    @Published var codeOfConduct: DataState<String> = .loading
-    @Published var codeOfConductAgreement: DataState<Bool> = .loading
+    var codeOfConduct: DataState<String> = .loading
+    var codeOfConductAgreement: DataState<Bool> = .loading
 
     init(course: CourseForOverviewDTO) {
         self.course = course

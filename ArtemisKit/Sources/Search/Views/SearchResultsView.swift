@@ -35,7 +35,7 @@ struct SearchResultsView: View {
 }
 
 private struct SearchResultView: View {
-    @EnvironmentObject private var navController: NavigationController
+    @Environment(NavigationController.self) private var navController
     let result: SearchResultDTO
 
     var body: some View {

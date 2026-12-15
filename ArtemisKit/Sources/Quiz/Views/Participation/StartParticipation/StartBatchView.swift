@@ -63,7 +63,7 @@ struct StartBatchView: View {
                     viewModel.batchStartError = nil
                 }
             }) {
-                Button("Ok") {}
+                Button(R.string.localizable.ok()) {}
                 Button(R.string.localizable.retry()) {
                     startBatch()
                 }

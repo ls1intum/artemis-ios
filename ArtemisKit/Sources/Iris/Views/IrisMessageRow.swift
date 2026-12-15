@@ -78,7 +78,11 @@ private struct MessageActionBar: View {
                    systemImage: didCopy ? "checkmark" : "doc.on.doc") {
                 UIPasteboard.general.string = plainText
                 didCopy = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { didCopy = false }
+                Task {
+                    // Reset the checkmark even when the sleep is cancelled early.
+                    try? await Task.sleep(for: .seconds(1))
+                    didCopy = false
+                }
             }
             .labelStyle(.iconOnly)
 

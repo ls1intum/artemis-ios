@@ -11,9 +11,10 @@ import Navigation
 import SharedModels
 import SwiftUI
 
+@MainActor
 @Observable
 class MessageActionsViewModel {
-    @ObservationIgnored @ObservedObject var conversationViewModel: ConversationViewModel
+    @ObservationIgnored var conversationViewModel: ConversationViewModel
     @ObservationIgnored @Binding var message: DataState<BaseMessage>
     let service = MessagesServiceFactory.shared
 
@@ -170,7 +171,7 @@ class MessageActionsViewModel {
                 }
                 conversationViewModel.selectedMessageId = nil
             case .failure(let error):
-                conversationViewModel.presentError(userFacingError: .init(title: "Failed to update bookmark status. \(error.localizedDescription)"))
+                conversationViewModel.presentError(userFacingError: .init(title: R.string.localizable.bookmarkUpdateFailed(error.localizedDescription)))
             default:
                 break
             }

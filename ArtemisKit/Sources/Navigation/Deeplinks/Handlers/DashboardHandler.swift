@@ -17,8 +17,6 @@ struct DashboardHandler: Deeplink {
     }
 
     func handle(with navigationController: NavigationController) {
-        Task(priority: .userInitiated) {
-            await navigationController.popToRoot()
-        }
+        navigationController.popToRoot()
     }
 }

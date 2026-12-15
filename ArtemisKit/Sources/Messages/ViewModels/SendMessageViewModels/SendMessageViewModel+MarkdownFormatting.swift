@@ -5,6 +5,7 @@
 //  Created by Eylul Naz Can on 28.02.2025.
 //
 
+import Common
 import Foundation
 import SharedModels
 import SwiftUI
@@ -88,7 +89,7 @@ extension SendMessageViewModel {
                 }
             }
         } catch {
-            print("Invalid regex: \(error)")
+            log.error(error)
         }
         return results
     }

@@ -10,13 +10,14 @@ import SharedModels
 import SwiftUI
 
 @MainActor
+@Observable
 class CodeOfConductViewModel: BaseViewModel {
 
     let course: CourseForOverviewDTO
     let courseId: Int
 
-    @Published var codeOfConduct: DataState<String> = .loading
-    @Published var responsibleUsers: DataState<[ResponsibleUserDTO]> = .loading
+    var codeOfConduct: DataState<String> = .loading
+    var responsibleUsers: DataState<[ResponsibleUserDTO]> = .loading
 
     init(course: CourseForOverviewDTO) {
         self.course = course

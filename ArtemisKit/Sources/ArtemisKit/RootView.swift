@@ -12,9 +12,9 @@ public struct RootView: View {
 
     @Namespace private var namespace
     @Environment(\.scenePhase) var scenePhase
-    @StateObject private var viewModel = RootViewModel()
+    @State private var viewModel = RootViewModel()
 
-    @ObservedObject private var navigationController: NavigationController
+    private let navigationController: NavigationController
 
     public init(navigationController: NavigationController) {
         self.navigationController = navigationController
@@ -34,10 +34,7 @@ public struct RootView: View {
                             .onChange(of: navigationController.outerPath) {
                                 log.debug("NavigationController count: \(navigationController.outerPath.count)")
                             }
-                            .environmentObject(navigationController)
-                            .onOpenURL { url in
-                                DeeplinkHandler.shared.handle(url: url)
-                            }
+                            .environment(navigationController)
                             .environment(\.openURL, OpenURLAction { url in
                                 if DeeplinkHandler.shared.handle(url: url) {
                                     return .handled
@@ -53,16 +50,22 @@ public struct RootView: View {
                 }
             }
         }
-        .alert("Link not supported by App", isPresented: $navigationController.showDeeplinkNotSupported, actions: {
-            Button("OK", role: .cancel) {
+        // Outside the content, so that links also arrive during the launch, the login and the notification setup.
+        .onOpenURL { url in
+            DeeplinkHandler.shared.receive(url: url)
+        }
+        .alert(R.string.localizable.deeplinkNotSupported(), isPresented: Bindable(navigationController).showDeeplinkNotSupported, actions: {
+            Button(R.string.localizable.ok(), role: .cancel) {
                 navigationController.showDeeplinkNotSupported = false
             }
             if let url = navigationController.notSupportedUrl {
-                Button("Open in Browser") {
+                Button(R.string.localizable.openInBrowser()) {
                     UIApplication.shared.open(url)
                 }
             }
         })
+        .modifier(OtherServerLinkAlertModifier(navigationController: navigationController,
+                                               isPresenter: navigationController.selectedCourse == nil))
         .modifier(ForceAppUpdateViewModifier(updateRequirement: $viewModel.updateRequirement))
         .onChange(of: scenePhase) {
             if scenePhase == .active {
@@ -78,14 +81,15 @@ extension RootView {
             NavigationStack {
                 DashboardView(namespace: namespace)
             }
-            .fullScreenCover(item: $navigationController.selectedCourse) { coursePath in
+            .fullScreenCover(item: Bindable(navigationController).selectedCourse) { coursePath in
                 CoursePathView(path: coursePath)
                     .navigationTransition(.zoom(sourceID: coursePath.id, in: namespace))
                     .disableSwipeDownToDismiss()
+                    .modifier(OtherServerLinkAlertModifier(navigationController: navigationController, isPresenter: true))
             }
             .zIndex(0)
 
-            NavigationStack(path: $navigationController.outerPath) {
+            NavigationStack(path: Bindable(navigationController).outerPath) {
                 Color.clear
                     .modifier(NavigationDestinationRootViewModifier())
             }
@@ -110,9 +114,9 @@ public struct NavigationDestinationRootViewModifier: ViewModifier {
             }
             .navigationDestination(for: LecturePath.self) { lecturePath in
                 if let course = lecturePath.coursePath.course {
-                    LectureDetailView(course: course, lectureId: lecturePath.id)
+                    LectureDetailView(course: course, lectureId: lecturePath.id, target: lecturePath.target)
                 } else {
-                    LectureDetailView(courseId: lecturePath.coursePath.id, lectureId: lecturePath.id)
+                    LectureDetailView(courseId: lecturePath.coursePath.id, lectureId: lecturePath.id, target: lecturePath.target)
                 }
             }
             .modifier(NavigationDestinationMessagesModifier())

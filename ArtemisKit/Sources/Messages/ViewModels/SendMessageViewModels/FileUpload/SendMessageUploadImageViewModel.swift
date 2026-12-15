@@ -10,6 +10,7 @@ import Foundation
 import PhotosUI
 import SwiftUI
 
+@MainActor
 @Observable
 final class SendMessageUploadImageViewModel: UploadViewModel {
 

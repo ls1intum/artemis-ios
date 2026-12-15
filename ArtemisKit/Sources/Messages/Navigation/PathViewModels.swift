@@ -5,7 +5,6 @@
 //  Created by Nityananda Zbil on 05.03.24.
 //
 
-import Combine
 import Common
 import Extensions
 import Navigation
@@ -14,6 +13,7 @@ import SharedServices
 import SwiftUI
 import UserStore
 
+@MainActor
 @Observable
 final class ConversationPathViewModel {
     let path: ConversationPath
@@ -51,24 +51,42 @@ final class ConversationPathViewModel {
     }
 }
 
+@MainActor
 @Observable
 final class ThreadPathViewModel {
+    typealias MessageLoader = (_ messageId: Int64, _ courseId: Int, _ conversationId: Int64) async -> DataState<Message>
+
     let path: ThreadPath
     var message: DataState<BaseMessage>
 
-    private var subscription: AnyCancellable?
+    @ObservationIgnored private(set) var socketTask: Task<Void, Never>?
+    private let loader: MessageLoader
+    /// Counts deletions of the shown message, so a load that started before a deletion cannot restore it.
+    private var deletions = 0
 
-    init(path: ThreadPath) {
+    init(path: ThreadPath,
+         loader: @escaping MessageLoader = MessagesServiceFactory.shared.getMessage(with:for:and:),
+         subscribeToSocket: Bool = true) {
         self.path = path
         self.message = .loading
+        self.loader = loader
 
-        subscribeToUpdates()
+        if subscribeToSocket {
+            subscribeToUpdates()
+        }
     }
 
+    deinit {
+        socketTask?.cancel()
+    }
+
+    @MainActor
     func loadMessage() async {
-        let result = await MessagesServiceFactory.shared.getMessage(with: path.postId,
-                                                                    for: path.coursePath.id,
-                                                                    and: path.conversation.id)
+        let deletionsBeforeLoading = deletions
+        let result = await loader(path.postId, path.coursePath.id, path.conversation.id)
+        guard deletions == deletionsBeforeLoading else {
+            return
+        }
         // Assigning directly does not work due to BaseMessage and Message not being the same
         switch result {
         case .loading:
@@ -83,14 +101,7 @@ final class ThreadPathViewModel {
     /// Ensure we receive updates to the displayed message
     private func subscribeToUpdates() {
         let socketConnection = SocketConnectionHandler.shared
-        subscription = socketConnection
-            .messagePublisher
-            .sink { [weak self] messageWebsocketDTO in
-                guard let self else {
-                    return
-                }
-                onMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
-            }
+        listen(to: socketConnection.messages())
 
         if path.conversation.baseConversation.type == .channel,
            let channel = path.conversation.baseConversation as? Channel,
@@ -101,22 +112,40 @@ final class ThreadPathViewModel {
         }
     }
 
+    /// Applies the messages of this conversation that arrive on `messages` until the stream ends.
+    func listen(to messages: AsyncStream<MessageWebsocketDTO>) {
+        socketTask?.cancel()
+        socketTask = Task { @MainActor [weak self] in
+            for await messageWebsocketDTO in messages {
+                guard let self else {
+                    return
+                }
+                onMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
+            }
+        }
+    }
+
+    @MainActor
     private func onMessageReceived(messageWebsocketDTO: MessageWebsocketDTO) {
         // Guard message corresponds to conversation
         guard messageWebsocketDTO.post.conversation?.id == path.conversation.id else {
             return
         }
-        DispatchQueue.main.async {
-            switch messageWebsocketDTO.action {
-            case .update:
-                self.handle(update: messageWebsocketDTO.post)
-            case .delete:
-                if messageWebsocketDTO.post.id == self.path.postId {
-                    self.message = .loading
-                }
-            default:
-                return
+        handle(messageWebsocketDTO)
+    }
+
+    @MainActor
+    func handle(_ messageWebsocketDTO: MessageWebsocketDTO) {
+        switch messageWebsocketDTO.action {
+        case .update:
+            handle(update: messageWebsocketDTO.post)
+        case .delete:
+            if messageWebsocketDTO.post.id == path.postId {
+                deletions += 1
+                message = .failure(error: .messageUnavailable)
             }
+        default:
+            return
         }
     }
 

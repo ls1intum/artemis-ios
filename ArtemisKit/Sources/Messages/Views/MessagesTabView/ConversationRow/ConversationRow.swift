@@ -12,7 +12,7 @@ import SwiftUI
 struct ConversationRow: View {
 
     @Environment(\.availableTabs) private var tabs
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
 
     var viewModel: ConversationListViewModel
 

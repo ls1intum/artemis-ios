@@ -345,7 +345,9 @@ final class MessageRichTextEditorTests: XCTestCase {
                                                                         appeared: { appeared.fulfill() }))
         window.rootViewController = host
         window.makeKeyAndVisible()
-        await fulfillment(of: [appeared], timeout: 2)
+        // On CI runners the first focused editor with marked text took 4.5 s instead of 1.4 s, most likely
+        // while the keyboard and input method start. The waits here and below return once fulfilled.
+        await fulfillment(of: [appeared], timeout: 15)
         host.view.layoutIfNeeded()
         return (host, window)
     }
@@ -357,7 +359,7 @@ final class MessageRichTextEditorTests: XCTestCase {
             host.view.layoutIfNeeded()
             updated.fulfill()
         }
-        await fulfillment(of: [updated], timeout: 2)
+        await fulfillment(of: [updated], timeout: 15)
     }
 
     private func findEditor(in view: UIView) -> MessageComposerTextView? {

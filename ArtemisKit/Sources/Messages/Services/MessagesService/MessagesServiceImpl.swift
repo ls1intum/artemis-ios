@@ -99,6 +99,32 @@ struct MessagesServiceImpl: MessagesService {
         }
     }
 
+    struct MarkConversationAsReadRequest: APIRequest {
+        typealias Response = RawResponse
+
+        let courseId: Int
+        let conversationId: Int64
+
+        var method: HTTPMethod {
+            return .patch
+        }
+
+        var resourceName: String {
+            return "api/communication/courses/\(courseId)/conversations/\(conversationId)/mark-as-read"
+        }
+    }
+
+    func markConversationAsRead(for courseId: Int, and conversationId: Int64) async -> NetworkResponse {
+        let result = await client.sendRequest(MarkConversationAsReadRequest(courseId: courseId, conversationId: conversationId))
+
+        switch result {
+        case .success:
+            return .success
+        case let .failure(error):
+            return .failure(error: error)
+        }
+    }
+
     struct UpdateIsConversationHiddenRequest: APIRequest {
         typealias Response = RawResponse
 
@@ -119,6 +145,31 @@ struct MessagesServiceImpl: MessagesService {
         let result = await client.sendRequest(
             UpdateIsConversationHiddenRequest(courseId: courseId, conversationId: conversationId, isHidden: isHidden)
         )
+
+        switch result {
+        case .success:
+            return .success
+        case let .failure(error):
+            return .failure(error: error)
+        }
+    }
+
+    struct MarkAllConversationsAsReadRequest: APIRequest {
+        typealias Response = RawResponse
+
+        let courseId: Int
+
+        var method: HTTPMethod {
+            return .post
+        }
+
+        var resourceName: String {
+            return "api/communication/courses/\(courseId)/channels/mark-as-read"
+        }
+    }
+
+    func markAllConversationsAsRead(for courseId: Int) async -> NetworkResponse {
+        let result = await client.sendRequest(MarkAllConversationsAsReadRequest(courseId: courseId))
 
         switch result {
         case .success:
@@ -239,14 +290,18 @@ struct MessagesServiceImpl: MessagesService {
 
         switch result {
         case let .success((messages, _)):
-            if let message = messages.first {
-                return .done(response: message)
-            } else {
-                return .failure(error: .init(title: "Message not found"))
-            }
+            return Self.message(withId: messageId, in: messages)
         case let .failure(error):
             return DataState(error: error)
         }
+    }
+
+    /// The requested message from a search result. An empty result means the message no longer exists.
+    static func message(withId messageId: Int64, in messages: [Message]) -> DataState<Message> {
+        guard let message = messages.first(where: { $0.id == messageId }) else {
+            return .failure(error: .messageUnavailable)
+        }
+        return .done(response: message)
     }
 
     struct SendMessageRequest: APIRequest {
@@ -322,10 +377,10 @@ struct MessagesServiceImpl: MessagesService {
            // Check file size limit
            let maxFileSize = 5 * 1024 * 1024
            if file.count > maxFileSize {
-               return .failure(error: .init(title: "File too big to upload"))
+               return .failure(error: .init(title: R.string.localizable.fileTooBigToUpload()))
            }
 
-           let request = MultipartFormDataRequest(path: "api/core/files/courses/\(courseId)/conversations/\(conversationId)")
+           var request = MultipartFormDataRequest(path: "api/core/files/courses/\(courseId)/conversations/\(conversationId)")
            request.addDataField(named: "file",
                                 filename: filename,
                                 data: file,
@@ -340,6 +395,48 @@ struct MessagesServiceImpl: MessagesService {
                return .failure(error: .init(error: failure))
            }
        }
+
+    struct DownloadFileRequest: APIRequest {
+        typealias Response = DataResponse
+
+        /// Percent-encoded path and query, relative to the server the user is signed in to.
+        let resourceName: String
+
+        var method: HTTPMethod {
+            return .get
+        }
+    }
+
+    func downloadFile(at url: URL) async -> DataState<Data> {
+        guard let baseURL = UserSessionFactory.shared.institution?.baseURL,
+              let resourceName = Self.attachmentResourceName(for: url, baseURL: baseURL) else {
+            return .failure(error: UserFacingError(error: APIClientError.wrongParameters))
+        }
+        let result = await client.sendRequest(DownloadFileRequest(resourceName: resourceName))
+
+        switch result {
+        case let .success((response, _)):
+            return .done(response: response.data)
+        case let .failure(error):
+            return .failure(error: UserFacingError(error: error))
+        }
+    }
+
+    /// `APIClient` signs the request, and a link in a message is written by someone else. So the link only becomes a
+    /// request for the files endpoint of the server the user is signed in to. A path that starts with `//` or that
+    /// contains dot segments would be resolved to another host or another endpoint.
+    static func attachmentResourceName(for url: URL, baseURL: URL) -> String? {
+        guard url.scheme == baseURL.scheme,
+              url.host()?.lowercased() == baseURL.host()?.lowercased(),
+              url.port == baseURL.port,
+              url.user == nil, url.password == nil,
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.percentEncodedPath.hasPrefix("/api/core/files/"),
+              !url.pathComponents.contains(where: { $0 == "." || $0 == ".." }) else {
+            return nil
+        }
+        return components.percentEncodedPath + (components.percentEncodedQuery.map { "?" + $0 } ?? "")
+    }
 
     struct DeleteMessageRequest: APIRequest {
         typealias Response = RawResponse
@@ -638,6 +735,49 @@ struct MessagesServiceImpl: MessagesService {
         }
     }
 
+    struct ChannelModeratorRoleRequest: APIRequest {
+        typealias Response = RawResponse
+
+        let channelId: Int64
+        let courseId: Int
+        let usernames: [String]
+        let isGranted: Bool
+
+        var method: HTTPMethod {
+            return .post
+        }
+
+        var resourceName: String {
+            let action = isGranted ? "grant-channel-moderator" : "revoke-channel-moderator"
+            return "api/communication/courses/\(courseId)/channels/\(channelId)/\(action)"
+        }
+
+        func encode(to encoder: Encoder) throws {
+            try usernames.encode(to: encoder)
+        }
+    }
+
+    func grantChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse {
+        await changeChannelModeratorRole(for: courseId, channelId: channelId, usernames: usernames, isGranted: true)
+    }
+
+    func revokeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse {
+        await changeChannelModeratorRole(for: courseId, channelId: channelId, usernames: usernames, isGranted: false)
+    }
+
+    private func changeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String], isGranted: Bool) async -> NetworkResponse {
+        let result = await client.sendRequest(
+            ChannelModeratorRoleRequest(channelId: channelId, courseId: courseId, usernames: usernames, isGranted: isGranted)
+        )
+
+        switch result {
+        case .success:
+            return .success
+        case let .failure(error):
+            return .failure(error: error)
+        }
+    }
+
     struct RemoveMembersFromChannelRequest: APIRequest {
         typealias Response = RawResponse
 
@@ -840,7 +980,7 @@ struct MessagesServiceImpl: MessagesService {
 
         let courseId: Int
         let conversationId: Int64
-        let searchText: String?
+        let searchText: String
         let page: Int
 
         var method: HTTPMethod {
@@ -849,11 +989,11 @@ struct MessagesServiceImpl: MessagesService {
 
         var params: [URLQueryItem] {
             [
-                .init(name: "loginOrName", value: searchText ?? ""),
+                .init(name: "loginOrName", value: searchText),
                 .init(name: "sort", value: "firstName,asc"),
                 .init(name: "sort", value: "lastName,asc"),
                 .init(name: "page", value: String(describing: page)),
-                .init(name: "size", value: "20")
+                .init(name: "size", value: String(ConversationMembersPaging.pageSize))
             ]
         }
 
@@ -862,9 +1002,9 @@ struct MessagesServiceImpl: MessagesService {
         }
     }
 
-    func getMembersOfConversation(for courseId: Int, conversationId: Int64, page: Int) async -> DataState<[ConversationUser]> {
+    func getMembersOfConversation(for courseId: Int, conversationId: Int64, searchText: String, page: Int) async -> DataState<[ConversationUser]> {
         let result = await client.sendRequest(
-            GetMembersOfConversationRequest(courseId: courseId, conversationId: conversationId, searchText: nil, page: page)
+            GetMembersOfConversationRequest(courseId: courseId, conversationId: conversationId, searchText: searchText, page: page)
         )
 
         switch result {

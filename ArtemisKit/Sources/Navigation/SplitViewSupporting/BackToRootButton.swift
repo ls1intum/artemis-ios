@@ -12,7 +12,7 @@ public struct BackToRootButton: View {
         case navBar, tabBar
     }
 
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
 
     private let placement: Placement
     private let sizeClass: UserInterfaceSizeClass?

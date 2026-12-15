@@ -12,20 +12,21 @@ import Navigation
 import Notifications
 import SharedModels
 import SwiftUI
+import Extensions
 
 public struct MessagesAvailableView: View {
 
-    @EnvironmentObject var navController: NavigationController
-    @StateObject private var viewModel: MessagesAvailableViewModel
+    @Environment(NavigationController.self) var navController
+    @LazyViewModel private var viewModel: MessagesAvailableViewModel
 
     @State var columnVisibilty: NavigationSplitViewVisibility = .doubleColumn
 
     private var selectedConversation: Binding<ConversationPath?> {
-        navController.selectedPathBinding($navController.selectedPath)
+        navController.selectedPathBinding()
     }
 
     public init(course: CourseForOverviewDTO) {
-        self._viewModel = StateObject(wrappedValue: MessagesAvailableViewModel(course: course))
+        self._viewModel = LazyViewModel(wrappedValue: MessagesAvailableViewModel(course: course))
     }
 
     public var body: some View {
@@ -71,7 +72,7 @@ public struct MessagesAvailableView: View {
             }
             .courseToolbar()
         } detail: {
-            NavigationStack(path: $navController.tabPath) {
+            NavigationStack(path: Bindable(navController).tabPath) {
                 Group {
                     if let path = navController.selectedPath as? ConversationPath {
                         ConversationPathView(path: path)

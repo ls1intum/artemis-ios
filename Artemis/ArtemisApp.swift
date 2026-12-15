@@ -9,7 +9,7 @@ struct ArtemisApp: App {
     private var delegate: AppDelegate
 
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var navigationController = NavigationController()
+    @State private var navigationController = NavigationController()
 
     var body: some Scene {
         WindowGroup {

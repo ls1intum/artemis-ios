@@ -12,7 +12,7 @@ import SwiftUI
 
 struct ExerciseListCell: View {
     @Environment(\.availableTabs) private var tabs
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
 
     let course: CourseForOverviewDTO
     let exercise: Exercise

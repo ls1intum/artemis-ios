@@ -11,7 +11,7 @@ import SwiftUI
 
 struct ConversationOfflineSection: View {
     @State var viewModel: ConversationOfflineSectionModel
-    @ObservedObject var conversationViewModel: ConversationViewModel
+    @Bindable var conversationViewModel: ConversationViewModel
 
     var body: some View {
         Group {

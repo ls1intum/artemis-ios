@@ -25,7 +25,7 @@ if [[ ! -x "$ruby_prefix/bin/ruby" ]]; then
     trap 'rm -rf "$build_directory"' EXIT
     git -C "$build_directory" init --quiet
     git -C "$build_directory" remote add origin https://github.com/rbenv/ruby-build.git
-    git -C "$build_directory" fetch --quiet --depth 1 origin b6a92c15f0df872047c74f7dfa0b92dfd4de8a92
+    git -C "$build_directory" fetch --quiet --depth 1 origin 0930ad001d7136884956cd0dc712cfb6975b3348
     git -C "$build_directory" checkout --quiet --detach FETCH_HEAD
     "$build_directory/bin/ruby-build" "$ruby_version" "$ruby_prefix"
 fi

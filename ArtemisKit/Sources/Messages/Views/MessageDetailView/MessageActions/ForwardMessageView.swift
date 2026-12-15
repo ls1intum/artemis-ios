@@ -91,7 +91,9 @@ struct ForwardMessageView: View {
             if newValue {
                 showTextfield = false
             } else {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                Task {
+                    // Show the text field only after the channel picker has finished closing.
+                    try? await Task.sleep(for: .milliseconds(500))
                     showTextfield = true
                 }
             }

@@ -116,14 +116,12 @@ struct MessageEditorInlineParser {
     }
 
     private mutating func appendLiteral(style: MessageEditorStyle, to spans: inout [MessageEditorSpan]) throws {
-        guard characters[index] != "<", characters[index] != ">", characters[index] != "_" else { throw ParseError.unsupported }
+        guard characters[index] != "<", characters[index] != ">" else { throw ParseError.unsupported }
+        guard characters[index] != "_" || MessageEditorCodec.isIntrawordUnderscore(characters, at: index) else { throw ParseError.unsupported }
         guard !startsMath() else { throw ParseError.unsupported }
         // Character entities need a complete HTML entity decoder; preserve that source instead.
-        if matches("&"), let end = ((index + 1)..<min(index + 33, characters.count)).first(where: { characters[$0] == ";" }) {
-            let candidate = String(characters[index...end])
-            if candidate.range(of: #"^&(?:[A-Za-z][A-Za-z0-9]*|#[0-9]+|#x[0-9A-Fa-f]+);$"#, options: .regularExpression) != nil {
-                throw ParseError.unsupported
-            }
+        if matches("&"), MessageEditorCodec.looksLikeCharacterReference(characters, afterAmpersandAt: index) {
+            throw ParseError.unsupported
         }
         append(MessageEditorSpan(text: String(characters[index]), style: style), to: &spans)
         index += 1

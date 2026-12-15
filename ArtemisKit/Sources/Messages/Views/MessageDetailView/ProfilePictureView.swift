@@ -77,7 +77,7 @@ private struct DefaultProfilePictureView: View {
 }
 
 struct ProfileInfoSheet: View {
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
     @Environment(\.dismiss) var dismiss
     let viewModel: ProfileViewModel
 

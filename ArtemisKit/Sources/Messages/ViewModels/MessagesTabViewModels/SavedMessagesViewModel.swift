@@ -10,6 +10,7 @@ import Foundation
 import SharedModels
 import SwiftUI
 
+@MainActor
 @Observable
 class SavedMessagesViewModel {
     let service = MessagesServiceFactory.shared
@@ -78,7 +79,7 @@ class SavedMessagesViewModel {
                 move(post: post, from: selectedType, to: newStatus)
             }
         case .failure(let error):
-            self.error = .init(title: "Failed to update status: \(error.localizedDescription)")
+            self.error = .init(title: R.string.localizable.statusUpdateFailed(error.localizedDescription))
         default:
             break
         }
@@ -117,7 +118,7 @@ class SavedMessagesViewModel {
                 archivedPosts.value?.removeAll { $0.id == post.id }
             }
         case .failure(let error):
-            self.error = .init(title: "Failed to remove bookmark: \(error.localizedDescription)")
+            self.error = .init(title: R.string.localizable.bookmarkRemoveFailed(error.localizedDescription))
         default:
             break
         }

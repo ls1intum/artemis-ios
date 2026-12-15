@@ -14,7 +14,7 @@ import Navigation
 struct CreateChannelView: View {
 
     @Environment(\.dismiss) var dismiss
-    @EnvironmentObject var navigationController: NavigationController
+    @Environment(NavigationController.self) var navigationController
 
     @State private var viewModel = CreateChannelViewModel()
 

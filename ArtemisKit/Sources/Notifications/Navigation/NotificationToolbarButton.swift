@@ -18,7 +18,7 @@ public struct NotificationToolbarButton: View {
 
     @State private var showNotificationSheet = false
 
-    @EnvironmentObject private var navController: NavigationController
+    @Environment(NavigationController.self) private var navController
     private var courseId: Int {
         navController.selectedCourse?.id ?? 0
     }

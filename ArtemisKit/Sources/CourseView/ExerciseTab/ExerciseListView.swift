@@ -9,7 +9,7 @@ import Quiz
 import DesignLibrary
 
 struct ExerciseListView: View {
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
     var viewModel: CourseViewModel
     @State private var columnVisibilty: NavigationSplitViewVisibility = .doubleColumn
 
@@ -17,7 +17,7 @@ struct ExerciseListView: View {
     @State private var showQuizTraining = false
 
     private var selectedExercise: Binding<ExercisePath?> {
-        navController.selectedPathBinding($navController.selectedPath)
+        navController.selectedPathBinding()
     }
 
     var body: some View {
@@ -47,6 +47,7 @@ struct ExerciseListView: View {
                         }
                     }
                 }
+                .environment(\.resultScorePrecision, viewModel.scorePrecision)
                 .listStyle(.insetGrouped)
                 .listSectionSpacing(.compact)
                 .scrollContentBackground(.hidden)
@@ -80,11 +81,11 @@ struct ExerciseListView: View {
                 }
             }
             .sheet(isPresented: $showQuizTraining) {
-                QuizTrainingView(courseId: viewModel.course.id)
+                QuizTrainingView(courseId: viewModel.course.id, scorePrecision: viewModel.scorePrecision)
             }
             .courseToolbar()
         } detail: {
-            NavigationStack(path: $navController.tabPath) {
+            NavigationStack(path: Bindable(navController).tabPath) {
                 Group {
                     if let path = navController.selectedPath as? ExercisePath {
                         Group {

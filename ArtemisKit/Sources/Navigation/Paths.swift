@@ -5,9 +5,10 @@
 //  Created by Nityananda Zbil on 26.02.24.
 //
 
+import Foundation
 import SharedModels
 
-public struct CoursePath: Hashable, Identifiable {
+public struct CoursePath: Hashable, Identifiable, Sendable {
     public let id: Int
     public let course: CourseForOverviewDTO?
     public let tabs: CourseAvailableTabsDTO?
@@ -25,7 +26,7 @@ public struct CoursePath: Hashable, Identifiable {
     }
 }
 
-public struct ExercisePath: Hashable {
+public struct ExercisePath: Hashable, Sendable {
     public let id: Int
     public let exercise: Exercise?
     public let coursePath: CoursePath
@@ -43,25 +44,83 @@ public struct ExercisePath: Hashable {
     }
 }
 
-public struct LecturePath: Hashable {
-    public let id: Int
-    public let lecture: Lecture?
-    public let coursePath: CoursePath
+/// An explicit reference is kept separate from locally remembered reading position.
+public struct LectureMediaTarget: Hashable, Sendable {
+    public let unitId: Int64?
+    public let attachmentId: Int?
+    public let page: Int?
+    public let attachmentFilename: String?
+    public let slideId: Int?
+    public let originalSlideNumber: Int?
+    public let visibleSlideNumbers: [Int]?
 
-    public init(id: Int, coursePath: CoursePath) {
-        self.id = id
-        self.lecture = nil
-        self.coursePath = coursePath
+    public init(unitId: Int64? = nil, attachmentId: Int? = nil, page: Int? = nil, attachmentFilename: String? = nil, slideId: Int? = nil, originalSlideNumber: Int? = nil, visibleSlideNumbers: [Int]? = nil) {
+        self.unitId = unitId
+        self.attachmentId = attachmentId
+        self.page = page
+        self.attachmentFilename = attachmentFilename
+        self.slideId = slideId
+        self.originalSlideNumber = originalSlideNumber
+        self.visibleSlideNumbers = visibleSlideNumbers
     }
 
-    public init(lecture: Lecture, coursePath: CoursePath) {
-        self.id = lecture.id
-        self.lecture = lecture
-        self.coursePath = coursePath
+    public func resolve(in units: [LectureUnit]) -> LectureUnit? {
+        units.first(where: { unit in
+            if let unitId { return unit.id == unitId }
+            if let attachmentId, case .attachmentVideo(let attachment) = unit {
+                return attachment.attachment?.id == attachmentId
+            }
+            if let attachmentFilename, case .attachmentVideo(let attachment) = unit,
+               let link = attachment.attachment?.link, let url = URL(string: link) {
+                return url.lastPathComponent == attachmentFilename
+            }
+            return false
+        })
     }
 }
 
-public struct ConversationPath: Hashable {
+/// A fresh page request. Only resource identity is carried; the page reloads access metadata.
+public struct LectureMediaPath: Hashable, Sendable {
+    public let courseId: Int
+    public let lectureId: Int
+    public let target: LectureMediaTarget?
+    public let requestID = UUID()
+
+    /// A nil target opens the lecture's combined PDF.
+    public init(courseId: Int, lectureId: Int, target: LectureMediaTarget? = nil) {
+        self.courseId = courseId
+        self.lectureId = lectureId
+        self.target = target
+    }
+}
+
+public struct LecturePath: Hashable, Sendable {
+    public let id: Int
+    public let lecture: Lecture?
+    public let coursePath: CoursePath
+    public let target: LectureMediaTarget?
+    /// Each explicit open gets fresh consumption state, even for the same slide.
+    public let referenceRequestID: UUID?
+    public var presentationIdentity: AnyHashable { referenceRequestID.map(AnyHashable.init) ?? AnyHashable(id) }
+
+    public init(id: Int, coursePath: CoursePath, target: LectureMediaTarget? = nil) {
+        self.id = id
+        self.lecture = nil
+        self.coursePath = coursePath
+        self.target = target
+        self.referenceRequestID = target.map { _ in UUID() }
+    }
+
+    public init(lecture: Lecture, coursePath: CoursePath, target: LectureMediaTarget? = nil) {
+        self.id = lecture.id
+        self.lecture = lecture
+        self.coursePath = coursePath
+        self.target = target
+        self.referenceRequestID = target.map { _ in UUID() }
+    }
+}
+
+public struct ConversationPath: Hashable, Sendable {
     public let id: Int64
     public let conversation: Conversation?
     public let coursePath: CoursePath
@@ -82,7 +141,7 @@ public struct ConversationPath: Hashable {
     }
 }
 
-public struct ThreadPath: Hashable {
+public struct ThreadPath: Hashable, Sendable {
     public let postId: Int64
     public let conversation: Conversation
     public let coursePath: CoursePath
@@ -98,7 +157,7 @@ public struct ThreadPath: Hashable {
 /// carried across the module boundary as primitives — the Iris module rebuilds its
 /// `SessionContext` from it (that type can't be named here). Mirrors `SessionContext`
 /// one-to-one; `modeRawValue` stands in for its `IrisChatMode`, which also lives in Iris.
-public struct IrisContextSource: Hashable {
+public struct IrisContextSource: Hashable, Sendable {
     public let modeRawValue: String
     public let entityId: Int
     public let entityName: String?
@@ -110,7 +169,7 @@ public struct IrisContextSource: Hashable {
     }
 }
 
-public struct IrisSessionPath: Hashable {
+public struct IrisSessionPath: Hashable, Sendable {
     public let sessionId: Int
     public let defaultInput: String
     public let coursePath: CoursePath
@@ -130,7 +189,7 @@ public struct IrisSessionPath: Hashable {
     }
 }
 
-public struct IrisStartChatPath: Hashable {
+public struct IrisStartChatPath: Hashable, Sendable {
     public let inputText: String
     public let coursePath: CoursePath
 

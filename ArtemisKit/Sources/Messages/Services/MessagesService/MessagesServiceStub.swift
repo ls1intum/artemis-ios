@@ -10,10 +10,8 @@ import Foundation
 import SharedModels
 
 struct MessagesServiceStub {
-    static let now: Date = {
-        // swiftlint:disable:next force_try
-        try! Date("2024-01-08T9:41:32Z", strategy: .iso8601)
-    }()
+    /// 2024-01-08T09:41:32Z
+    static let now = Date(timeIntervalSince1970: 1_704_706_892)
 
     static let course: CourseForOverviewDTO = {
         let course = CourseForOverviewDTO.mock
@@ -106,6 +104,22 @@ extension MessagesServiceStub: MessagesService {
     }
 
     func updateIsConversationHidden(for courseId: Int, and conversationId: Int64, isHidden: Bool) async -> NetworkResponse {
+        .loading
+    }
+
+    func markConversationAsRead(for courseId: Int, and conversationId: Int64) async -> NetworkResponse {
+        .loading
+    }
+
+    func markAllConversationsAsRead(for courseId: Int) async -> NetworkResponse {
+        .loading
+    }
+
+    func grantChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse {
+        .loading
+    }
+
+    func revokeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse {
         .loading
     }
 
@@ -205,7 +219,7 @@ extension MessagesServiceStub: MessagesService {
         .loading
     }
 
-    func getMembersOfConversation(for courseId: Int, conversationId: Int64, page: Int) async -> DataState<[ConversationUser]> {
+    func getMembersOfConversation(for courseId: Int, conversationId: Int64, searchText: String, page: Int) async -> DataState<[ConversationUser]> {
         .loading
     }
 
@@ -218,6 +232,10 @@ extension MessagesServiceStub: MessagesService {
     }
 
     func uploadFile(for courseId: Int, and conversationId: Int64, file: Data, filename: String, mimeType: String) async -> DataState<String> {
+        .loading
+    }
+
+    func downloadFile(at url: URL) async -> DataState<Data> {
         .loading
     }
 

@@ -22,7 +22,7 @@ struct StartQuizView: View {
         case .individual:
             StartBatchView(isIndividual: true)
         default:
-            Text("Unknown Quiz Type")
+            Text(R.string.localizable.unknownQuizType())
         }
     }
 }

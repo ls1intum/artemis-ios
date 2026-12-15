@@ -16,7 +16,7 @@ import UserStore
 
 public struct IrisSessionListView: View {
     @Environment(\.availableTabs) private var tabs
-    @EnvironmentObject private var navigationController: NavigationController
+    @Environment(NavigationController.self) private var navigationController
     @State private var viewModel: IrisSessionListViewModel
     @State private var columnVisibility: NavigationSplitViewVisibility = .doubleColumn
     @State private var showAiSettings = false
@@ -29,7 +29,7 @@ public struct IrisSessionListView: View {
     }
 
     private var selectedSession: Binding<IrisSessionPath?> {
-        navigationController.selectedPathBinding($navigationController.selectedPath)
+        navigationController.selectedPathBinding()
     }
 
     /// The user's AI usage choice. Seeded from the cached account and refreshed when the

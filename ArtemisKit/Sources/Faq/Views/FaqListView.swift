@@ -5,7 +5,6 @@
 //  Created by Anian Schleyer on 24.10.24.
 //
 
-import ArtemisMarkdown
 import Common
 import DesignLibrary
 import Navigation
@@ -15,13 +14,13 @@ import SwiftUI
 
 public struct FaqListView: View {
     @Namespace var namespace
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
     @State private var columnVisibilty: NavigationSplitViewVisibility = .doubleColumn
     @State var viewModel: FaqViewModel
     private let showToolbar: Bool
 
     private var selectedFaq: Binding<FaqPath?> {
-        navController.selectedPathBinding($navController.selectedPath)
+        navController.selectedPathBinding()
     }
 
     public init(course: CourseForOverviewDTO, showToolbar: Bool = true) {
@@ -70,7 +69,7 @@ public struct FaqListView: View {
             }
             .courseToolbar(overrideWithDismiss: !showToolbar)
         } detail: {
-            NavigationStack(path: $navController.tabPath) {
+            NavigationStack(path: Bindable(navController).tabPath) {
                 Group {
                     if let path = navController.selectedPath as? FaqPath {
                         faqView(path: path)
@@ -107,53 +106,41 @@ public struct FaqListView: View {
 private struct FaqListCell: View {
     let faq: FaqDTO
     let namespace: Namespace.ID
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
 
     var body: some View {
-        ZStack {
-            VStack(alignment: .leading) {
-                if faq.faqState == .proposed {
-                    Text(R.string.localizable.proposedDescription())
-                        .font(.caption)
+        Button {
+            navController.selectedPath = FaqPath(faq: faq, namespace: namespace)
+        } label: {
+            HStack(alignment: .center, spacing: .m) {
+                VStack(alignment: .leading, spacing: .m) {
+                    if faq.faqState == .proposed {
+                        Text(R.string.localizable.proposedDescription())
+                            .font(.caption)
+                    }
+                    Text(faq.questionTitle)
+                        .font(.title3.bold())
+                        .lineLimit(2)
+                    if let categories = faq.categories {
+                        CategoriesView(categories: categories)
+                    }
+                    Text(FaqAnswerPreview.text(from: faq.questionAnswer))
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
                 }
-                Text(faq.questionTitle)
-                    .font(.title2.bold())
-                    .lineLimit(2)
-                if let categories = faq.categories {
-                    CategoriesView(categories: categories)
-                        .offset(y: -5)
-                }
-                ArtemisMarkdownView(string: faq.questionAnswer)
-                    .frame(minHeight: 70, maxHeight: 150, alignment: .top)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .multilineTextAlignment(.leading)
-            .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.leading)
 
-            Button {
-                navController.selectedPath = FaqPath(faq: faq, namespace: namespace)
-            } label: {
-                Text("\(R.string.localizable.readMore()) \(Image(systemName: "chevron.forward"))")
-                    .padding(.m)
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.top, 30)
-            .background(.ultraThinMaterial)
-            .mask(
-                LinearGradient(
-                    gradient: Gradient(
-                        colors: [
-                            .black.opacity(0),
-                            .black.opacity(0.8),
-                            .black,
-                            .black]
-                    ),
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-            .frame(maxHeight: .infinity, alignment: .bottom)
+            .padding(.l)
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
         .listRowBackground(Color.Artemis.exerciseCardBackgroundColor.opacity(0.5))
         .listRowInsets(EdgeInsets())
         .id(FaqPath(faq: faq, namespace: namespace))

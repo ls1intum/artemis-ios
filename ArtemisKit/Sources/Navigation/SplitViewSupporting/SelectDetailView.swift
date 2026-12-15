@@ -8,7 +8,7 @@
 import SwiftUI
 
 public struct SelectDetailView: View {
-    @EnvironmentObject var navController: NavigationController
+    @Environment(NavigationController.self) var navController
 
     @State private var animation = true
 
@@ -32,8 +32,10 @@ public struct SelectDetailView: View {
             Text(selectionText)
         }
         .onChange(of: animation, initial: true) { _, newValue in
-            let newTime = newValue ? 3 : 0.25
-            DispatchQueue.main.asyncAfter(deadline: .now() + newTime) {
+            let delay: Duration = newValue ? .seconds(3) : .milliseconds(250)
+            Task {
+                // The pulse alternates for as long as the view exists.
+                guard (try? await Task.sleep(for: delay)) != nil else { return }
                 animation.toggle()
             }
         }

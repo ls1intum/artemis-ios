@@ -39,23 +39,19 @@ struct MessageHandler: Deeplink {
     }
 
     func handle(with navigationController: NavigationController) {
-        Task(priority: .userInitiated) {
-            if let threadId {
-                // Thread navigation starts with a channel reference while the conversation loads.
-                var conversation = Channel(id: conversationId)
-                conversation.name = conversationName
+        if let threadId {
+            // Thread navigation starts with a channel reference while the conversation loads.
+            var conversation = Channel(id: conversationId)
+            conversation.name = conversationName
 
-                await navigationController.goToCourseConversation(courseId: courseId, conversationId: conversationId)
+            navigationController.goToCourseConversation(courseId: courseId, conversationId: conversationId)
 
-                let threadPath = ThreadPath(postId: threadId,
-                                            conversation: .channel(conversation: conversation),
-                                            coursePath: .init(id: courseId))
-                await MainActor.run {
-                    navigationController.tabPath.append(threadPath)
-                }
-            } else {
-                await navigationController.goToCourseConversation(courseId: courseId, conversationId: conversationId)
-            }
+            let threadPath = ThreadPath(postId: threadId,
+                                        conversation: .channel(conversation: conversation),
+                                        coursePath: .init(id: courseId))
+            navigationController.tabPath.append(threadPath)
+        } else {
+            navigationController.goToCourseConversation(courseId: courseId, conversationId: conversationId)
         }
     }
 }
