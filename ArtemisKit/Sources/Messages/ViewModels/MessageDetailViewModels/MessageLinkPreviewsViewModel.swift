@@ -1,3 +1,4 @@
+import Common
 import SwiftUI
 
 /// The preview cards below the text of a message.

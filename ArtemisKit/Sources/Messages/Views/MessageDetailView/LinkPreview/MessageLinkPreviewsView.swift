@@ -1,4 +1,5 @@
 import DesignLibrary
+import RswiftResources
 import SwiftUI
 
 /// Cards for the web links of a message. A card opens the page of its link.
