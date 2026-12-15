@@ -16,7 +16,10 @@ jobs:
     permissions:
       contents: read
     # The Mac agent builds a lot faster than a hosted runner, and it keeps the build products between runs, so most runs
-    # only compile what changed.
+    # only compile what changed. It runs only code of this repository: a pull request from a fork would build its own
+    # code there and could change the build products that later runs use, so it is tested only after someone with
+    # write access pushes it to a branch here.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, macOS]
     timeout-minutes: 30
     env:
@@ -50,7 +53,7 @@ jobs:
           retention-days: 14
 
   build:
-    if: ${{ always() }}
+    if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     outputs:
       build_success: ${{ steps.status.outputs.success }}
     permissions:
