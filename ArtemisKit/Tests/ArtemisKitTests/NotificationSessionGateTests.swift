@@ -16,8 +16,8 @@ final class NotificationSessionGateTests: XCTestCase {
     private var gate: GateSessionStub!
     private var removed: [String] = []
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         session = LoginSessionStub()
         gate = GateSessionStub()
         removed = []
@@ -25,12 +25,12 @@ final class NotificationSessionGateTests: XCTestCase {
         URLProtocol.registerClass(RecordingURLProtocol.self)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         URLProtocol.unregisterClass(RecordingURLProtocol.self)
         RecordingURLProtocol.reset()
         session = nil
         gate = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     // MARK: - Notifications of an ended session
@@ -176,6 +176,27 @@ final class NotificationSessionGateTests: XCTestCase {
         await fulfillment(of: [completed], timeout: 5)
 
         XCTAssertEqual(RecordingURLProtocol.requests, [])
+    }
+
+    func testMarkAsReadOfAnEndedSessionSendsNothing() async throws {
+        let completed = expectation(description: "completed")
+        let json = """
+        {"author":"A","channel":"C","course":"K","userId":1,"courseId":3,"channelId":275,"messageId":40,\
+        "messageContent":"text","isReply":false}
+        """
+        let info = try PushNotificationCommunicationInfo(with: Data(json.utf8))
+        let request = UNNotificationRequest(identifier: "read", content: UNMutableNotificationContent(), trigger: nil)
+        // The session of the notification ended before the action started. No current session is ever this one.
+        let action = NotificationAction.markAsRead(info: info, request: request, sessionID: UUID())
+
+        NotificationActionOperation.run(action,
+                                        repository: try MessagesRepository(inMemory: true),
+                                        completionHandler: { completed.fulfill() },
+                                        beginBackgroundTask: { _ in UIBackgroundTaskIdentifier(rawValue: 7) },
+                                        endBackgroundTask: { _ in })
+        await fulfillment(of: [completed], timeout: 5)
+
+        XCTAssertEqual(RecordingURLProtocol.requests, [], "Mark as read must not be sent with the credentials of the next account")
     }
 
     func testFailedReplyOfAnEndedSessionIsNotKeptAsDraft() throws {

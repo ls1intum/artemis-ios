@@ -16,6 +16,7 @@ extension Notification.Name {
     static let lectureUnitCompletionDidChange = Notification.Name("lectureUnitCompletionDidChange")
 }
 
+@MainActor
 @Observable
 class LectureDetailViewModel: BaseViewModel {
 

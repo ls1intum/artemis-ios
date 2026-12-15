@@ -3,6 +3,7 @@ import SharedModels
 import XCTest
 @testable import CourseView
 
+@MainActor
 final class ReviewEntryTests: XCTestCase {
     func testActualSDKExercisePayloadsExposeNativeEntryWithExactResultAndSubmission() throws {
         for (exerciseID, submissionID, resultID) in [(10, 10, 1), (11, 12, 2), (12, 13, 3), (13, 14, 4), (14, 15, 5)] {

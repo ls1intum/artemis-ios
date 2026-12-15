@@ -8,7 +8,7 @@
 import APIClient
 import Common
 
-class NotificationServiceImpl: NotificationService {
+final class NotificationServiceImpl: NotificationService {
 
     let client = APIClient()
 

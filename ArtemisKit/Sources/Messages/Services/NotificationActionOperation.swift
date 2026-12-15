@@ -15,7 +15,7 @@ import UserStore
 /// session lasts, so an action of one account never acts as the next.
 @MainActor
 public final class NotificationActionOperation {
-    public enum Outcome {
+    public enum Outcome: Sendable {
         case sent
         case failed
         /// The background time ended before the action finished; the reply may or may not have arrived.
@@ -27,7 +27,7 @@ public final class NotificationActionOperation {
     private let repository: MessagesRepository
     private let session: NotificationActionSession
     private let finalize: () -> Void
-    private var keep: (@MainActor (MessagesRepository) -> AppendedSegment?)?
+    private var keep: (@MainActor @Sendable (MessagesRepository) -> AppendedSegment?)?
     private var keptDraft: AppendedSegment?
     private var isFinished = false
 
@@ -38,7 +38,7 @@ public final class NotificationActionOperation {
         self.finalize = finalize
     }
 
-    func keepOnFailure(_ keep: @escaping @MainActor (MessagesRepository) -> AppendedSegment?) {
+    func keepOnFailure(_ keep: @escaping @MainActor @Sendable (MessagesRepository) -> AppendedSegment?) {
         self.keep = keep
     }
 

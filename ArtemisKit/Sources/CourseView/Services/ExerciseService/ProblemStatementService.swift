@@ -9,7 +9,7 @@ import Common
 import Foundation
 import SharedModels
 
-protocol ProblemStatementService {
+protocol ProblemStatementService: Sendable {
     func getRenderedProblemStatement(for markdown: String, darkMode: Bool) async -> DataState<String>
 }
 

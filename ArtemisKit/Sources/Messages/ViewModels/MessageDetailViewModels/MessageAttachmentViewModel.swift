@@ -8,6 +8,7 @@
 import Common
 import Foundation
 
+@MainActor
 @Observable
 class MessageAttachmentViewModel {
     private let url: URL

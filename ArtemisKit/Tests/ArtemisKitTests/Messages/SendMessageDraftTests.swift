@@ -152,11 +152,11 @@ final class SendMessageDraftTests: XCTestCase {
         try repository.insertMessage(host: host, courseId: courseId, conversationId: courseId, messageId: messageId, answerMessageDraft: "Failed reply")
         let started = expectation(description: "Reply request started")
         let failed = expectation(description: "Reply failure presented")
-        var finish: CheckedContinuation<NetworkResponse, Never>?
+        let finish = Locked<CheckedContinuation<NetworkResponse, Never>?>(nil)
         let service = DraftMessagesService(answer: { value in
             XCTAssertEqual(value, "Failed reply")
             return await withCheckedContinuation { continuation in
-                finish = continuation
+                finish.value = continuation
                 started.fulfill()
             }
         })
@@ -167,7 +167,7 @@ final class SendMessageDraftTests: XCTestCase {
         composer.didTapSendButton()
         await fulfillment(of: [started], timeout: 1)
         composer.text = "Newer reply draft"
-        finish?.resume(returning: .failure(error: NSError(domain: "DraftTests", code: 1)))
+        finish.value?.resume(returning: .failure(error: NSError(domain: "DraftTests", code: 1)))
         await fulfillment(of: [failed], timeout: 1)
         XCTAssertFalse(composer.isLoading)
         XCTAssertEqual(composer.text, "Newer reply draft")
@@ -201,10 +201,10 @@ final class SendMessageDraftTests: XCTestCase {
         try repository.insertMessage(host: host, courseId: courseId, conversationId: courseId, messageId: messageId, answerMessageDraft: "Sent reply")
         let started = expectation(description: "Reply request started")
         let completed = expectation(description: "Reply completed")
-        var finish: CheckedContinuation<NetworkResponse, Never>?
+        let finish = Locked<CheckedContinuation<NetworkResponse, Never>?>(nil)
         let service = DraftMessagesService(answer: { _ in
             await withCheckedContinuation { continuation in
-                finish = continuation
+                finish.value = continuation
                 started.fulfill()
             }
         })
@@ -218,7 +218,7 @@ final class SendMessageDraftTests: XCTestCase {
         composer.text = "New reply "
         composer.insertImageMention(path: path, image: UIImage())
         let newerDraft = composer.text
-        finish?.resume(returning: .success)
+        finish.value?.resume(returning: .success)
         await fulfillment(of: [completed], timeout: 1)
         XCTAssertEqual(composer.text, newerDraft)
         XCTAssertNotNil(composer.uploadedImages[path])
@@ -329,10 +329,10 @@ func makeDraftViewModel(
 }
 
 struct DraftMessagesService: MessagesService {
-    let answer: (String) async -> NetworkResponse
+    let answer: @Sendable (String) async -> NetworkResponse
     var editResponse: NetworkResponse = .loading
     var downloadResponse: DataState<Data> = .loading
-    var search: (String) async -> DataState<[Message]> = { _ in .loading }
+    var search: @Sendable (String) async -> DataState<[Message]> = { _ in .loading }
     var unresolvedChannelIds: DataState<[Int64]> = .loading
     var send: (String) async -> DataState<Message> = { _ in .loading }
 
@@ -340,6 +340,10 @@ struct DraftMessagesService: MessagesService {
     func updateIsConversationFavorite(for courseId: Int, and conversationId: Int64, isFavorite: Bool) async -> NetworkResponse { .loading }
     func updateIsConversationMuted(for courseId: Int, and conversationId: Int64, isMuted: Bool) async -> NetworkResponse { .loading }
     func updateIsConversationHidden(for courseId: Int, and conversationId: Int64, isHidden: Bool) async -> NetworkResponse { .loading }
+    func markConversationAsRead(for courseId: Int, and conversationId: Int64) async -> NetworkResponse { .loading }
+    func markAllConversationsAsRead(for courseId: Int) async -> NetworkResponse { .loading }
+    func grantChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
+    func revokeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
     func getMessages(for courseId: Int, and conversationId: Int64, filter: MessageRequestFilter, page: Int) async -> DataState<[Message]> { .loading }
     func searchMessages(for courseId: Int, channelIds: [Int64], searchTerm: String) async -> DataState<[Message]> { await search(searchTerm) }
     func getMessage(with messageId: Int64, for courseId: Int, and conversationId: Int64) async -> DataState<Message> { .loading }
@@ -368,7 +372,7 @@ struct DraftMessagesService: MessagesService {
     func createGroupChat(for courseId: Int, usernames: [String]) async -> DataState<GroupChat> { .loading }
     func createOneToOneChat(for courseId: Int, username: String) async -> DataState<OneToOneChat> { .loading }
     func createOneToOneChat(for courseId: Int, userId: Int) async -> DataState<OneToOneChat> { .loading }
-    func getMembersOfConversation(for courseId: Int, conversationId: Int64, page: Int) async -> DataState<[ConversationUser]> { .loading }
+    func getMembersOfConversation(for courseId: Int, conversationId: Int64, searchText: String, page: Int) async -> DataState<[ConversationUser]> { .loading }
     func archiveChannel(for courseId: Int, channelId: Int64) async -> NetworkResponse { .loading }
     func unarchiveChannel(for courseId: Int, channelId: Int64) async -> NetworkResponse { .loading }
     func editConversation(for courseId: Int, conversation: Conversation, newName: String?, newTopic: String?, newDescription: String?) async -> DataState<Conversation> { .loading }

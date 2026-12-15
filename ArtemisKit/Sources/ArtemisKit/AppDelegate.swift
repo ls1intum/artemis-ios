@@ -93,12 +93,16 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         PushNotificationHandler.handle(payload: payloadString, iv: initVector)
     }
 
-    public func userNotificationCenter(
+    nonisolated public func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+        withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
     ) {
-        completionHandler(foregroundPresentation(of: notification.request))
+        // The check reads the login session, which belongs to the main actor, so it runs there.
+        nonisolated(unsafe) let request = notification.request
+        Task { @MainActor in
+            completionHandler(self.foregroundPresentation(of: request))
+        }
     }
 
     /// How a notification that arrives in the foreground is shown. A notification of an ended session, such as its
@@ -120,7 +124,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     nonisolated public func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
-        withCompletionHandler completionHandler: @escaping () -> Void
+        withCompletionHandler completionHandler: @escaping @Sendable () -> Void
     ) {
         let targetURL = PushNotificationResponseHandler.getTarget(userInfo: response.notification.request.content.userInfo)
         // The action reads the login session, which belongs to the main actor, so it is built there.
@@ -138,7 +142,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     func handleResponse(to request: UNNotificationRequest,
                         targetURL: String?,
                         action: (UUID) -> NotificationAction?,
-                        completionHandler: @escaping () -> Void) {
+                        completionHandler: @escaping @Sendable () -> Void) {
         guard let sessionID = currentSession(of: request) else {
             completionHandler()
             return
@@ -152,7 +156,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         action: NotificationAction?,
         targetURL: String?,
         deeplinkHandler: DeeplinkHandler? = nil,
-        completionHandler: @escaping () -> Void
+        completionHandler: @escaping @Sendable () -> Void
     ) {
         Task { @MainActor in
             if let action {
@@ -204,6 +208,8 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
                 return nil
             }
             return .reply(responseText: textResponse.userText, info: communicationInfo, userInfo: userInfo, sessionID: sessionID)
+        case PushNotificationActionIdentifiers.markAsRead:
+            return .markAsRead(info: communicationInfo, request: response.notification.request, sessionID: sessionID)
         case PushNotificationActionIdentifiers.muteChannel:
             return .muteChannel(info: communicationInfo, request: response.notification.request, sessionID: sessionID)
         case PushNotificationActionIdentifiers.saveMessage:

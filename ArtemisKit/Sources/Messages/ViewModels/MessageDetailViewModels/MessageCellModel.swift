@@ -97,6 +97,7 @@ extension MessageCellModel {
 }
 
 // MARK: Swipe to Reply
+@MainActor
 @Observable
 class SwipeToReplyState {
     var swiped = false
