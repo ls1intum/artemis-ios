@@ -17,9 +17,10 @@ source "$repository_root/scripts/api-key.sh"
 # shellcheck source=scripts/temporary-keychain.sh
 source "$repository_root/scripts/temporary-keychain.sh"
 write_api_key
+# The API key goes first, so that nothing in the keychain cleanup can leave it behind.
 cleanup() {
+    rm -rf "${api_key_directory:-}"
     restore_keychains
-    rm -rf "$api_key_directory"
 }
 trap cleanup EXIT
 use_temporary_keychain

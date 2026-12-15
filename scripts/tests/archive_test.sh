@@ -79,6 +79,7 @@ case "$1 $2 $3" in
     'default-keychain -d user') [ $# -eq 3 ] && { echo '    "/fake/login.keychain-db"'; exit 0; } ;;
     'list-keychains -d user') [ $# -eq 3 ] && { printf '    "%s"\n' /fake/login.keychain-db '/fake/Key chains/System.keychain'; exit 0; } ;;
 esac
+[ "$1" != "${ARTEMIS_TEST_SECURITY_FAILS:-}" ] || exit 44
 echo "$*" >> "$ARTEMIS_TEST_SECURITY_LOG"
 SH
 }
@@ -149,6 +150,15 @@ run_case export_failure export_failure
 expect_failure 'The export failed (exit 42).'
 assert_equals "$status" 42 'export_failure: the exit status changed'
 
+# A failure while the keychain is set up must still delete the API key and what exists of the keychain.
+run_case keychain_failure success ARTEMIS_TEST_SECURITY_FAILS=create-keychain
+expect_failure '' early
+[ ! -e "$calls" ] || fail 'keychain_failure: xcodebuild ran without a signing keychain'
+
+run_case keychain_default_failure success ARTEMIS_TEST_SECURITY_FAILS=unlock-keychain
+expect_failure '' early
+[ ! -e "$calls" ] || fail 'keychain_default_failure: xcodebuild ran with a locked keychain'
+
 run_case warning warning
 expect_failure 'Build emitted 1 warning diagnostics.'
 
@@ -164,4 +174,4 @@ for variable in BUILD_NUMBER API_KEY_ID API_KEY_ISSUER_ID API_KEY_PASSWORD; do
     [ ! -e "$calls" ] || fail "missing_$variable: xcodebuild ran without $variable"
     [ ! -s "$security_log" ] || fail "missing_$variable: the keychain was touched before the input was valid"
 done
-passed '13 archive cases passed.'
+passed '15 archive cases passed.'
