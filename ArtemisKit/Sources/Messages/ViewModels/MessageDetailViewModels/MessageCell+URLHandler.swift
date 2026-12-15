@@ -20,15 +20,18 @@ struct MessageURLAction {
     private let cellViewModel: MessageCellModel
     private let navigationController: NavigationController
     private let tabs: CourseAvailableTabsDTO
+    private let externalLinkOpener: ExternalLinkOpener
 
     init(conversationViewModel: ConversationViewModel,
          cellViewModel: MessageCellModel,
          navigationController: NavigationController,
-         tabs: CourseAvailableTabsDTO) {
+         tabs: CourseAvailableTabsDTO,
+         externalLinkOpener: ExternalLinkOpener) {
         self.conversationViewModel = conversationViewModel
         self.cellViewModel = cellViewModel
         self.navigationController = navigationController
         self.tabs = tabs
+        self.externalLinkOpener = externalLinkOpener
     }
 
     static func lectureNavigation(using navigation: NavigationController) -> (LecturePath) -> Void {
@@ -67,7 +70,7 @@ struct MessageURLAction {
             cellViewModel.presentingAttachmentURL = url
             return .handled
         }
-        return .systemAction
+        return externalLinkOpener.open(url)
     }
 }
 
@@ -145,6 +148,7 @@ extension OpenURLAction {
 
 private struct MessageURLHandlerViewModifier: ViewModifier {
     @Environment(\.availableTabs) private var tabs
+    @Environment(\.externalLinkOpener) private var externalLinkOpener
     @Environment(NavigationController.self) var navigationController
     let conversationViewModel: ConversationViewModel
     let cellViewModel: MessageCellModel
@@ -160,7 +164,8 @@ private struct MessageURLHandlerViewModifier: ViewModifier {
             .environment(\.openURL, .init(.init(conversationViewModel: conversationViewModel,
                                                 cellViewModel: cellViewModel,
                                                 navigationController: navigationController,
-                                                tabs: tabs)))
+                                                tabs: tabs,
+                                                externalLinkOpener: externalLinkOpener)))
             .overlay(alignment: .topTrailing) {
                 if cellViewModel.lectureReferenceLookup?.loading == true {
                     ProgressView().accessibilityLabel(R.string.localizable.openingLecture())
