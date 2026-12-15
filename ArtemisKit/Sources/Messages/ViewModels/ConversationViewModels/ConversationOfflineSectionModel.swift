@@ -8,6 +8,7 @@
 import Common
 import Foundation
 import SharedModels
+import SwiftyBeaver
 
 @MainActor
 struct ConversationOfflineSectionModelDelegate {

@@ -1,5 +1,6 @@
 require 'bundler/setup'
 require 'fileutils'
+require 'json'
 require 'open3'
 require 'tmpdir'
 require 'rbconfig'
@@ -9,9 +10,7 @@ require 'rbconfig'
 if ARGV.first == '--run-fixture'
   require 'fastlane'
   require 'fastlane/helper/sh_helper'
-  require 'fastlane/actions/build_app'
   require 'fastlane/actions/sync_code_signing'
-  require 'gym'
 
   ENV['GEM_PATH'] ||= Gem.path.join(File::PATH_SEPARATOR)
   ENV['GEM_HOME'] ||= File.join(Dir.tmpdir, 'artemis-fixture-gem-home')
@@ -19,22 +18,6 @@ if ARGV.first == '--run-fixture'
 
   CredentialsManager::AppfileConfig.define_singleton_method(:try_fetch_value) do |key|
     { app_identifier: 'de.tum.cit.ase.artemis', team_id: 'FAKETEAM01' }.fetch(key)
-  end
-
-  # Replace only Gym's native build boundary. BuildAppAction itself still
-  # validates/merges options and returns the archive path used by the lane.
-  Gym::Manager.class_eval do
-    def work(config)
-      raise 'Gym packaging was not disabled' unless config[:skip_package_ipa]
-      Gym.instance_variable_set(:@config, config)
-      Gym.cache = {}
-      archive = File.expand_path('fixture archive with spaces.xcarchive')
-      config[:archive_path] = archive
-      FileUtils.mkdir_p([archive, config[:buildlog_path]])
-      File.write(File.join(archive, 'Info.plist'), 'fixture archive')
-      File.write(File.join(config[:buildlog_path], 'archive.log'), "** ARCHIVE SUCCEEDED **\n")
-      archive
-    end
   end
 
   class ArchiveExportLane
@@ -50,8 +33,6 @@ if ARGV.first == '--run-fixture'
     def platform(_name, &block) = instance_eval(&block)
     def lane(name, &block) = @lanes[name] = block
     def setup_ci(*) = nil
-    def update_code_signing_settings(*) = nil
-    def increment_build_number(*) = nil
     def api_key = { fixture: true }
 
     def match(options)
@@ -60,16 +41,9 @@ if ARGV.first == '--run-fixture'
         options.fetch(:app_identifier).to_h { |identifier| [identifier, "match AppStore #{identifier}"] }
     end
 
-    def build_app(**options)
-      config = FastlaneCore::Configuration.create(Gym::Options.available_options, options)
-      archive = Fastlane::Actions::BuildAppAction.run(config)
-      shared_archive = Fastlane::Actions.lane_context[Fastlane::Actions::SharedValues::XCODEBUILD_ARCHIVE]
-      raise 'BuildAppAction did not return the archive' unless archive == shared_archive && File.directory?(archive)
-      archive
-    end
-
+    # Like the sh of a Fastfile, which runs commands in the fastlane folder and not in the project root.
     def sh(*arguments, &block)
-      Fastlane::Actions.sh_no_action(*arguments, log: true, &block)
+      Dir.chdir('fastlane') { Fastlane::Actions.sh_no_action(*arguments, log: true, &block) }
     end
 
     def run_build = instance_exec(&@lanes.fetch(:build))
@@ -87,18 +61,75 @@ cases = {
   'deprecation' => 'Build emitted 1 warning diagnostics.',
   'failure' => 'Archive export failed (exit 42).',
   'missing_ipa' => 'Expected one exported IPA, found 0.',
-  'multiple_ipas' => 'Expected one exported IPA, found 2.'
+  'multiple_ipas' => 'Expected one exported IPA, found 2.',
+  'missing_build_number' => 'BUILD_NUMBER must be set to the build number of this archive.',
+  'archive_failure' => 'Archive failed (exit 65).'
 }
+
+def expected_release_settings
+  {
+    'Artemis' => 'de.tum.cit.ase.artemis',
+    'ArtemisNotificationExtension' => 'de.tum.cit.ase.artemis.ArtemisNotificationExtension',
+    'ArtemisWidgetExtension' => 'de.tum.cit.ase.artemis.ArtemisWidgetExtension'
+  }.to_h do |target, identifier|
+    [target, {
+      'CODE_SIGN_STYLE[config=Release]' => 'Manual',
+      'CODE_SIGN_STYLE[config=Debug]' => 'Automatic',
+      'CODE_SIGN_IDENTITY[config=Release]' => 'iPhone Distribution',
+      'PROVISIONING_PROFILE_SPECIFIER[config=Release]' => "match AppStore #{identifier}",
+      'DEVELOPMENT_TEAM[config=Release]' => 'FAKETEAM01'
+    }]
+  end
+end
+
+def project_settings(path)
+  project = JSON.parse(File.read(path).gsub(/,(\s*[}\]])/, '\1'))
+  targets = project.fetch('targets').to_h { |target| [target.fetch('name'), target.fetch('build-settings')] }
+  [targets, project.fetch('build-settings')]
+end
 
 Dir.mktmpdir('artemis-archive-export') do |root|
   cases.each do |mode, expected_error|
     directory = File.join(root, mode, 'workspace with spaces')
-    %w[fastlane scripts tools build].each { |path| FileUtils.mkdir_p(File.join(directory, path)) }
+    %w[fastlane scripts tools build Artemis.xcodeproj].each { |path| FileUtils.mkdir_p(File.join(directory, path)) }
     FileUtils.cp(File.join(repository_root, 'fastlane/Fastfile'), File.join(directory, 'fastlane/Fastfile'))
     FileUtils.cp(File.join(repository_root, 'scripts/check-build-warnings.rb'), File.join(directory, 'scripts/check-build-warnings.rb'))
+    FileUtils.cp(File.join(repository_root, 'scripts/set-project-setting.rb'), File.join(directory, 'scripts/set-project-setting.rb'))
+    FileUtils.cp(File.join(repository_root, 'scripts/xcodebuild-with-diagnostics.sh'), File.join(directory, 'scripts/xcodebuild-with-diagnostics.sh'))
+    FileUtils.cp(File.join(repository_root, 'Artemis.xcodeproj/project.xcproj'), File.join(directory, 'Artemis.xcodeproj/project.xcproj'))
     File.write(File.join(directory, 'build/App.ipa'), 'stale IPA')
     tools = File.join(directory, 'tools')
     FileUtils.ln_s(RbConfig.ruby, File.join(tools, 'ruby'))
+    archiver = File.join(tools, 'xcodebuild')
+    File.write(archiver, <<~'ARCHIVER')
+      #!/usr/bin/env ruby
+      require 'fileutils'
+      expected = { '-scheme' => 'Artemis', '-configuration' => 'Release', '-destination' => 'generic/platform=iOS' }
+      abort 'Expected a clean archive' unless ARGV.first(2) == %w[clean archive]
+      args = Hash[ARGV.drop(2).reject { |argument| argument.start_with?('-skip') }.each_slice(2).to_a]
+      expected.each { |flag, value| abort "Wrong #{flag}: #{args[flag].inspect}" unless args[flag] == value }
+      # The command runs in the fastlane folder, so a path relative to the project root would not be found.
+      root = File.realpath(File.expand_path('..', Dir.pwd))
+      { '-project' => 'Artemis.xcodeproj', '-derivedDataPath' => '.DerivedData', '-clonedSourcePackagesDirPath' => '.SwiftPackages' }.each do |flag, name|
+        path = args[flag].to_s
+        abort "#{flag} is not absolute: #{path.inspect}" unless path.start_with?('/')
+        abort "Wrong #{flag}: #{path}" unless File.basename(path) == name && File.realpath(File.dirname(path)) == root
+      end
+      abort 'Missing macro and plugin validation skips' unless (%w[-skipMacroValidation -skipPackagePluginValidation] - ARGV).empty?
+      abort 'NSUnbufferedIO was not set' unless ENV['NSUnbufferedIO'] == 'YES'
+      puts 'archive stdout diagnostic'
+      warn 'archive stderr diagnostic'
+      if ENV.fetch('ARTEMIS_EXPORT_MODE') == 'archive_failure'
+        warn 'error: fixture archive failure'
+        exit 65
+      end
+      archive = args.fetch('-archivePath')
+      abort 'Archive path lost spaces' unless File.basename(archive) == 'Artemis.xcarchive'
+      FileUtils.mkdir_p(archive)
+      File.write(File.join(archive, 'Info.plist'), 'fixture archive')
+      puts '** ARCHIVE SUCCEEDED **'
+    ARCHIVER
+    File.chmod(0755, archiver)
     exporter = File.join(tools, 'xcrun')
     File.write(exporter, <<~'EXPORTER')
       #!/usr/bin/env ruby
@@ -148,20 +179,40 @@ Dir.mktmpdir('artemis-archive-export') do |root|
       'ARTEMIS_FIXTURE_GEMFILE' => File.join(repository_root, 'Gemfile'),
       'ARTEMIS_EXPORT_MODE' => mode
     }
+    env['BUILD_NUMBER'] = '202612151200' unless mode == 'missing_build_number'
     output, error, status = Open3.capture3(env, RbConfig.ruby, File.expand_path(__FILE__), '--run-fixture',
                                          File.join(directory, 'fastlane/Fastfile'), chdir: directory)
     ipa = File.join(directory, 'build/App.ipa')
     if expected_error
       raise "#{mode}: failure was accepted" if status.success?
       raise "#{mode}: unrelated failure: #{output}#{error}" unless "#{output}#{error}".include?(expected_error)
-      raise "#{mode}: stale or failed IPA artifact retained" if File.exist?(ipa)
+      # A missing build number and a failed archive stop the lane before the IPA cleanup, so only later failures remove it.
+      raise "#{mode}: stale or failed IPA artifact retained" if File.exist?(ipa) && !%w[missing_build_number archive_failure].include?(mode)
     else
       raise "#{mode}: export failed: #{output}#{error}" unless status.success?
       raise 'Missing or stale final IPA' unless File.read(ipa) == 'fresh IPA'
     end
+    targets, project = project_settings(File.join(directory, 'Artemis.xcodeproj/project.xcproj'))
+    if mode == 'missing_build_number'
+      raise "#{mode}: the build number was written anyway" unless project['CURRENT_PROJECT_VERSION'] == '1'
+      next
+    end
+    expected_release_settings.each do |name, expected|
+      actual = targets.fetch(name).slice(*expected.keys)
+      raise "#{mode}: #{name} signing is #{actual}, expected #{expected}" unless actual == expected
+    end
+    raise "#{mode}: build number is #{project['CURRENT_PROJECT_VERSION']}" unless project['CURRENT_PROJECT_VERSION'] == '202612151200'
+    unsigned = targets.fetch('ArtemisKitTestHost').keys.grep(/PROVISIONING|CODE_SIGN_IDENTITY/)
+    raise "#{mode}: a target that is not archived got signing settings: #{unsigned}" unless unsigned.empty?
+    archive_log = File.read(File.join(directory, 'build/app-logs/archive.log'))
+    %w[stdout stderr].each do |stream|
+      raise "#{mode}: #{stream} missing from archive log" unless archive_log.include?("archive #{stream} diagnostic")
+    end
+    next if mode == 'archive_failure'
+
     log = File.read(File.join(directory, 'build/app-logs/export.log'))
     raise "#{mode}: stdout missing from export log" unless log.include?('exporter stdout diagnostic')
     raise "#{mode}: stderr missing from export log" unless log.include?('exporter stderr diagnostic')
   end
 end
-puts '7 archive export cases passed.'
+puts "#{cases.length} archive export cases passed."

@@ -14,6 +14,7 @@ import PushNotifications
 import ProfileInfo
 import SwiftUI
 import SharedServices
+import SwiftyBeaver
 import UserStore
 
 @MainActor

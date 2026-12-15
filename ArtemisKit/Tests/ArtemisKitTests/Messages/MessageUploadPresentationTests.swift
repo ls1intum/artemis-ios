@@ -1,4 +1,5 @@
 import Common
+import SwiftUI
 import XCTest
 @testable import Messages
 

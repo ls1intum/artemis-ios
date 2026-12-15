@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 10.02.25.
 //
 
+import DesignLibrary
+import RswiftResources
 import SwiftUI
 
 struct ForceAppUpdateViewModifier: ViewModifier {

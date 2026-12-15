@@ -8,6 +8,7 @@
 import Common
 import Foundation
 import Navigation
+import RswiftResources
 import SharedModels
 import SwiftUI
 

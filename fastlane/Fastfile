@@ -18,6 +18,26 @@ require "plist"
 ENV["FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT"] ||= "120"
 ENV["FASTLANE_XCODEBUILD_SETTINGS_RETRIES"] ||= "1"
 
+# The project file is in the format of Xcode 27, which the xcodeproj gem behind fastlane's own signing and version
+# actions cannot read, so a script writes the settings.
+def set_project_build_setting(key, value, target: nil, configuration: nil)
+  command = ["ruby", File.expand_path("../scripts/set-project-setting.rb", __dir__), key, value]
+  command += ["--target", target] if target
+  command += ["--config", configuration] if configuration
+  sh(*command)
+end
+
+# Archives are built in Release, so the other configurations keep Xcode's automatic development signing.
+# The identity is set for the whole configuration, not only for iphoneos, which a project file cannot express this way.
+def use_distribution_signing(target:, profile_name:, team_id:)
+  {
+    "CODE_SIGN_STYLE" => "Manual",
+    "CODE_SIGN_IDENTITY" => "iPhone Distribution",
+    "PROVISIONING_PROFILE_SPECIFIER" => profile_name,
+    "DEVELOPMENT_TEAM" => team_id
+  }.each { |key, value| set_project_build_setting(key, value, target: target, configuration: "Release") }
+end
+
 default_platform(:ios)
 
 platform :ios do
@@ -102,36 +122,16 @@ platform :ios do
       git_branch: "main",
       readonly: false
     )
-    update_code_signing_settings(
-      use_automatic_signing: false,
-      code_sign_identity: "iPhone Distribution",
-      sdk: "iphoneos*",
-      profile_name: "match AppStore de.tum.cit.ase.artemis",
-      bundle_identifier: app_identifier,
-      team_id: team_id
-    )
-    update_code_signing_settings(
-      use_automatic_signing: false,
-      code_sign_identity: "iPhone Distribution",
-      sdk: "iphoneos*",
-      profile_name: "match AppStore de.tum.cit.ase.artemis.ArtemisNotificationExtension",
-      bundle_identifier: notification_extension_identifier,
-      team_id: team_id,
-      targets: ["ArtemisNotificationExtension"]
-    )
-    update_code_signing_settings(
-      use_automatic_signing: false,
-      code_sign_identity: "iPhone Distribution",
-      sdk: "iphoneos*",
-      profile_name: "match AppStore de.tum.cit.ase.artemis.ArtemisWidgetExtension",
-      bundle_identifier: widget_extension_identifier,
-      team_id: team_id,
-      targets: ["ArtemisWidgetExtension"]
-    )
-    increment_build_number(
-      build_number: ENV['BUILD_NUMBER'],
-      xcodeproj: "Artemis.xcodeproj"
-    )
+    {
+      "Artemis" => app_identifier,
+      "ArtemisNotificationExtension" => notification_extension_identifier,
+      "ArtemisWidgetExtension" => widget_extension_identifier
+    }.each do |target, identifier|
+      use_distribution_signing(target: target, profile_name: "match AppStore #{identifier}", team_id: team_id)
+    end
+    build_number = ENV['BUILD_NUMBER'].to_s
+    UI.user_error!("BUILD_NUMBER must be set to the build number of this archive.") if build_number.empty?
+    set_project_build_setting("CURRENT_PROJECT_VERSION", build_number)
     export_options = {
       method: "app-store-connect",
       destination: "export",
@@ -143,23 +143,20 @@ platform :ios do
         "de.tum.cit.ase.artemis.ArtemisWidgetExtension" => "match AppStore de.tum.cit.ase.artemis.ArtemisWidgetExtension"
       }
     }
-    # Gym 2.241.1 only supports deprecated App Store export method names.
-    archive_path = build_app(
-      xcodebuild_command: File.expand_path("../scripts/xcodebuild-with-diagnostics.sh", __dir__).shellescape,
-      scheme: "Artemis",
-      clean: true,
-      skip_package_ipa: true,
-      output_name: "App.ipa",
-      configuration: "Release",
-      cloned_source_packages_path: ".SwiftPackages",
-      derived_data_path: ".DerivedData",
-      output_directory: "./build",
-      buildlog_path: archive_logs_path,
-      xcargs: "-skipMacroValidation -skipPackagePluginValidation",
-      export_options: {
-        provisioningProfiles: export_options[:provisioningProfiles]
-      }
-    )
+    # Gym reads the project with the xcodeproj gem, which cannot open the Xcode 27 format, so the archive is built directly.
+    # Commands run in the fastlane folder, so every path is absolute.
+    archive_path = File.expand_path("../build/Artemis.xcarchive", __dir__)
+    FileUtils.rm_rf(archive_path)
+    FileUtils.mkdir_p(archive_logs_path)
+    sh(File.expand_path("../scripts/xcodebuild-with-diagnostics.sh", __dir__), "clean", "archive",
+       "-project", File.expand_path("../Artemis.xcodeproj", __dir__), "-scheme", "Artemis", "-configuration", "Release",
+       "-destination", "generic/platform=iOS", "-archivePath", archive_path,
+       "-derivedDataPath", File.expand_path("../.DerivedData", __dir__),
+       "-clonedSourcePackagesDirPath", File.expand_path("../.SwiftPackages", __dir__),
+       "-skipMacroValidation", "-skipPackagePluginValidation") do |status, output, _|
+      File.write(File.join(archive_logs_path, "archive.log"), output)
+      UI.user_error!("Archive failed (exit #{status.exitstatus}).") unless status.success?
+    end
     export_path = File.expand_path("../build/app-export", __dir__)
     ipa_path = File.expand_path("../build/App.ipa", __dir__)
     FileUtils.rm_rf(export_path)

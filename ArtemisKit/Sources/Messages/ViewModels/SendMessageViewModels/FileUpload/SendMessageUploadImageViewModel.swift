@@ -8,6 +8,7 @@
 import Common
 import Foundation
 import PhotosUI
+import RswiftResources
 import SwiftUI
 
 @MainActor

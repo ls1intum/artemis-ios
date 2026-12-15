@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 07.12.24.
 //
 
+import RswiftResources
 import SharedModels
 import SwiftUI
 

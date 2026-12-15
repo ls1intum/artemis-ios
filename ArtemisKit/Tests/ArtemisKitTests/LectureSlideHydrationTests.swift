@@ -90,17 +90,23 @@ private final class HydrationLectureService: LectureService {
     private(set) var projectionLoads = 0
     var didLoadDetails: (() -> Void)?
     init(details: [LectureMediaDetails], projection: LectureMediaDetails) { snapshots = details; self.projection = projection }
+    // A main actor method has to say so to witness an async requirement, or it counts as nonisolated.
+    @MainActor
     func getLectureDetails(lectureId: Int) async -> DataState<LectureMediaDetails> {
         detailLoads += 1
         didLoadDetails?()
         guard !snapshots.isEmpty else { return .failure(error: UserFacingError(title: "Offline")) }
         return .done(response: snapshots.removeFirst())
     }
+    @MainActor
     func getLecturesWithSlides(courseId: Int) async -> DataState<[LectureMediaDetails]> {
         projectionLoads += 1
         return .done(response: [projection])
     }
+    @MainActor
     func getAttachmentFile(link: String, name: String?) async -> DataState<LectureAttachmentFile> { .failure(error: UserFacingError(title: "unused")) }
+    @MainActor
     func updateLectureUnitCompletion(lectureId: Int, lectureUnitId: Int64, completed: Bool) async -> NetworkResponse { .success }
+    @MainActor
     func getAssociatedChannel(for lectureId: Int, in courseId: Int) async -> DataState<Channel> { .failure(error: UserFacingError(title: "unused")) }
 }

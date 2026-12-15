@@ -9,6 +9,7 @@ import Common
 import DesignLibrary
 import Iris
 import Navigation
+import RswiftResources
 import SharedModels
 import SwiftUI
 import Quiz

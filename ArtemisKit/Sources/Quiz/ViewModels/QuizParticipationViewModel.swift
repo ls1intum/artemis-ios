@@ -9,6 +9,7 @@ import APIClient
 import Common
 import Foundation
 import SharedModels
+import SwiftyBeaver
 
 @MainActor
 @Observable

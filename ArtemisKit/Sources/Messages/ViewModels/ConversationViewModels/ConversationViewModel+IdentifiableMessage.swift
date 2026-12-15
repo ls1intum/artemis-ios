@@ -5,6 +5,7 @@
 //  Created by Nityananda Zbil on 24.03.24.
 //
 
+import Foundation
 import SharedModels
 
 struct IdentifiableMessage: RawRepresentable {

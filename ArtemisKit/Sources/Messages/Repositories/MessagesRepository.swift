@@ -8,6 +8,7 @@
 import Common
 import Foundation
 import SwiftData
+import SwiftyBeaver
 
 @MainActor
 final class MessagesRepository {

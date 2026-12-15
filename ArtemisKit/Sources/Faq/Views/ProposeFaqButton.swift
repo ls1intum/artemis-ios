@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 02.06.25.
 //
 
+import DesignLibrary
+import SharedModels
 import SwiftUI
 
 struct ProposeFaqButton: View {
