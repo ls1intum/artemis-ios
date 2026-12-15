@@ -1,6 +1,7 @@
 import Common
 import SharedModels
 import SwiftUI
+import SwiftyBeaver
 
 @MainActor
 @Observable

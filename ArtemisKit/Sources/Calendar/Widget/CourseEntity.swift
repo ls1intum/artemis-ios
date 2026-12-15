@@ -7,6 +7,8 @@
 
 import APIClient
 import AppIntents
+import Common
+import SharedModels
 import SharedServices
 
 public struct Course: AppEntity {

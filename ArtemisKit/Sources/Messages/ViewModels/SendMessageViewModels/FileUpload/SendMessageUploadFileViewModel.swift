@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import RswiftResources
 import UniformTypeIdentifiers
 import Common
 import SwiftUI

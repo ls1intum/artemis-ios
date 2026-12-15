@@ -9,6 +9,7 @@ import Common
 import Foundation
 import SharedModels
 import SwiftUI
+import SwiftyBeaver
 
 extension SendMessageViewModel {
 
