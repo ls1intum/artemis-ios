@@ -7,6 +7,7 @@
 
 import DesignLibrary
 import Navigation
+import RswiftResources
 import SwiftUI
 
 struct IrisContextSwitchDivider: View {

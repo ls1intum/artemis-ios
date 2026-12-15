@@ -8,6 +8,7 @@
 import ArtemisMarkdown
 import DesignLibrary
 import Navigation
+import RswiftResources
 import SwiftUI
 
 struct IrisMessageRow: View {

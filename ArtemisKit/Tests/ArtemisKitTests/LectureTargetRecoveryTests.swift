@@ -121,6 +121,8 @@ private final class RecoveryLectureService: LectureService {
     var slideLoads = 0
     var slideSnapshots: [LectureMediaDetails] = []
     var detailSnapshots: [LectureMediaDetails] = []
+    // A main actor method has to say so to witness an async requirement, or it counts as nonisolated.
+    @MainActor
     func getLectureDetails(lectureId: Int) async -> DataState<LectureMediaDetails> {
         loads += 1
         if !detailSnapshots.isEmpty { return .done(response: detailSnapshots.removeFirst()) }
@@ -131,16 +133,20 @@ private final class RecoveryLectureService: LectureService {
             return .failure(error: UserFacingError(title: "Invalid test fixture"))
         }
     }
+    @MainActor
     func getLecturesWithSlides(courseId: Int) async -> DataState<[LectureMediaDetails]> {
         defer { slideLoads += 1 }
         guard slideLoads < slideSnapshots.count else { return .done(response: []) }
         return .done(response: [slideSnapshots[slideLoads]])
     }
+    @MainActor
     func getAttachmentFile(link: String, name: String?) async -> DataState<LectureAttachmentFile> { .failure(error: UserFacingError(title: "unused")) }
+    @MainActor
     func updateLectureUnitCompletion(lectureId: Int, lectureUnitId: Int64, completed: Bool) async -> NetworkResponse {
         if delaysCompletion { return await withCheckedContinuation { completion = $0 } }
         if failsCompletion { return .failure(error: UserFacingError(title: "Offline")) }
         return .success
     }
+    @MainActor
     func getAssociatedChannel(for lectureId: Int, in courseId: Int) async -> DataState<Channel> { .failure(error: UserFacingError(title: "unused")) }
 }

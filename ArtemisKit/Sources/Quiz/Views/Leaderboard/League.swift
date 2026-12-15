@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import RswiftResources
 
 /// The leagues of the quiz training leaderboard, from the lowest to the highest (the "Master" league is `apex`).
 enum League: CaseIterable {

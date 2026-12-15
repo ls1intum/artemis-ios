@@ -1,3 +1,4 @@
+import RswiftResources
 import SwiftUI
 
 /// Keeps the read-only diagram mounted while the surrounding review changes layout.

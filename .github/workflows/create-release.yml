@@ -21,9 +21,9 @@ jobs:
       - name: Read version number
         id: app_version
         run: |
-          FILE="Artemis.xcodeproj/project.pbxproj"
+          FILE="Artemis.xcodeproj/project.xcproj"
 
-          APP_VERSION=$(grep -Eo 'APP_VERSION_NUMBER = [0-9.]+' "$FILE" | head -n1 | awk '{print $3}')
+          APP_VERSION=$(grep -Eo '"APP_VERSION_NUMBER": "[0-9][0-9.]*"' "$FILE" | head -n1 | cut -d'"' -f4)
 
           if [ -z "$APP_VERSION" ]; then
             echo "::error::Could not read APP_VERSION_NUMBER."

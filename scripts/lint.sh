@@ -3,18 +3,29 @@ set -eu
 
 repository_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 resolved="$repository_root/Artemis.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
-pin=$(ruby -rjson -e '
-    pins = JSON.parse(File.read(ARGV.fetch(0))).fetch("pins").select do |entry|
-        %w[swiftlint swiftlintplugins].include?(entry.fetch("identity"))
-    end
-    abort "error: Package.resolved must pin exactly one SwiftLint package." unless pins.length == 1
-    entry = pins.first
-    version = entry.fetch("state")["version"]
-    abort "error: Package.resolved must pin a SwiftLint release version." unless version && !version.empty?
-    puts "#{entry.fetch("identity")}:#{version}"
-' "$resolved")
-lint_identity=${pin%%:*}
-lint_version=${pin#*:}
+# Package.resolved is JSON, which plutil reads without any other tool.
+pin_count=0
+lint_identity=
+lint_version=
+index=0
+while identity=$(plutil -extract "pins.$index.identity" raw -o - "$resolved" 2>/dev/null); do
+    case "$identity" in
+        swiftlint|swiftlintplugins)
+            pin_count=$((pin_count + 1))
+            lint_identity=$identity
+            lint_version=$(plutil -extract "pins.$index.state.version" raw -o - "$resolved" 2>/dev/null || true)
+            ;;
+    esac
+    index=$((index + 1))
+done
+if [ "$pin_count" -ne 1 ]; then
+    echo "error: Package.resolved must pin exactly one SwiftLint package." >&2
+    exit 1
+fi
+if [ -z "$lint_version" ]; then
+    echo "error: Package.resolved must pin a SwiftLint release version." >&2
+    exit 1
+fi
 lint_binary=
 
 matches_pinned_version() {
