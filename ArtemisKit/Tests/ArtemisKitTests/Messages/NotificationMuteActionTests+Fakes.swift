@@ -28,7 +28,8 @@ extension NotificationMuteActionTests {
         }
     }
 
-    final class Notifications: DeliveredNotifications {
+    /// `@unchecked Sendable` because the tests read and change it on the main actor only, one step after the other.
+    final class Notifications: DeliveredNotifications, @unchecked Sendable {
         var delivered: [UNNotificationRequest]
         var removed: [String] = []
         var added: [UNNotificationRequest] = []

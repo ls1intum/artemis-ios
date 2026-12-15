@@ -96,10 +96,10 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         PushNotificationHandler.handle(payload: payloadString, iv: initVector)
     }
 
-    public func userNotificationCenter(
+    nonisolated public func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+        withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
     ) {
         if notification.request.identifier == LocalNotificationIdentifiers.sessionExpired {
             UserSessionFactory.shared.setTokenExpired(expired: true)
@@ -113,7 +113,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     nonisolated public func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
-        withCompletionHandler completionHandler: @escaping () -> Void
+        withCompletionHandler completionHandler: @escaping @Sendable () -> Void
     ) {
         let targetURL = PushNotificationResponseHandler.getTarget(userInfo: response.notification.request.content.userInfo)
         // The action reads the login session, which belongs to the main actor, so it is built there.
@@ -129,7 +129,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         action: NotificationAction?,
         targetURL: String?,
         deeplinkHandler: DeeplinkHandler? = nil,
-        completionHandler: @escaping () -> Void
+        completionHandler: @escaping @Sendable () -> Void
     ) {
         Task { @MainActor in
             if let action {
@@ -167,6 +167,8 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
                 return nil
             }
             return .reply(responseText: textResponse.userText, info: communicationInfo, userInfo: userInfo)
+        case PushNotificationActionIdentifiers.markAsRead:
+            return .markAsRead(info: communicationInfo, request: response.notification.request)
         case PushNotificationActionIdentifiers.muteChannel:
             return .muteChannel(info: communicationInfo, request: response.notification.request)
         case PushNotificationActionIdentifiers.saveMessage:

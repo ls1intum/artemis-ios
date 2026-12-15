@@ -11,7 +11,7 @@ import SharedModels
 
 @MainActor
 struct ConversationOfflineSectionModelDelegate {
-    let didSendOfflineMessage: (ConversationOfflineMessageModel) async -> Void
+    let didSendOfflineMessage: @MainActor (ConversationOfflineMessageModel) async -> Void
 }
 
 @MainActor

@@ -7,7 +7,7 @@ This file is a summary. The binding rules, with reasons and examples, are in [`d
 ## Project facts
 
 - Swift package `ArtemisKit` with feature modules in `ArtemisKit/Sources/<Module>`. The app target is in `Artemis/`. Shared code is in the separate package [`artemis-ios-core-modules`](https://github.com/ls1intum/artemis-ios-core-modules) (`APIClient`, `Common`, `SharedModels`, `DesignLibrary`, `ArtemisMarkdown`, …).
-- iOS 26 minimum, Swift 6 toolchain with the Swift 5 language mode, SwiftUI, Observation, R.swift for strings.
+- iOS 26 minimum, Swift 6 language mode with strict concurrency, SwiftUI, Observation, R.swift for strings.
 - Branch from `develop`. Pull requests target `develop` and are squash-merged.
 
 ## Commands

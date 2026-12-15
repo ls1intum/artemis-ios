@@ -244,7 +244,8 @@ final class LectureMediaProxyTests: XCTestCase {
 }
 
 /// Deterministic local upstream, kept entirely in the test target.
-final class MediaHTTPFixture {
+/// `@unchecked Sendable` because the listener and its connections run on the main queue, which is the only place that touches the state.
+final class MediaHTTPFixture: @unchecked Sendable {
     let listener: NWListener
     var base: URL { URL(string: "http://127.0.0.1:\(listener.port?.rawValue ?? 0)")! }
     var requests: [String] = []

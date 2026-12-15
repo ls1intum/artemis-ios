@@ -8,7 +8,7 @@
 import Common
 import SharedModels
 
-protocol LectureService {
+protocol LectureService: Sendable {
     func getLecturesWithSlides(courseId: Int) async -> DataState<[Lecture]>
 }
 

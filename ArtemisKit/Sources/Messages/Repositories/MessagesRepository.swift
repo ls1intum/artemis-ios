@@ -34,20 +34,29 @@ final class MessagesRepository {
     private let container: ModelContainer
     private let seconds: Int
     private let sessionOwner: SessionOwner?
+    private let now: @Sendable () -> Date
 
     /// - Parameter sessionOwner: Binds the stored data to the login session that stored it, `nil` if no other login sees it.
-    convenience init(timeoutInSeconds: Int = 24 * 60 * 60, inMemory: Bool = false, sessionOwner: SessionOwner? = nil) throws {
+    /// - Parameter now: The clock that decides when a cached server has expired. Tests pass their own instead of waiting.
+    convenience init(timeoutInSeconds: Int = 24 * 60 * 60,
+                     inMemory: Bool = false,
+                     sessionOwner: SessionOwner? = nil,
+                     now: @escaping @Sendable () -> Date = { .now }) throws {
         let configuration = ModelConfiguration(schema: Schema(versionedSchema: SchemaV1.self), isStoredInMemoryOnly: inMemory)
         if !inMemory {
             try FileManager.default.createDirectory(at: configuration.url.deletingLastPathComponent(), withIntermediateDirectories: true)
         }
-        try self.init(timeoutInSeconds: timeoutInSeconds, configuration: configuration, sessionOwner: sessionOwner)
+        try self.init(timeoutInSeconds: timeoutInSeconds, configuration: configuration, sessionOwner: sessionOwner, now: now)
     }
 
-    init(timeoutInSeconds: Int, configuration: ModelConfiguration, sessionOwner: SessionOwner?) throws {
+    init(timeoutInSeconds: Int,
+         configuration: ModelConfiguration,
+         sessionOwner: SessionOwner?,
+         now: @escaping @Sendable () -> Date = { .now }) throws {
         self.container = try ModelContainer(for: Schema(versionedSchema: SchemaV1.self), configurations: configuration)
         self.seconds = timeoutInSeconds
         self.sessionOwner = sessionOwner
+        self.now = now
     }
 
     /// Saves the current state of the ModelContext/Container.
@@ -176,7 +185,8 @@ extension MessagesRepository {
                 false
             }
         }
-        return try container.mainContext.fetch(FetchDescriptor(predicate: predicate, sortBy: [SortDescriptor(\.date)]))
+        // Sorted here rather than by a `SortDescriptor`, whose key path must be `Sendable`, which the model classes do not allow.
+        return try container.mainContext.fetch(FetchDescriptor(predicate: predicate)).sorted { $0.date < $1.date }
     }
 
     func delete(conversationOfflineMessage: ConversationOfflineMessageModel) {
@@ -256,7 +266,8 @@ extension MessagesRepository {
                 false
             }
         }
-        return try container.mainContext.fetch(FetchDescriptor(predicate: predicate, sortBy: [SortDescriptor(\.date)]))
+        // Sorted here rather than by a `SortDescriptor`, whose key path must be `Sendable`, which the model classes do not allow.
+        return try container.mainContext.fetch(FetchDescriptor(predicate: predicate)).sorted { $0.date < $1.date }
     }
 
     func delete(messageOfflineAnswer: MessageOfflineAnswerModel) {
@@ -277,7 +288,7 @@ extension MessagesRepository {
             if server.host == host {
                 let date = Calendar.current.date(byAdding: .second, value: seconds, to: server.lastAccessDate) ?? .now
 
-                if date < .now {
+                if date < now() {
                     container.mainContext.delete(server)
                 }
             } else {
@@ -293,29 +304,6 @@ extension MessagesRepository {
 }
 
 extension MessagesRepository {
-
-    /// Remembers the login session that the stored drafts and queued messages belong to.
-    struct SessionOwner {
-        private static let key = "MessagesRepositoryOwnerSession"
-
-        /// The current login session, or `nil` while logged out.
-        let currentSessionID: @MainActor () -> UUID?
-        let store: UserDefaults
-
-        @MainActor static let live = SessionOwner(currentSessionID: { UserSessionFactory.shared.sessionID }, store: .standard)
-
-        var sessionID: UUID? {
-            store.string(forKey: Self.key).flatMap(UUID.init(uuidString:))
-        }
-
-        func setSessionID(_ sessionID: UUID?) {
-            if let sessionID {
-                store.set(sessionID.uuidString, forKey: Self.key)
-            } else {
-                store.removeObject(forKey: Self.key)
-            }
-        }
-    }
 
     /// Removes the drafts and queued messages of a login session that ended, so the next account never sees or sends
     /// them. Data that a newer session already took over belongs to that session and stays.

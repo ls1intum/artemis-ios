@@ -8,7 +8,8 @@
 import APIClient
 import Foundation
 
-class SocketConnectionHandler {
+@MainActor
+final class SocketConnectionHandler {
     private let stompClient = ArtemisStompClient.shared
     private let messageBroadcast = SocketBroadcast<MessageWebsocketDTO>()
     private let conversationBroadcast = SocketBroadcast<ConversationWebsocketDTO>()

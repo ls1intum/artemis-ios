@@ -3,7 +3,7 @@
 The compiler and SwiftLint enforce part of this. SwiftLint runs in strict mode (`scripts/lint.sh`), configured in [`.swiftlint.yml`](../../.swiftlint.yml). CI fails on any lint violation and on any compiler or tool warning.
 Follow the [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/) for everything that is not covered here.
 
-The package uses the Swift 6 toolchain with the Swift 5 language mode while the concurrency migration is in progress. Write new code so that it is also correct under strict concurrency checking.
+The package and the app targets build in the Swift 6 language mode, so the compiler reports a data race as an error. The core modules are built the same way.
 
 ## Rules
 
@@ -16,7 +16,8 @@ The package uses the Swift 6 toolchain with the Swift 5 language mode while the 
 **SWIFT-2 Use structured concurrency.** Write asynchronous code with `async`/`await`.
 - You MUST NOT use completion handlers, `DispatchQueue`, `OperationQueue`, `Timer`-driven polling, or `Thread.sleep` in new code. Use `Task.sleep(for:)` and `AsyncSequence`.
 - Start work from `.task` or `.task(id:)`. A plain `Task { }` is allowed in an event handler. Keep its handle if it must be cancelled, and cancel it when it is replaced or when the owner goes away.
-- `Task.detached` and `@unchecked Sendable` MUST NOT be used without a comment that states the invariant that makes them safe.
+- `Task.detached`, `@unchecked Sendable`, `nonisolated(unsafe)` and `MainActor.assumeIsolated` MUST NOT be used without a comment that states the invariant that makes them safe.
+- Data that crosses an isolation boundary is `Sendable`: service protocols are `Sendable` and their implementations are `final` with immutable state, models are value types, and a closure that runs on another thread is `@Sendable`. State that several threads change sits behind a `Mutex` (module `Synchronization`) or in an actor.
 - Treat `CancellationError` as normal control flow, not as a failure to show.
 
 **SWIFT-3 Zero warnings, zero lint violations.** Build and test output MUST contain no compiler warnings. SwiftLint `--strict` MUST report nothing. Fix the cause. You MUST NOT silence a warning with a blanket suppression or by disabling a rule for a file or a module. A `// swiftlint:disable:next <rule>` is allowed for one line and MUST be followed by a comment that says why. Do not change `.swiftlint.yml` to make a change pass.

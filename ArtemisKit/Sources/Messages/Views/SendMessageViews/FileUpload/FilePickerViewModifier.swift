@@ -68,6 +68,7 @@ private struct UseFilePickerViewModifier: ViewModifier {
     }
 }
 
+@MainActor
 @Observable
 class FilePickerManager {
     var isPresented = false
@@ -76,7 +77,8 @@ class FilePickerManager {
 }
 
 private enum FilePickerManagerKey: EnvironmentKey {
-    static let defaultValue = FilePickerManager()
+    // SwiftUI reads the environment on the main actor; the manager only exists there.
+    static let defaultValue = MainActor.assumeIsolated { FilePickerManager() }
 }
 
 private extension EnvironmentValues {

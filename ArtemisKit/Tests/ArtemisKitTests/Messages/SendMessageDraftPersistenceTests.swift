@@ -12,11 +12,11 @@ extension SendMessageDraftTests {
             let id = Int.random(in: 15_000_001...16_000_000)
             let started = expectation(description: "Matching send started")
             let finished = expectation(description: "Matching send finished")
-            var finish: CheckedContinuation<Bool, Never>?
-            let send: (String) async -> Bool = { value in
+            let finish = Locked<CheckedContinuation<Bool, Never>?>(nil)
+            let send: @Sendable (String) async -> Bool = { value in
                 XCTAssertEqual(value, "Original")
                 return await withCheckedContinuation { continuation in
-                    finish = continuation
+                    finish.value = continuation
                     started.fulfill()
                 }
             }
@@ -48,7 +48,7 @@ extension SendMessageDraftTests {
             // This is new input in the retained composer, even though its repository
             // registered this same value before the other composer changed the draft.
             retained.text = "Original"
-            finish?.resume(returning: true)
+            finish.value?.resume(returning: true)
             await fulfillment(of: [finished], timeout: 2)
 
             let restored = makeDraftViewModel(repository: try MessagesRepository(), courseId: id, configuration: configuration)
@@ -89,11 +89,11 @@ extension SendMessageDraftTests {
                     let repository = try MessagesRepository()
                     let started = expectation(description: "Old send started")
                     let finished = expectation(description: "Old send completed")
-                    var finish: CheckedContinuation<Bool, Never>?
-                    let send: (String) async -> Bool = { value in
+                    let finish = Locked<CheckedContinuation<Bool, Never>?>(nil)
+                    let send: @Sendable (String) async -> Bool = { value in
                         XCTAssertEqual(value, "Old message")
                         return await withCheckedContinuation { continuation in
-                            finish = continuation
+                            finish.value = continuation
                             started.fulfill()
                         }
                     }
@@ -117,7 +117,7 @@ extension SendMessageDraftTests {
                     newer.performOnAppear()
                     newer.text = "Interim change"
                     newer.text = replacement
-                    finish?.resume(returning: true)
+                    finish.value?.resume(returning: true)
                     await fulfillment(of: [finished], timeout: 2)
                     let restored = makeDraftViewModel(repository: try MessagesRepository(), courseId: id, configuration: configuration)
                     restored.performOnAppear()

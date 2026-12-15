@@ -120,10 +120,17 @@ private final class FakeRootSession: RootViewModelSession {
 /// Returns the account only when the test says so, so that the launch state can be observed.
 private actor SuspendedAccountService: AccountService {
     private var continuation: CheckedContinuation<DataState<Account>, Never>?
+    /// Fulfilled once the view model is waiting for the account, so `finish` does not depend on how fast it gets there.
+    private let requested = XCTestExpectation(description: "The view model asks for the account")
+
+    init() {
+        requested.assertForOverFulfill = false
+    }
 
     func getAccount() async -> DataState<Account> {
         await withCheckedContinuation { continuation in
             self.continuation = continuation
+            requested.fulfill()
         }
     }
 
@@ -132,9 +139,7 @@ private actor SuspendedAccountService: AccountService {
     }
 
     func finish(with result: DataState<Account>) async throws {
-        for _ in 0..<100 where continuation == nil {
-            await Task.yield()
-        }
+        await XCTWaiter().fulfillment(of: [requested], timeout: 10)
         let continuation = try XCTUnwrap(continuation, "The view model must have asked for the account")
         self.continuation = nil
         continuation.resume(returning: result)

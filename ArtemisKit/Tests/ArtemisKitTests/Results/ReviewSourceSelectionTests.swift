@@ -10,7 +10,7 @@ final class ReviewSourceSelectionTests: XCTestCase {
     @MainActor
     func testSourceBRemainsSelectedWhenACompletesLast() async {
         let server = ControlledSourceServer()
-        let service = ReviewServiceFixture(source: server.data)
+        let service = ReviewServiceFixture(source: { try await server.data($0) })
         let selection = ReviewSourceSelection()
         let first = Task { await selection.load(file: "A.java", reference: reference, commit: commit, service: service) }
         await server.waitForRequests(1)
@@ -28,7 +28,7 @@ final class ReviewSourceSelectionTests: XCTestCase {
     @MainActor
     func testSelectingBImmediatelyClearsAAndFailureDoesNotRestoreOldFile() async {
         let server = ControlledSourceServer()
-        let service = ReviewServiceFixture(source: server.data)
+        let service = ReviewServiceFixture(source: { try await server.data($0) })
         let selection = ReviewSourceSelection()
         let first = Task { await selection.load(file: "A.java", reference: reference, commit: commit, service: service) }
         await server.waitForRequests(1)

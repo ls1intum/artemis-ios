@@ -6,13 +6,17 @@ import SharedModels
 
 /// Answers the message pages and forwarded previews a test provides, and nothing else.
 struct ReconcileMessagesService: MessagesService {
-    let pages: (Int) async -> DataState<[Message]>
+    let pages: @Sendable (Int) async -> DataState<[Message]>
     let forwarded: DataState<[ForwardedMessagesGroupDTO]>
 
     func getConversations(for courseId: Int) async -> DataState<[Conversation]> { .loading }
     func updateIsConversationFavorite(for courseId: Int, and conversationId: Int64, isFavorite: Bool) async -> NetworkResponse { .loading }
     func updateIsConversationMuted(for courseId: Int, and conversationId: Int64, isMuted: Bool) async -> NetworkResponse { .loading }
     func updateIsConversationHidden(for courseId: Int, and conversationId: Int64, isHidden: Bool) async -> NetworkResponse { .loading }
+    func markConversationAsRead(for courseId: Int, and conversationId: Int64) async -> NetworkResponse { .loading }
+    func markAllConversationsAsRead(for courseId: Int) async -> NetworkResponse { .loading }
+    func grantChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
+    func revokeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
     func getMessages(for courseId: Int, and conversationId: Int64, filter: MessageRequestFilter, page: Int) async -> DataState<[Message]> { await pages(page) }
     func searchMessages(for courseId: Int, channelIds: [Int64], searchTerm: String) async -> DataState<[Message]> { .loading }
     func getMessage(with messageId: Int64, for courseId: Int, and conversationId: Int64) async -> DataState<Message> { .loading }
@@ -39,7 +43,7 @@ struct ReconcileMessagesService: MessagesService {
     func createGroupChat(for courseId: Int, usernames: [String]) async -> DataState<GroupChat> { .loading }
     func createOneToOneChat(for courseId: Int, username: String) async -> DataState<OneToOneChat> { .loading }
     func createOneToOneChat(for courseId: Int, userId: Int) async -> DataState<OneToOneChat> { .loading }
-    func getMembersOfConversation(for courseId: Int, conversationId: Int64, page: Int) async -> DataState<[ConversationUser]> { .loading }
+    func getMembersOfConversation(for courseId: Int, conversationId: Int64, searchText: String, page: Int) async -> DataState<[ConversationUser]> { .loading }
     func archiveChannel(for courseId: Int, channelId: Int64) async -> NetworkResponse { .loading }
     func unarchiveChannel(for courseId: Int, channelId: Int64) async -> NetworkResponse { .loading }
     func editConversation(for courseId: Int, conversation: Conversation, newName: String?, newTopic: String?, newDescription: String?) async -> DataState<Conversation> { .loading }

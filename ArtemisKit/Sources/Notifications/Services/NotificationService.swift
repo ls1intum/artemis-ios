@@ -7,7 +7,7 @@
 
 import Common
 
-protocol NotificationService {
+protocol NotificationService: Sendable {
     /**
      * Load notifications for the given course from the server.
      */

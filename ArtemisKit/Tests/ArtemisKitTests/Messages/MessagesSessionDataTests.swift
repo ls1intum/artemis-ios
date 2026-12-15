@@ -17,20 +17,20 @@ final class MessagesSessionDataTests: XCTestCase {
     private var ownerStoreName = ""
     private var storeDirectory: URL?
 
-    override func setUpWithError() throws {
-        try super.setUpWithError()
+    override func setUp() async throws {
+        try await super.setUp()
         currentSessionID = UUID()
         ownerStoreName = "MessagesSessionDataTests-\(UUID().uuidString)"
         ownerStore = try XCTUnwrap(UserDefaults(suiteName: ownerStoreName))
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         ownerStore.removePersistentDomain(forName: ownerStoreName)
         ownerStore = nil
         if let storeDirectory {
             try FileManager.default.removeItem(at: storeDirectory)
         }
-        try super.tearDownWithError()
+        try await super.tearDown()
     }
 
     func testEndOfTheSessionRemovesItsDraftsAndQueuedMessages() throws {
