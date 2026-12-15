@@ -51,7 +51,7 @@ Do not push in the hope that CI will tell you. Every push restarts a run that ta
 
 **PR-9 Protect personal data and secrets.** Code, fixtures, logs, screenshots, recordings, descriptions and comments MUST NOT contain tokens, cookies, passwords, real names, e-mail addresses, student submissions or other personal data. Use clearly fake data. Do not add entitlements, permissions or background modes without approval. Report a suspected vulnerability privately to the maintainers instead of opening a public issue.
 
-**PR-10 Dependencies and project files.** Dependency updates come from Renovate. Do not hand-edit `Package.resolved`, and do not edit `project.xcproj` for anything but the version bump and new files, targets or schemes that the change needs. The project file is in Xcode 27's own format: edit it in Xcode or with `xcrun xcodeproj`, because the `xcodeproj` Ruby gem cannot read it. Keep `Package.swift` formatted and sorted like its neighbors. Adding or changing a dependency follows `ARCH-5`.
+**PR-10 Dependencies and project files.** Dependency updates come from Renovate. Do not hand-edit `Package.resolved`, and do not edit `project.xcproj` for anything but the version bump and new files, targets or schemes that the change needs. The project file is in Xcode 27's own format: edit it in Xcode, or from a script with `scripts/set-project-setting.rb`, because the `xcodeproj` Ruby gem cannot read it. Keep `Package.swift` formatted and sorted like its neighbors. Adding or changing a dependency follows `ARCH-5`.
 
 **PR-11 Definition of done.** A change is ready for review when all of these hold:
 - [ ] It does one thing and the title follows `PR-1`.

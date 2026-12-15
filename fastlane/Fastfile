@@ -18,24 +18,17 @@ require "plist"
 ENV["FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT"] ||= "120"
 ENV["FASTLANE_XCODEBUILD_SETTINGS_RETRIES"] ||= "1"
 
-# Keep Xcode's own tools, some of them Ruby-based, independent of Bundler, as Gym does.
-def run_xcode_tool(*arguments, &block)
-  sh("/usr/bin/env", "-u", "RUBYLIB", "-u", "RUBYOPT", "-u", "BUNDLE_BIN_PATH",
-     "-u", "_ORIGINAL_GEM_PATH", "-u", "BUNDLE_GEMFILE", "-u", "GEM_HOME", "-u", "GEM_PATH",
-     "xcrun", *arguments, &block)
-end
-
 # The project file is in the format of Xcode 27, which the xcodeproj gem behind fastlane's own signing and version
-# actions cannot read, so the settings are written with the tool that ships with Xcode.
+# actions cannot read, so a script writes the settings.
 def set_project_build_setting(key, value, target: nil, configuration: nil)
-  command = ["xcodeproj", "setting", "set", "--project", "Artemis.xcodeproj", key, value]
+  command = ["ruby", File.expand_path("../scripts/set-project-setting.rb", __dir__), key, value]
   command += ["--target", target] if target
   command += ["--config", configuration] if configuration
-  run_xcode_tool(*command)
+  sh(*command)
 end
 
 # Archives are built in Release, so the other configurations keep Xcode's automatic development signing.
-# The tool does not write conditional keys, so the identity is set for the whole configuration, not only for iphoneos.
+# The identity is set for the whole configuration, not only for iphoneos, which a project file cannot express this way.
 def use_distribution_signing(target:, profile_name:, team_id:)
   {
     "CODE_SIGN_STYLE" => "Manual",
@@ -174,8 +167,11 @@ platform :ios do
     FileUtils.mkdir_p([export_path, archive_logs_path])
     export_options_path = File.join(export_path, "ExportOptions.plist")
     File.write(export_options_path, export_options.to_plist)
-    run_xcode_tool("xcodebuild", "-exportArchive", "-archivePath", archive_path,
-                   "-exportPath", export_path, "-exportOptionsPlist", export_options_path) do |status, output, _|
+    # Keep Xcode's Ruby-based packaging tools independent of Bundler, as Gym does.
+    sh("/usr/bin/env", "-u", "RUBYLIB", "-u", "RUBYOPT", "-u", "BUNDLE_BIN_PATH",
+       "-u", "_ORIGINAL_GEM_PATH", "-u", "BUNDLE_GEMFILE", "-u", "GEM_HOME", "-u", "GEM_PATH",
+       "xcrun", "xcodebuild", "-exportArchive", "-archivePath", archive_path,
+       "-exportPath", export_path, "-exportOptionsPlist", export_options_path) do |status, output, _|
       File.write(File.join(archive_logs_path, "export.log"), output)
       UI.user_error!("Archive export failed (exit #{status.exitstatus}).") unless status.success?
     end

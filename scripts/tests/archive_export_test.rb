@@ -1,5 +1,6 @@
 require 'bundler/setup'
 require 'fileutils'
+require 'json'
 require 'open3'
 require 'tmpdir'
 require 'rbconfig'
@@ -89,28 +90,36 @@ cases = {
   'missing_build_number' => 'BUILD_NUMBER must be set to the build number of this archive.'
 }
 
-def expected_xcodeproj_calls(build_number)
-  signing = {
+def expected_release_settings
+  {
     'Artemis' => 'de.tum.cit.ase.artemis',
     'ArtemisNotificationExtension' => 'de.tum.cit.ase.artemis.ArtemisNotificationExtension',
     'ArtemisWidgetExtension' => 'de.tum.cit.ase.artemis.ArtemisWidgetExtension'
-  }.flat_map do |target, identifier|
-    {
-      'CODE_SIGN_STYLE' => 'Manual',
-      'CODE_SIGN_IDENTITY' => 'iPhone Distribution',
-      'PROVISIONING_PROFILE_SPECIFIER' => "match AppStore #{identifier}",
-      'DEVELOPMENT_TEAM' => 'FAKETEAM01'
-    }.map { |key, value| "setting|set|--project|Artemis.xcodeproj|#{key}|#{value}|--target|#{target}|--config|Release" }
+  }.to_h do |target, identifier|
+    [target, {
+      'CODE_SIGN_STYLE[config=Release]' => 'Manual',
+      'CODE_SIGN_STYLE[config=Debug]' => 'Automatic',
+      'CODE_SIGN_IDENTITY[config=Release]' => 'iPhone Distribution',
+      'PROVISIONING_PROFILE_SPECIFIER[config=Release]' => "match AppStore #{identifier}",
+      'DEVELOPMENT_TEAM[config=Release]' => 'FAKETEAM01'
+    }]
   end
-  signing + ["setting|set|--project|Artemis.xcodeproj|CURRENT_PROJECT_VERSION|#{build_number}"]
+end
+
+def project_settings(path)
+  project = JSON.parse(File.read(path).gsub(/,(\s*[}\]])/, '\1'))
+  targets = project.fetch('targets').to_h { |target| [target.fetch('name'), target.fetch('build-settings')] }
+  [targets, project.fetch('build-settings')]
 end
 
 Dir.mktmpdir('artemis-archive-export') do |root|
   cases.each do |mode, expected_error|
     directory = File.join(root, mode, 'workspace with spaces')
-    %w[fastlane scripts tools build].each { |path| FileUtils.mkdir_p(File.join(directory, path)) }
+    %w[fastlane scripts tools build Artemis.xcodeproj].each { |path| FileUtils.mkdir_p(File.join(directory, path)) }
     FileUtils.cp(File.join(repository_root, 'fastlane/Fastfile'), File.join(directory, 'fastlane/Fastfile'))
     FileUtils.cp(File.join(repository_root, 'scripts/check-build-warnings.rb'), File.join(directory, 'scripts/check-build-warnings.rb'))
+    FileUtils.cp(File.join(repository_root, 'scripts/set-project-setting.rb'), File.join(directory, 'scripts/set-project-setting.rb'))
+    FileUtils.cp(File.join(repository_root, 'Artemis.xcodeproj/project.xcproj'), File.join(directory, 'Artemis.xcodeproj/project.xcproj'))
     File.write(File.join(directory, 'build/App.ipa'), 'stale IPA')
     tools = File.join(directory, 'tools')
     FileUtils.ln_s(RbConfig.ruby, File.join(tools, 'ruby'))
@@ -126,12 +135,7 @@ Dir.mktmpdir('artemis-archive-export') do |root|
       abort 'Fixture bundle did not activate plist' unless Gem.loaded_specs.key?('plist')
       require 'plist'
       require 'fileutils'
-      tool = ARGV.shift
-      if tool == 'xcodeproj'
-        File.open(ENV.fetch('ARTEMIS_XCODEPROJ_CALLS'), 'a') { |file| file.puts(ARGV.join('|')) }
-        exit
-      end
-      abort 'Unexpected xcrun tool' unless tool == 'xcodebuild'
+      abort 'Unexpected xcrun tool' unless ARGV.shift == 'xcodebuild'
       abort 'Expected archive export' unless ARGV.shift == '-exportArchive'
       args = Hash[ARGV.each_slice(2).to_a]
       abort 'Wrong exporter arguments' unless args.keys.sort == %w[-archivePath -exportOptionsPlist -exportPath].sort
@@ -166,8 +170,7 @@ Dir.mktmpdir('artemis-archive-export') do |root|
       'PATH' => "#{tools}:#{ENV.fetch('PATH')}",
       'BUNDLE_GEMFILE' => File.join(repository_root, 'Gemfile'),
       'ARTEMIS_FIXTURE_GEMFILE' => File.join(repository_root, 'Gemfile'),
-      'ARTEMIS_EXPORT_MODE' => mode,
-      'ARTEMIS_XCODEPROJ_CALLS' => File.join(directory, 'xcodeproj-calls.log')
+      'ARTEMIS_EXPORT_MODE' => mode
     }
     env['BUILD_NUMBER'] = '202612151200' unless mode == 'missing_build_number'
     output, error, status = Open3.capture3(env, RbConfig.ruby, File.expand_path(__FILE__), '--run-fixture',
@@ -182,13 +185,18 @@ Dir.mktmpdir('artemis-archive-export') do |root|
       raise "#{mode}: export failed: #{output}#{error}" unless status.success?
       raise 'Missing or stale final IPA' unless File.read(ipa) == 'fresh IPA'
     end
-    calls = File.join(directory, 'xcodeproj-calls.log')
+    targets, project = project_settings(File.join(directory, 'Artemis.xcodeproj/project.xcproj'))
     if mode == 'missing_build_number'
-      raise "#{mode}: the project was edited without a build number" if File.exist?(calls) && File.read(calls).include?('CURRENT_PROJECT_VERSION')
+      raise "#{mode}: the build number was written anyway" unless project['CURRENT_PROJECT_VERSION'] == '1'
       next
     end
-    actual = File.read(calls).lines.map(&:chomp)
-    raise "#{mode}: unexpected project edits:\n#{actual.join("\n")}" unless actual == expected_xcodeproj_calls('202612151200')
+    expected_release_settings.each do |name, expected|
+      actual = targets.fetch(name).slice(*expected.keys)
+      raise "#{mode}: #{name} signing is #{actual}, expected #{expected}" unless actual == expected
+    end
+    raise "#{mode}: build number is #{project['CURRENT_PROJECT_VERSION']}" unless project['CURRENT_PROJECT_VERSION'] == '202612151200'
+    unsigned = targets.fetch('ArtemisKitTestHost').keys.grep(/PROVISIONING|CODE_SIGN_IDENTITY/)
+    raise "#{mode}: a target that is not archived got signing settings: #{unsigned}" unless unsigned.empty?
     log = File.read(File.join(directory, 'build/app-logs/export.log'))
     raise "#{mode}: stdout missing from export log" unless log.include?('exporter stdout diagnostic')
     raise "#{mode}: stderr missing from export log" unless log.include?('exporter stderr diagnostic')
