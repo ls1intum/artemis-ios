@@ -88,7 +88,11 @@ class ConversationViewModel: BaseViewModel {
 
     let messagesRepository: MessagesRepository
     let messagesService: MessagesService
-    private let userSession: UserSession
+    let userSession: UserSession
+    let loginSession: MessagesLoginSession
+    /// The login session the conversation was opened in. Its messages are only queued, sent and removed from the
+    /// queue while it lasts.
+    let sessionID: UUID?
 
     init(
         course: CourseForOverviewDTO,
@@ -96,6 +100,7 @@ class ConversationViewModel: BaseViewModel {
         messagesRepository: MessagesRepository? = nil,
         messagesService: MessagesService = MessagesServiceFactory.shared,
         userSession: UserSession = UserSessionFactory.shared,
+        loginSession: MessagesLoginSession? = nil,
         defaultFilter: MessageRequestFilter = .init(),
         skipLoadingData: Bool = false // Used in case we don't need the Conversation itself (Thread view)
     ) {
@@ -106,6 +111,8 @@ class ConversationViewModel: BaseViewModel {
         self.messagesRepository = messagesRepository ?? .shared
         self.messagesService = messagesService
         self.userSession = userSession
+        self.loginSession = loginSession ?? userSession
+        self.sessionID = self.loginSession.sessionID
 
         super.init()
 
@@ -165,7 +172,8 @@ extension ConversationViewModel {
             delegate: SendMessageViewModelDelegate(self),
             messagesRepository: messagesRepository,
             messagesService: messagesService,
-            userSession: userSession)
+            userSession: userSession,
+            loginSession: loginSession)
     }
 
     // MARK: Load
@@ -205,30 +213,6 @@ extension ConversationViewModel {
                 $0.request.identifier
             }
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: notifications)
-    }
-}
-
-// MARK: - Fileprivate
-
-fileprivate extension ConversationViewModel {
-
-    // MARK: Send message
-
-    func sendMessage(text: String) async -> Bool {
-        if let host = userSession.institution?.baseURL?.host() {
-            do {
-                let offlineMessage = try messagesRepository.insertConversationOfflineMessage(
-                    host: host, courseId: course.id, conversationId: Int(conversation.id), date: .now, text: text
-                )
-                offlineMessages.append(offlineMessage)
-                return true
-            } catch {
-                presentError(userFacingError: UserFacingError(title: error.localizedDescription))
-            }
-        } else {
-            log.verbose("Host is nil")
-        }
-        return false
     }
 }
 
@@ -368,13 +352,5 @@ private extension ConversationViewModel {
             convo.isFavorite = isFavorite
             conversation = .oneToOneChat(conversation: convo)
         }
-    }
-}
-
-// MARK: - ConversationViewModel+SendMessageViewModelDelegate
-
-extension SendMessageViewModelDelegate {
-    init(_ conversationViewModel: ConversationViewModel) {
-        self.init(presentError: conversationViewModel.presentError, sendMessageWithResult: conversationViewModel.sendMessage)
     }
 }
