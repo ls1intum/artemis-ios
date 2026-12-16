@@ -56,6 +56,8 @@
 "createOneToOneChat" = "Create OneToOne Chat";
 "createChat" = "Create Chat";
 "markAllAsRead" = "Mark All as Read";
+"markAsUnread" = "Mark as Unread";
+"noMessageToMarkAsUnread" = "There is no message from someone else that could be marked as unread.";
 "noResultForSearch" = "There is no result for your search.";
 "unreadSection" = "Unread Messages";
 "favoritesSection" = "Favorites";

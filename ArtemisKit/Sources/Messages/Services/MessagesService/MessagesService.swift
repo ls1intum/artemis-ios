@@ -44,6 +44,12 @@ protocol MessagesService: Sendable {
     func markConversationAsRead(for courseId: Int, and conversationId: Int64) async -> NetworkResponse
 
     /**
+     * Perform a request that marks a message and every later message of its conversation as unread for the signed-in user.
+     * The server answers an error for messages of the user and for servers older than 9.0.0.
+     */
+    func markMessageAsUnread(for courseId: Int, conversationId: Int64, messageId: Int64) async -> NetworkResponse
+
+    /**
      * Perform a request that marks every conversation of the user in a specific course as read.
      */
     func markAllConversationsAsRead(for courseId: Int) async -> NetworkResponse
