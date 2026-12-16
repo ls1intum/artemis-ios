@@ -30,19 +30,19 @@ final class MarkAllConversationsReadTests: XCTestCase {
         return (model, calls)
     }
 
-    func testUnreadConversationsEnableTheAction() {
+    func testUnreadConversationsAllowTheAction() {
         let (model, _) = makeModel(unread: [0, 4])
 
         XCTAssertTrue(model.hasUnreadConversations)
     }
 
-    func testReadConversationsDisableTheAction() {
+    func testReadConversationsDoNotAllowTheAction() {
         let (model, _) = makeModel(unread: [0, 0])
 
         XCTAssertFalse(model.hasUnreadConversations)
     }
 
-    func testTheActionIsDisabledWhileTheConversationsLoad() {
+    func testTheActionIsNotAllowedWhileTheConversationsLoad() {
         let (model, _) = makeModel()
         model.allConversations = .loading
 
