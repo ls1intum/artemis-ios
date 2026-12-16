@@ -83,7 +83,7 @@ The table compares this app (`develop`, version 3.2.1) with the [Android app](ht
 | Login and account | Username and password, SAML2, OIDC and passkey login | ✓ | ✓ |
 | | Manage passkeys | ✓ | ✓ |
 | | Create an Artemis account in the app | — | ✓ |
-| | Change the profile picture | — | ✓ |
+| | Change the profile picture | ✓ | ✓ |
 | | Choose the AI experience (cloud, local or none) | ✓ | — |
 | | Settings screen with privacy policy, imprint, licenses, build information and bug report | ✓ | ✓ |
 | | Prompt to update when the server requires a newer app | ✓ | ✓ |
