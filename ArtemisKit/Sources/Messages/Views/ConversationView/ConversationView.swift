@@ -185,6 +185,7 @@ public struct ConversationView: View {
             }
         }
         .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
+        .closesWhenMembershipEnds(of: viewModel)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
