@@ -17,11 +17,21 @@ grep -q '^unlock-keychain ' "$ARTEMIS_TEST_SECURITY_LOG" || fail 'the signing ke
 grep -q '^default-keychain -d user -s .*/artemis-signing.keychain-db$' "$ARTEMIS_TEST_SECURITY_LOG" || fail 'the signing keychain is not the default'
 has() { local argument; for argument in "$@"; do [ "$argument" = "$WANTED" ] && return 0; done; return 1; }
 value_of() { local flag=$1; shift; while [ $# -gt 1 ]; do [ "$1" = "$flag" ] && { printf '%s' "$2"; return; }; shift; done; }
+# Signing, in the archive and in the export, needs the API key to get certificates and profiles from Apple.
+check_api_key() {
+    WANTED=-allowProvisioningUpdates has "$@" || fail 'signing updates are not allowed'
+    [ "$(value_of -authenticationKeyID "$@")" = "$API_KEY_ID" ] || fail 'wrong key id'
+    [ "$(value_of -authenticationKeyIssuerID "$@")" = "$API_KEY_ISSUER_ID" ] || fail 'wrong issuer'
+    key_path=$(value_of -authenticationKeyPath "$@")
+    [ "$(basename "$key_path")" = "AuthKey_$API_KEY_ID.p8" ] || fail "key is not named for its id: $key_path"
+    [ "$(cat "$key_path")" = "$ARTEMIS_TEST_KEY" ] || fail 'key content changed'
+    [ "$(stat -f %Lp "$key_path")" = 600 ] || fail 'key is readable by others'
+}
 if [ "$1" = clean ]; then
     [ "$2" = archive ] || fail 'expected a clean archive'
-    # Signing needs profiles that the machine does not have, and Xcode would offer to revoke certificates for them.
-    WANTED=CODE_SIGNING_ALLOWED=NO has "$@" || fail 'the archive is signed'
-    WANTED=-allowProvisioningUpdates has "$@" && fail 'the archive asks for provisioning'
+    # Only a signed archive records the entitlements of the targets, and an IPA without them gets no push token.
+    WANTED=CODE_SIGNING_ALLOWED=NO has "$@" && fail 'the archive is not signed, so the IPA loses its entitlements'
+    check_api_key "$@"
     [ "$(value_of -scheme "$@")" = Artemis ] || fail 'wrong scheme'
     [ "$(value_of -configuration "$@")" = Release ] || fail 'wrong configuration'
     [ "$(value_of -destination "$@")" = generic/platform=iOS ] || fail 'wrong destination'
@@ -45,13 +55,7 @@ if [ "$1" = clean ]; then
     exit 0
 fi
 [ "$1" = -exportArchive ] || fail "unexpected action $1"
-WANTED=-allowProvisioningUpdates has "$@" || fail 'signing updates are not allowed'
-[ "$(value_of -authenticationKeyID "$@")" = "$API_KEY_ID" ] || fail 'wrong key id'
-[ "$(value_of -authenticationKeyIssuerID "$@")" = "$API_KEY_ISSUER_ID" ] || fail 'wrong issuer'
-key_path=$(value_of -authenticationKeyPath "$@")
-[ "$(basename "$key_path")" = "AuthKey_$API_KEY_ID.p8" ] || fail "key is not named for its id: $key_path"
-[ "$(cat "$key_path")" = "$ARTEMIS_TEST_KEY" ] || fail 'key content changed'
-[ "$(stat -f %Lp "$key_path")" = 600 ] || fail 'key is readable by others'
+check_api_key "$@"
 [ -d "$(value_of -archivePath "$@")" ] || fail 'the archive is missing'
 options=$(value_of -exportOptionsPlist "$@")
 for expectation in method=app-store-connect destination=export signingStyle=automatic teamID=T7PP2KY2B6 manageAppVersionAndBuildNumber=false; do
