@@ -19,6 +19,7 @@ struct QuizTraingQuestionsView: View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle(R.string.localizable.quizTraining())
+            .navigationSubtitle(viewModel.navigationSubtitle ?? "")
             .navigationBarTitleDisplayMode(.inline)
             .interactiveDismissDisabled()
             // We need to inject it as both types, otherwise @Environment only finds subclasses
@@ -26,13 +27,9 @@ struct QuizTraingQuestionsView: View {
             .environment(viewModel)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button(R.string.localizable.trainingFinish(), action: finish)
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                            .accessibilityLabel(R.string.localizable.trainingActions())
-                    }
-                    .disabled(viewModel.phase == .submitting)
+                    Button(role: .close, action: finish)
+                        .accessibilityLabel(R.string.localizable.trainingFinish())
+                        .disabled(viewModel.phase == .submitting)
                 }
                 if let score = viewModel.currentScore {
                     ToolbarItem(placement: .topBarTrailing) {
