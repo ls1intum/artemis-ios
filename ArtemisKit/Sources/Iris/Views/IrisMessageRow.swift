@@ -24,17 +24,25 @@ struct IrisMessageRow: View {
         message.sender == .ctxswap
     }
 
+    private var isCommand: Bool {
+        message.sender == .command
+    }
+
     var body: some View {
+        let items = message.displayItems
         if isCtxSwap {
             if let contextSwitch = message.contextSwitch {
                 IrisContextSwitchDivider(info: contextSwitch, courseId: courseId)
             }
+        } else if items.isEmpty {
+            // Nothing to show, for example a marker or quiz this app cannot render. No empty row.
+            EmptyView()
         } else if isUser {
             HStack {
                 Spacer()
                 VStack(alignment: .trailing, spacing: .s) {
-                    ForEach(message.content, id: \.id) { block in
-                        if let text = block.textContent {
+                    ForEach(items) { item in
+                        if case .text(let text) = item.content {
                             ArtemisMarkdownView(string: text)
                                 .padding(.m + .xs)
                                 .background(Color.Artemis.reactionCapsuleColor)
@@ -47,23 +55,34 @@ struct IrisMessageRow: View {
             }
         } else {
             VStack(alignment: .leading, spacing: .s) {
-                ForEach(message.content, id: \.id) { block in
-                    if let text = block.textContent {
-                        ArtemisMarkdownView(string: text)
-                            .foregroundStyle(.primary)
-                    } else if case .solutionOffer(let offer)? = block.attributes {
-                        IrisSolutionOfferView(offer: offer) { choice in
-                            viewModel.canChooseSolution(choice, on: message)
-                        } onChoose: { choice in
-                            Task { await viewModel.chooseSolution(choice, on: message) }
-                        }
-                    }
+                ForEach(items) { item in
+                    content(of: item)
                 }
-                if message.id != nil {
+                // A marker only records what Iris did, so it is no answer to copy or rate.
+                if message.id != nil, !isCommand {
                     MessageActionBar(message: message, viewModel: viewModel)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder
+    private func content(of item: IrisMessageItem) -> some View {
+        switch item.content {
+        case .text(let text):
+            ArtemisMarkdownView(string: text)
+                .foregroundStyle(.primary)
+        case .solutionOffer(let offer):
+            IrisSolutionOfferView(offer: offer) { choice in
+                viewModel.canChooseSolution(choice, on: message)
+            } onChoose: { choice in
+                Task { await viewModel.chooseSolution(choice, on: message) }
+            }
+        case .pointOut(let pointOut):
+            IrisPointOutMarkerView(pointOut: pointOut, courseId: courseId)
+        case .quiz(let quiz):
+            IrisQuizView(quiz: quiz)
         }
     }
 }

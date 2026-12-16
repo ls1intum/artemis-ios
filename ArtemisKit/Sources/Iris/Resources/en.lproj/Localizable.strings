@@ -79,3 +79,14 @@
 "solutionChoiceShowSolution" = "Show me the complete solution";
 "solutionChoiceSummarize" = "Yes, I'll summarize it";
 "solutionChoiceSkipSummary" = "No thanks";
+
+// MARK: IrisPointOutMarkerView
+"pointOutPage" = "Page %d";
+"pointOutPageInUnit" = "Page %d in %@";
+"pointOutTimestamp" = "Video at %@";
+"pointOutTimestampInUnit" = "Video at %@ in %@";
+"pointOutPageAndTimestamp" = "Page %d, video at %@";
+"pointOutPageAndTimestampInUnit" = "Page %d, video at %@ in %@";
+
+// MARK: IrisQuizView
+"quizAnswerInBrowser" = "Open this quiz in the web client to answer it.";

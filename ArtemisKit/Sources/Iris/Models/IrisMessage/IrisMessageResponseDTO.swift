@@ -50,6 +50,8 @@ enum IrisSender: String, ConstantsEnum {
     case user = "USER"
     case artifact = "ARTIFACT"
     case ctxswap = "CTXSWAP"
+    /// A marker of a navigation Iris performed, such as pointing at a slide.
+    case command = "COMMAND"
     case unknown
 }
 
@@ -65,13 +67,15 @@ struct IrisMessageContentResponseDTO: Decodable, Hashable {
 
 /// Decoded `attributes` object of a content block. The server keeps this field
 /// generic; which payload it carries is decided by a marker — the key
-/// `transition` for context switches, the `type` value `solution-offer` for
-/// solution offers. A payload without a recognised marker (e.g. a future
-/// payload type) or a solution offer that cannot be decoded becomes
-/// ``unknown`` instead of failing the message.
+/// `transition` for context switches, the `type` value `solution-offer`,
+/// `pointOut`, `mcq` or `mcq-set` for the other payloads. A payload without a
+/// recognised marker (e.g. a future payload type) or one that cannot be decoded
+/// becomes ``unknown`` instead of failing the message.
 enum IrisContentAttributes: Hashable {
     case contextSwitch(IrisContextSwitchAttributes)
     case solutionOffer(IrisSolutionOffer)
+    case pointOut(IrisPointOut)
+    case quiz(IrisQuiz)
     case unknown
 
     /// Family-specific marker keys. None is treated as a fallback.
@@ -91,15 +95,25 @@ extension IrisContentAttributes: Decodable {
             return
         }
 
-        // A missing or non-string `type` only means the block is no solution offer.
-        if (try? markers.decode(String.self, forKey: .type)) == IrisSolutionOffer.type {
-            do {
+        // A missing or non-string `type` only means the block is none of the typed payloads.
+        let type = try? markers.decode(String.self, forKey: .type)
+        do {
+            switch type {
+            case IrisSolutionOffer.type:
                 self = .solutionOffer(try IrisSolutionOffer(from: decoder))
                 return
-            } catch {
-                // A malformed offer only loses its buttons; the text of the answer must still render.
-                log.error("Could not decode an Iris solution offer: \(error)")
+            case IrisPointOut.type:
+                self = .pointOut(try IrisPointOut(from: decoder))
+                return
+            case IrisQuiz.singleType, IrisQuiz.setType:
+                self = .quiz(try IrisQuiz(from: decoder))
+                return
+            default:
+                break
             }
+        } catch {
+            // A malformed payload only loses its own content; the rest of the message must still render.
+            log.error("Could not decode an Iris content block of type \(type ?? ""): \(error)")
         }
 
         // No recognised or decodable payload → unknown/future family.
