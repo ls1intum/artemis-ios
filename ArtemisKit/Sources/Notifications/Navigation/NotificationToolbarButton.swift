@@ -6,6 +6,7 @@
 //
 
 import Navigation
+import RswiftResources
 import SwiftUI
 
 public struct NotificationToolbarButton: View {

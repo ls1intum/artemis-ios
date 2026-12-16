@@ -17,9 +17,9 @@ jobs:
       - name: Read version in current PR
         id: pr_version
         run: |
-          FILE="Artemis.xcodeproj/project.pbxproj"
+          FILE="Artemis.xcodeproj/project.xcproj"
 
-          PR_VERSION=$(grep -Eo 'APP_VERSION_NUMBER = [0-9.]+' "$FILE" | head -n1 | awk '{print $3}')
+          PR_VERSION=$(grep -Eo '"APP_VERSION_NUMBER": "[0-9][0-9.]*"' "$FILE" | head -n1 | cut -d'"' -f4)
           echo "PR version: $PR_VERSION"
 
           if [ -z "$PR_VERSION" ]; then
@@ -34,9 +34,12 @@ jobs:
         run: |
           # Switch to main version of file
           git fetch --depth=1 origin main
-          git show origin/main:Artemis.xcodeproj/project.pbxproj > main_project.pbxproj
-
-          MAIN_VERSION=$(grep -Eo 'APP_VERSION_NUMBER = [0-9.]+' main_project.pbxproj | head -n1 | awk '{print $3}')
+          # Until the first release after the project file changed its format, main still has the old project.pbxproj.
+          if git cat-file -e origin/main:Artemis.xcodeproj/project.xcproj 2>/dev/null; then
+            MAIN_VERSION=$(git show origin/main:Artemis.xcodeproj/project.xcproj | grep -Eo '"APP_VERSION_NUMBER": "[0-9][0-9.]*"' | head -n1 | cut -d'"' -f4)
+          else
+            MAIN_VERSION=$(git show origin/main:Artemis.xcodeproj/project.pbxproj | grep -Eo 'APP_VERSION_NUMBER = [0-9][0-9.]*' | head -n1 | awk '{print $3}')
+          fi
           echo "Main version: $MAIN_VERSION"
 
           if [ -z "$MAIN_VERSION" ]; then

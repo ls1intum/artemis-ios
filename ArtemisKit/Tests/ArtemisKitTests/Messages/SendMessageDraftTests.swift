@@ -333,6 +333,7 @@ struct DraftMessagesService: MessagesService {
     var editResponse: NetworkResponse = .loading
     var downloadResponse: DataState<Data> = .loading
     var search: @Sendable (String) async -> DataState<[Message]> = { _ in .loading }
+    var searchedChannelIds: @Sendable ([Int64]) async -> Void = { _ in }
     var unresolvedChannelIds: DataState<[Int64]> = .loading
     var send: @Sendable (String) async -> DataState<Message> = { _ in .loading }
 
@@ -345,7 +346,10 @@ struct DraftMessagesService: MessagesService {
     func grantChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
     func revokeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
     func getMessages(for courseId: Int, and conversationId: Int64, filter: MessageRequestFilter, page: Int) async -> DataState<[Message]> { .loading }
-    func searchMessages(for courseId: Int, channelIds: [Int64], searchTerm: String) async -> DataState<[Message]> { await search(searchTerm) }
+    func searchMessages(for courseId: Int, channelIds: [Int64], searchTerm: String) async -> DataState<[Message]> {
+        await searchedChannelIds(channelIds)
+        return await search(searchTerm)
+    }
     func getMessage(with messageId: Int64, for courseId: Int, and conversationId: Int64) async -> DataState<Message> { .loading }
     func sendMessage(for courseId: Int, conversation: Conversation, content: String, hasForwardedMessages: Bool?) async -> DataState<Message> {
         await send(content)

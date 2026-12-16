@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 29.04.26.
 //
 
+import RswiftResources
 import SharedModels
 import SwiftUI
 import WidgetKit

@@ -10,6 +10,7 @@ import Common
 import DesignLibrary
 import Navigation
 import Notifications
+import RswiftResources
 import SharedModels
 import SwiftUI
 import UserStore

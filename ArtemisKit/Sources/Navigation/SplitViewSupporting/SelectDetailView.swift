@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 04.09.24.
 //
 
+import RswiftResources
 import SwiftUI
 
 public struct SelectDetailView: View {
