@@ -23,10 +23,13 @@ final class LectureAttachmentTargetTests: XCTestCase {
         session.saveUsername(username: "lecture-attachment-test")
         session.setUserLoggedIn(isLoggedIn: true)
         session.setTokenExpired(expired: false)
-        defer {
-            session.saveUsername(username: oldUsername)
-            session.setUserLoggedIn(isLoggedIn: wasLoggedIn)
-            session.setTokenExpired(expired: wasExpired)
+        // Ending a session clears the cookies and the URL cache, which the UI thread must not wait for.
+        addTeardownBlock {
+            await Task.detached(priority: .utility) {
+                session.saveUsername(username: oldUsername)
+                session.setUserLoggedIn(isLoggedIn: wasLoggedIn)
+                session.setTokenExpired(expired: wasExpired)
+            }.value
         }
         XCTAssertNotNil(LectureMediaSession.capture())
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("lecture-media-" + UUID().uuidString)

@@ -111,6 +111,16 @@ run_case() {
     if [ -s "$security_log" ]; then
         assert_equals "$(grep '^default-keychain' "$security_log" | tail -n 1)" 'default-keychain -d user -s /fake/login.keychain-db' "$name: the default keychain was not restored"
         assert_equals "$(grep '^list-keychains' "$security_log" | tail -n 1)" 'list-keychains -d user -s /fake/login.keychain-db /fake/Key chains/System.keychain' "$name: the keychain list was not restored"
+        # Xcode must find the signing identity only in the new keychain: an old keychain with a valid identity that is
+        # locked makes the export fail.
+        # (A case in which making the new keychain the default failed never changed the list.)
+        first_list=$(grep '^list-keychains' "$security_log" | head -n 1)
+        case "$first_list" in
+            *artemis-signing.keychain-db*)
+                assert_contains "$first_list" 'artemis-signing.keychain-db /fake/Key chains/System.keychain' "$name: the keychain list while signing is not the new keychain and the system one"
+                assert_not_contains "$first_list" 'login.keychain-db' "$name: Xcode could see the login keychain while signing"
+                ;;
+        esac
         assert_contains "$(cat "$security_log")" 'delete-keychain ' "$name: the temporary keychain was not deleted"
         assert_contains "$(cat "$security_log")" 'create-keychain ' "$name: no temporary keychain was made"
     fi

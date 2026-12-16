@@ -9,7 +9,7 @@ The native iPhone and iPad app of [Artemis](https://github.com/ls1intum/Artemis)
 | **Shared Swift code** | [ls1intum/artemis-ios-core-modules](https://github.com/ls1intum/artemis-ios-core-modules) |
 | **Official documentation** | [docs.artemis.tum.de](https://docs.artemis.tum.de) |
 
-The app is SwiftUI only, targets **iOS 26** and builds with **Xcode 27** (Swift 6.4 toolchain, Swift 6 language mode, see [Swift style](docs/development/swift-style.md)).
+The app is SwiftUI only, targets **iOS 26** and builds with **Xcode 27** (Swift 6.4.3 toolchain, Swift 6 language mode, see [Swift style](docs/development/swift-style.md)).
 
 ## Subsystem decomposition
 
@@ -83,7 +83,7 @@ The table compares this app (`develop`, version 3.2.1) with the [Android app](ht
 | Login and account | Username and password, SAML2, OIDC and passkey login | ✓ | ✓ |
 | | Manage passkeys | ✓ | ✓ |
 | | Create an Artemis account in the app | — | ✓ |
-| | Change the profile picture | — | ✓ |
+| | Change the profile picture | ✓ | ✓ |
 | | Choose the AI experience (cloud, local or none) | ✓ | — |
 | | Settings screen with privacy policy, imprint, licenses, build information and bug report | ✓ | ✓ |
 | | Prompt to update when the server requires a newer app | ✓ | ✓ |
@@ -100,14 +100,14 @@ The table compares this app (`develop`, version 3.2.1) with the [Android app](ht
 | | Leave a channel (Android: leave group chats only) | ✓ | — |
 | | Search the member list of a conversation | ✓ | ✓ |
 | | Mark all conversations of a course as read | ✓ | ✓ |
-| | Preview card for external web links in messages | — | ✓ |
+| | Preview card for external web links in messages | ✓ | ✓ |
 | | Grant and revoke the moderator role of a channel member | ✓ | ✓ |
 | | Profile sheet of a user with a shortcut to message them, code of conduct | ✓ | ✓ |
 | | Write messages without a connection and send them later | ✓ | ✓ |
 | FAQ | Read course FAQs | ✓ | ✓ |
 | | Propose a FAQ | ✓ | — |
 | Search | One search for messages, channels, lectures, exercises and FAQs of a course | ✓ | — |
-| | Search messages within one conversation | — | ✓ |
+| | Search messages within one conversation | ✓ | ✓ |
 | Iris | Chat with the virtual tutor | ✓ | — |
 | Calendar | Home screen widget with upcoming course events (Android: planned, [#477](https://github.com/ls1intum/artemis-android/issues/477)) | ✓ | — |
 | | Calendar screen in the app | — | — |
@@ -144,7 +144,7 @@ Push notifications and the widget need the signing configuration of the team. Ev
 | `ArtemisKit/` | Swift package with all app code in feature modules (`Sources/<Module>`) and the tests (`Tests/ArtemisKitTests`) |
 | `ArtemisKitTestHost/` | Minimal app host with a real window scene for the tests that need one |
 | `ArtemisNotificationExtension/`, `ArtemisWidgetExtension/` | The notification service extension (decrypts push notifications) and the widget |
-| `ArtemisUITests/` | UI tests and App Store screenshots |
+| `ArtemisUITests/` | UI tests that take the App Store screenshots |
 | `scripts/`, `.github/workflows/` | Build, test, lint and release automation, as shell scripts around `xcodebuild` |
 | `tools/model-review/` | Source of the bundled offline model review viewer (a web bundle used by the result screens) |
 | `docs/` | Documentation |

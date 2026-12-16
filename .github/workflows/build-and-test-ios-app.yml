@@ -15,10 +15,15 @@ jobs:
   tests:
     permissions:
       contents: read
-    runs-on: xcode-27
-    timeout-minutes: 40
+    # The Mac agent builds a lot faster than a hosted runner, and it keeps the build products between runs, so most runs
+    # only compile what changed. It runs only code of this repository: a pull request from a fork would build its own
+    # code there and could change the build products that later runs use, so it is tested only after someone with
+    # write access pushes it to a branch here.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 30
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
 
@@ -26,12 +31,8 @@ jobs:
         run: |
           test -d "$DEVELOPER_DIR"
           scripts/select-ci-xcode.sh iphonesimulator
-
-      - name: Cache Swift package dependencies
-        uses: actions/cache@v6
-        with:
-          path: build/test-derived-data/SourcePackages
-          key: spm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ArtemisKit/Package.swift', 'Artemis.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          # The checkout removes the build folder, so the build products live in the cache folder of the user.
+          echo "ARTEMIS_DERIVED_DATA=$HOME/Library/Caches/artemis-ios-ci/test-derived-data" >> "$GITHUB_ENV"
 
       - name: Test CI verification helpers
         run: |
@@ -41,7 +42,7 @@ jobs:
         run: scripts/test.sh
 
       - name: Require warning-free static code quality
-        run: scripts/lint.sh
+        run: BUILD_DIR="$ARTEMIS_DERIVED_DATA/Build/Products" scripts/lint.sh
 
       - name: Upload test results
         if: ${{ always() }}
@@ -52,12 +53,14 @@ jobs:
           retention-days: 14
 
   build:
-    if: ${{ always() }}
+    if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     outputs:
       build_success: ${{ steps.status.outputs.success }}
     permissions:
       contents: read
     runs-on: [self-hosted, macOS]
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
 
