@@ -179,6 +179,8 @@
 "unarchiveChannelButtonLabel" = "Unarchive Channel";
 "archiveChannelButtonLabel" = "Archive Channel";
 "leaveConversationButtonLabel" = "Leave Conversation";
+"confirmLeaveMessage" = "Are you sure you want to leave '%@'? You will no longer see its messages.";
+"leave" = "Leave";
 "youLabel" = "You";
 "removeUserButtonLabel" = "Remove user";
 "moderatorLabel" = "Moderator";

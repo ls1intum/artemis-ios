@@ -156,6 +156,13 @@ public extension NavigationController {
         tabPath = NavigationPath()
     }
 
+    /// Closes the open conversation and what was opened from it, for example after the user left it, so that no screen
+    /// shows a conversation the user no longer belongs to. The course and its tab stay open.
+    func closeConversation() {
+        selectedPath = nil
+        tabPath = NavigationPath()
+    }
+
     func goToThread(for messageId: Int64, in conversation: Conversation, courseId: Int) {
         tabPath.append(ThreadPath(postId: messageId, conversation: conversation, coursePath: CoursePath(id: courseId)))
     }
