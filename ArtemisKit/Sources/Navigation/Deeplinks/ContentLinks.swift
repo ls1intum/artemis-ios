@@ -34,6 +34,23 @@ public extension View {
     func handlesContentLinks() -> some View {
         modifier(ContentLinksModifier())
     }
+
+    /// Hands every link below this view to the system, also a link to the signed-in server. For screens whose links the
+    /// app or the server sets, for example the legal pages of the about screen. A page of the server that the app has no
+    /// screen for would otherwise end in the alert that the link is not supported, see ``handlesContentLinks()``.
+    func opensLinksInSystem() -> some View {
+        environment(\.openURL, OpenURLAction(handler: ExternalLinkOpener.opensInSystem))
+    }
+}
+
+extension ExternalLinkOpener {
+    /// Opens a link that the app or the server sets without asking the app's own screens first. Like content links,
+    /// only web and e-mail links leave the app, see ``ExternalLinkPolicy``. Nothing reports a refused link, because
+    /// these links are not content that a person wrote.
+    @MainActor
+    static func opensInSystem(_ url: URL) -> OpenURLAction.Result {
+        ExternalLinkOpener(reportUnsupportedLink: { _ in }).open(url)
+    }
 }
 
 private struct ContentLinksModifier: ViewModifier {
