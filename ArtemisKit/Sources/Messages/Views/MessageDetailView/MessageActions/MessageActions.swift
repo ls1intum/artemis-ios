@@ -6,7 +6,9 @@
 //
 
 import Common
+import DesignLibrary
 import Navigation
+import RswiftResources
 import SharedModels
 import SwiftUI
 import UserStore
@@ -100,6 +102,7 @@ private struct MessageActions: View {
             } content: {
                 ForwardMessageView(viewModel: viewModel)
                     .font(nil)
+                    .handlesContentLinks()
             }
         }
     }

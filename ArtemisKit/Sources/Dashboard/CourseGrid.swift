@@ -5,9 +5,11 @@
 //  Created by Nityananda Zbil on 29.11.23.
 //
 
+import Common
 import CourseRegistration
 import DesignLibrary
 import ProfileInfo
+import RswiftResources
 import Search
 import SharedModels
 import SwiftUI

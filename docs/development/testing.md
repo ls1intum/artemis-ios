@@ -13,7 +13,7 @@ xcodebuild test -project Artemis.xcodeproj -scheme ArtemisKitHostedTests \
 ```
 
 To run one test class, add `-only-testing:ArtemisKitHostedTests/<ClassName>`. The target is `ArtemisKitHostedTests`, not `ArtemisKitTests`.
-Run lint with `scripts/lint.sh`. The Ruby tests of the automation scripts live in `scripts/tests/` and run with `ruby scripts/tests/<name>_test.rb`.
+Run lint with `scripts/lint.sh`. `scripts/test.sh` runs the whole suite on a new simulator and checks the log for warnings, as CI does. The tests of the automation scripts live in `scripts/tests/` and run with `bash scripts/tests/<name>_test.sh`.
 
 ## Rules
 
@@ -39,6 +39,6 @@ Run lint with `scripts/lint.sh`. The Ruby tests of the automation scripts live i
 
 **TEST-7 Do not merge failing, flaky or skipped tests.** The full suite MUST pass locally and in CI. Do not mark a test as skipped or expected to fail to get green. A flaky test is a bug. Find the race, remove it, or delete the test and say why. If a test fails only in your environment, prove that it fails the same way on the unchanged code (for example with the previous implementation) and state that in the pull request, so that reviewers know to look at CI.
 
-**TEST-8 Test warnings are build warnings.** Compiler and tool warnings in the test build fail CI the same as in the app build (`scripts/check-build-warnings.rb`). Unused variables, deprecated API and unhandled results in tests MUST be fixed.
+**TEST-8 Test warnings are build warnings.** Compiler and tool warnings in the test build fail CI the same as in the app build (`scripts/check-build-warnings.sh`). Unused variables, deprecated API and unhandled results in tests MUST be fixed.
 
 **TEST-9 Keep tests fast and isolated.** The whole suite runs in well under a minute on a warm machine. A test creates what it needs and cleans up (`addTeardownBlock`, `defer`). A test MUST NOT rely on state left by another test, on global singletons that it did not reset, or on the production account session.

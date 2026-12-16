@@ -1,3 +1,4 @@
+import RswiftResources
 import SwiftUI
 
 /// Inserts Unicode at the editor's retained selection, using the app's existing emoji catalog.

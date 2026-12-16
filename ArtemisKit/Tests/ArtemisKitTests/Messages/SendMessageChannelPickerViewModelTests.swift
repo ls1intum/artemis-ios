@@ -1,3 +1,4 @@
+import Common
 import SharedModels
 import XCTest
 @testable import Messages

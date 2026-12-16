@@ -8,6 +8,7 @@
 import Common
 import Foundation
 import SwiftData
+import SwiftyBeaver
 import UserStore
 
 @MainActor
