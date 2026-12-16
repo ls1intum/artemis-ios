@@ -27,7 +27,9 @@ final class UnsupportedLinkAlertTests: XCTestCase {
         levels.root.open?(try XCTUnwrap(link))
         try await waitUntil { host.presentedViewController is UIAlertController }
 
-        XCTAssertTrue(host.presentedViewController is UIAlertController)
+        XCTAssertTrue(
+            host.presentedViewController is UIAlertController,
+            "The alert must be presented above the root. \(describePresentation(of: host, in: window))")
     }
 
     func testAlertAppearsAboveOpenCourseWithoutClosingIt() async throws {
@@ -37,11 +39,14 @@ final class UnsupportedLinkAlertTests: XCTestCase {
         // The content of a presentation can be mounted later than UIKit presents it, so the content tells when it is there.
         try await waitUntil { levels.course.open != nil }
         let course = try XCTUnwrap(host.presentedViewController, "The course must be open before the link arrives")
+        try await waitUntilPresented(course)
 
         levels.course.open?(try XCTUnwrap(link))
         try await waitUntil { course.presentedViewController is UIAlertController }
 
-        XCTAssertTrue(course.presentedViewController is UIAlertController, "The alert must be presented above the open course")
+        XCTAssertTrue(
+            course.presentedViewController is UIAlertController,
+            "The alert must be presented above the open course. \(describePresentation(of: host, in: window))")
         XCTAssertIdentical(host.presentedViewController, course, "The course stays open")
     }
 
@@ -52,11 +57,15 @@ final class UnsupportedLinkAlertTests: XCTestCase {
         try await waitUntil { levels.sheet.open != nil }
         let course = try XCTUnwrap(host.presentedViewController)
         let sheet = try XCTUnwrap(course.presentedViewController, "The sheet must be open before the link arrives")
+        try await waitUntilPresented(course)
+        try await waitUntilPresented(sheet)
 
         levels.sheet.open?(try XCTUnwrap(link))
         try await waitUntil { sheet.presentedViewController is UIAlertController }
 
-        XCTAssertTrue(sheet.presentedViewController is UIAlertController, "The alert must be presented above the sheet")
+        XCTAssertTrue(
+            sheet.presentedViewController is UIAlertController,
+            "The alert must be presented above the sheet. \(describePresentation(of: host, in: window))")
         XCTAssertIdentical(course.presentedViewController, sheet, "The sheet stays open")
         XCTAssertIdentical(host.presentedViewController, course, "The course stays open")
     }
@@ -68,6 +77,27 @@ final class UnsupportedLinkAlertTests: XCTestCase {
         window.makeKeyAndVisible()
         host.view.layoutIfNeeded()
         return (window, host)
+    }
+
+    /// UIKit does not present on a view controller that is still being presented, so a link must not arrive before the
+    /// presentation is complete. The content of a presentation appears before UIKit has finished it.
+    private func waitUntilPresented(_ controller: UIViewController) async throws {
+        try await waitUntil {
+            !controller.isBeingPresented && controller.transitionCoordinator == nil && controller.view.window != nil
+        }
+    }
+
+    /// What is on screen, for the message of a failure that happens only on a loaded machine.
+    private func describePresentation(of host: UIViewController, in window: UIWindow) -> String {
+        var chain = [String(describing: type(of: host))]
+        var controller: UIViewController? = host
+        while let presented = controller?.presentedViewController {
+            let state = presented.isBeingPresented ? "being presented" : "presented"
+            chain.append("\(type(of: presented)) (\(state))")
+            controller = presented
+        }
+        let scene = window.windowScene.map { String(describing: $0.activationState) } ?? "none"
+        return "Presented: \(chain.joined(separator: " > ")). Window visible: \(!window.isHidden), scene state: \(scene)."
     }
 
     private func waitUntil(_ condition: () -> Bool) async throws {
