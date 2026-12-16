@@ -170,7 +170,8 @@ struct AttachmentUnitContent: View {
                 refreshSlide: refreshSlide
             )
         } else if let unit = attachmentUnit {
-            if let attachment = unit.attachment, unit.videoSource == nil || explicitPage != nil || originalSlideNumber != nil || refreshSlide != nil {
+            switch AttachmentUnitPresentation(unit: unit, targetsSlide: explicitPage != nil || originalSlideNumber != nil || refreshSlide != nil) {
+            case .slides(let attachment):
                 LectureAttachmentSheet(
                     attachment: attachment,
                     identity: identity,
@@ -180,38 +181,27 @@ struct AttachmentUnitContent: View {
                     studentVersion: studentVersion,
                     refreshSlide: refreshSlide
                 )
-            } else {
-                Group {
-                    if let source = unit.videoSource, let url = URL(string: source), LectureMediaSource.classify(url) != .invalid {
-                        LectureVideoContent(unit: unit, videoSource: url, identity: identity)
-                    } else {
-                        ContentUnavailableView(R.string.localizable.lectureMediaUnavailable(), systemImage: "video.slash",
-                                               description: Text(R.string.localizable.lectureMediaUnavailableDescription()))
+            case .video(let slides):
+                VStack(spacing: 0) {
+                    if let slides {
+                        LectureSlidesLink(attachment: slides, identity: identity, visibleSlideNumbers: visibleSlideNumbers,
+                                          studentVersion: studentVersion)
                     }
-                }
-                .toolbar {
-                    if let attachment = unit.attachment {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            NavigationLink {
-                                LectureAttachmentSheet(
-                                    attachment: attachment,
-                                    identity: identity,
-                                    explicitPage: explicitPage,
-                                    originalSlideNumber: originalSlideNumber,
-                                    visibleSlideNumbers: visibleSlideNumbers,
-                                    studentVersion: studentVersion,
-                                    refreshSlide: refreshSlide
-                                )
-                                    .navigationTitle(attachment.name ?? "Slides")
-                            } label: {
-                                Label(R.string.localizable.lectureSlides(), systemImage: "doc.richtext")
-                            }
-                        }
-                    }
+                    video(of: unit)
                 }
             }
         } else {
             ContentUnavailableView(R.string.localizable.lectureAttachmentUnavailable(), systemImage: "doc.questionmark")
+        }
+    }
+
+    @ViewBuilder
+    private func video(of unit: AttachmentVideoUnit) -> some View {
+        if let source = unit.videoSource, let url = URL(string: source), LectureMediaSource.classify(url) != .invalid {
+            LectureVideoContent(unit: unit, videoSource: url, identity: identity)
+        } else {
+            ContentUnavailableView(R.string.localizable.lectureMediaUnavailable(), systemImage: "video.slash",
+                                   description: Text(R.string.localizable.lectureMediaUnavailableDescription()))
         }
     }
 }
