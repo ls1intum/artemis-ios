@@ -5,8 +5,10 @@
 //  Created by Senan Aslan on 09.05.26.
 //
 
+import Common
 import Foundation
 import SharedModels
+import SwiftyBeaver
 
 /// Wire format for a message returned by REST endpoints and WebSocket payloads.
 /// Mirrors the server `IrisMessageResponseDTO` record. Receive-only, hence
@@ -32,6 +34,14 @@ extension IrisMessageResponseDTO {
         }
         return nil
     }
+
+    /// The solution offer this answer of Iris makes, if any.
+    var solutionOffer: IrisSolutionOffer? {
+        for case .solutionOffer(let offer)? in content.map(\.attributes) {
+            return offer
+        }
+        return nil
+    }
 }
 
 /// Distinguishes the author of an Iris message.
@@ -40,6 +50,8 @@ enum IrisSender: String, ConstantsEnum {
     case user = "USER"
     case artifact = "ARTIFACT"
     case ctxswap = "CTXSWAP"
+    /// A marker of a navigation Iris performed, such as pointing at a slide.
+    case command = "COMMAND"
     case unknown
 }
 
@@ -54,18 +66,22 @@ struct IrisMessageContentResponseDTO: Decodable, Hashable {
 }
 
 /// Decoded `attributes` object of a content block. The server keeps this field
-/// generic; which payload it carries is decided by a specific marker key — `type`
-/// for MCQ, `transition` for context switches. If no known marker is present
-/// (e.g. a future payload type), it decodes to ``unknown`` instead of failing the
-/// message.
+/// generic; which payload it carries is decided by a marker — the key
+/// `transition` for context switches, the `type` value `solution-offer`,
+/// `pointOut`, `mcq` or `mcq-set` for the other payloads. A payload without a
+/// recognised marker (e.g. a future payload type) or one that cannot be decoded
+/// becomes ``unknown`` instead of failing the message.
 enum IrisContentAttributes: Hashable {
     case contextSwitch(IrisContextSwitchAttributes)
+    case solutionOffer(IrisSolutionOffer)
+    case pointOut(IrisPointOut)
+    case quiz(IrisQuiz)
     case unknown
 
-    /// Family-specific marker keys. None is treated as a fallback: their
-    /// absence is what defines ``unknown``.
+    /// Family-specific marker keys. None is treated as a fallback.
     private enum MarkerKey: String, CodingKey {
         case transition  // context-switch
+        case type  // solution offer and other typed payloads
     }
 }
 
@@ -79,7 +95,28 @@ extension IrisContentAttributes: Decodable {
             return
         }
 
-        // Neither marker present → unknown/future family.
+        // A missing or non-string `type` only means the block is none of the typed payloads.
+        let type = try? markers.decode(String.self, forKey: .type)
+        do {
+            switch type {
+            case IrisSolutionOffer.type:
+                self = .solutionOffer(try IrisSolutionOffer(from: decoder))
+                return
+            case IrisPointOut.type:
+                self = .pointOut(try IrisPointOut(from: decoder))
+                return
+            case IrisQuiz.singleType, IrisQuiz.setType:
+                self = .quiz(try IrisQuiz(from: decoder))
+                return
+            default:
+                break
+            }
+        } catch {
+            // A malformed payload only loses its own content; the rest of the message must still render.
+            log.error("Could not decode an Iris content block of type \(type ?? ""): \(error)")
+        }
+
+        // No recognised or decodable payload → unknown/future family.
         self = .unknown
     }
 }

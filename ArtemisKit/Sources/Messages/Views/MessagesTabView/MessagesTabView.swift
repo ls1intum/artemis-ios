@@ -8,6 +8,7 @@
 import APIClient
 import Common
 import DesignLibrary
+import RswiftResources
 import SharedModels
 import SwiftUI
 import Extensions

@@ -5,6 +5,7 @@ import CourseView
 import DesignLibrary
 import Navigation
 import Notifications
+import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -33,6 +34,9 @@ public struct DashboardView: View {
                 }),
                 about: .artemis
             )
+            // The about screen is a sheet of the account menu and inherits this. Its links are the legal pages of the
+            // server and the project's pages, which the app has no screens for.
+            .opensLinksInSystem()
             .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
     }
 }

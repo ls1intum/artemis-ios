@@ -63,7 +63,8 @@
 // MARK: Training session
 "answerUnavailable" = "Answer text unavailable";
 "trainingAnsweredCount" = "Confirmed answers: %d";
-"trainingRated" = "Rated revision";
+"trainingSubtitleRated" = "Rated revision · %d answered";
+"trainingSubtitlePractice" = "Extra practice · %d answered";
 "trainingPractice" = "Extra practice";
 "trainingPracticeInfo" = "No training points are earned in this practice. Your course exercise grades are unchanged.";
 "trainingPracticeContinue" = "Continue with practice";
@@ -90,7 +91,6 @@
 "trainingScore" = "Question points: %@ / %@";
 "trainingScoreUnknown" = "Question score unavailable";
 "trainingUnsupported" = "This question cannot be displayed safely.";
-"trainingActions" = "Training actions";
 "trainingDndInfo" = "Tap a target in the image or choose a label in the answer list below.";
 "trainingDropTarget" = "Answer %d";
 "trainingContractError" = "The server response could not be understood.";

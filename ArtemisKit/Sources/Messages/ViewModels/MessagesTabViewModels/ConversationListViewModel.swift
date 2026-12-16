@@ -7,6 +7,7 @@
 
 import Common
 import DesignLibrary
+import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -25,6 +26,7 @@ class ConversationListViewModel {
 
     var conversations: [Conversation]
 
+    var unreadConversations = [BaseConversation]()
     var favoriteConversations = [BaseConversation]()
     var channels = [Channel]()
     var exercises = [Channel]()
@@ -94,43 +96,33 @@ class ConversationListViewModel {
     private func updateConversations() {
         updateFilter()
 
-        let notHiddenConversations = conversations.filter {
-            !($0.baseConversation.isHidden ?? false)
-        }
-
-        favoriteConversations = notHiddenConversations
-            .map { $0.baseConversation }
-            .filter {
-                $0.isFavorite ?? false && filter.matches($0, viewModel: self)
-            }
-
-        channels = notHiddenConversations
-            .compactMap { $0.baseConversation as? Channel }
-            .filter { ($0.subType ?? .general) == .general && filter.matches($0, viewModel: self) }
-
-        exercises = notHiddenConversations
-            .compactMap { $0.baseConversation as? Channel }
-            .filter { ($0.subType ?? .general) == .exercise && filter.matches($0, viewModel: self) }
-
-        lectures = notHiddenConversations
-            .compactMap { $0.baseConversation as? Channel }
-            .filter { ($0.subType ?? .general) == .lecture && filter.matches($0, viewModel: self) }
-
-        exams = notHiddenConversations
-            .compactMap { $0.baseConversation as? Channel }
-            .filter { ($0.subType ?? .general) == .exam && filter.matches($0, viewModel: self) }
-
-        groupChats = notHiddenConversations
-            .compactMap { $0.baseConversation as? GroupChat }
+        let all = conversations.map { $0.baseConversation }
+        let notHidden = all.filter { !($0.isHidden ?? false) }
+        let unreadList = ConversationListOrder.unreadConversations(in: notHidden)
+        let unreadIds = Set(unreadList.map { $0.id })
+        // Sections keep the order of this list, so that muted conversations come last in each of them.
+        let listed = ConversationListOrder
+            .mutedLast(notHidden.filter { !unreadIds.contains($0.id) })
             .filter { filter.matches($0, viewModel: self) }
 
-        oneToOneChats = notHiddenConversations
-            .compactMap { $0.baseConversation as? OneToOneChat }
-            .filter { filter.matches($0, viewModel: self) }
+        unreadConversations = unreadList.filter { filter.matches($0, viewModel: self) }
+        favoriteConversations = listed.filter { $0.isFavorite ?? false }
+        channels = channels(of: .general, in: listed)
+        exercises = channels(of: .exercise, in: listed)
+        lectures = channels(of: .lecture, in: listed)
+        exams = channels(of: .exam, in: listed)
+        groupChats = listed.compactMap { $0 as? GroupChat }
+        oneToOneChats = listed.compactMap { $0 as? OneToOneChat }
 
-        hiddenConversations = conversations
-            .map { $0.baseConversation }
-            .filter { $0.isHidden ?? false && filter.matches($0, viewModel: self) }
+        hiddenConversations = ConversationListOrder
+            .mutedLast(all.filter { $0.isHidden ?? false })
+            .filter { filter.matches($0, viewModel: self) }
+    }
+
+    private func channels(of subType: ChannelSubType, in conversations: [any BaseConversation]) -> [Channel] {
+        conversations
+            .compactMap { $0 as? Channel }
+            .filter { ($0.subType ?? .general) == subType }
     }
 
     /// Reset filter to all if there are no more matches

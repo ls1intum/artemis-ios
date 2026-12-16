@@ -9,6 +9,7 @@ import ArtemisMarkdown
 import Common
 import DesignLibrary
 import Navigation
+import RswiftResources
 import SharedModels
 import SwiftUI
 import Faq
@@ -54,6 +55,7 @@ struct MessageCell: View {
                 viewModel.isDetectingLongPress = changed
             }
 
+            MessageLinkPreviewsView(content: content)
             ReactionsView(viewModel: conversationViewModel, message: $message)
             retryButtonIfAvailable
             replyButtonIfAvailable
@@ -272,13 +274,17 @@ private extension MessageCell {
     }
 
     @ViewBuilder var actionsMenuIfAvailable: some View {
-        if isSelected && !useFullWidth {
+        if isSelected && !useFullWidth, let messageId = message.value?.id {
             MessageActionsMenu(viewModel: conversationViewModel,
                                message: $message,
                                conversationPath: viewModel.conversationPath)
             .frame(maxWidth: .infinity)
             .padding(.bottom, 5)
             .transition(.scale(0, anchor: .top).combined(with: .opacity))
+            .id(MessageActionsScrollTarget(messageId: messageId))
+            .onAppear {
+                conversationViewModel.messageActionsDidAppear(for: messageId)
+            }
         }
     }
 

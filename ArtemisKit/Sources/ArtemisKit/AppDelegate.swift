@@ -7,6 +7,8 @@
 //
 
 import Foundation
+import RswiftResources
+import SwiftyBeaver
 import UIKit
 import UserNotifications
 import UserStore
@@ -18,12 +20,27 @@ import Common
 public class AppDelegate: UIResponder, UIApplicationDelegate {
 
     var pushRegistrationSession: PushRegistrationSession = UserSessionFactory.shared
+    /// Registers work that runs when a login session ends. Replaceable so that tests see what is registered.
+    var addSessionEndHandler: (@escaping @MainActor @Sendable (UUID) -> Void) -> Void = UserSessionFactory.shared.addSessionEndHandler
+    /// Removes the local data of a login session that ended. Replaceable so that tests see what is removed.
+    var removeSessionData: @MainActor @Sendable (UUID) -> Void = { MessagesSessionData.removeData(ofEndedSession: $0) }
+    /// Registers the app for notifications at launch. Replaceable so that tests leave the notification center alone.
+    lazy var registerForNotifications: () -> Void = { [weak self] in self?.registerForPushNotifications() }
+    /// The login session that notifications are checked against. Replaceable so that tests use a session of their own.
+    var notificationSession: NotificationGateSession = UserSessionFactory.shared
+    /// Removes delivered notifications by identifier. Replaceable so that tests see what is removed.
+    var removeDeliveredNotifications: ([String]) -> Void = {
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: $0)
+    }
 
     public func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        registerForPushNotifications()
+        registerForNotifications()
+        // Registered at launch, before any session of this process can end, so the drafts and queued messages of an
+        // account never reach the next one.
+        addSessionEndHandler(removeSessionData)
         return true
     }
 
@@ -92,11 +109,30 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
     ) {
-        if notification.request.identifier == LocalNotificationIdentifiers.sessionExpired {
-            UserSessionFactory.shared.setTokenExpired(expired: true)
-            UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
+        // The check reads the login session, which belongs to the main actor, so it runs there.
+        nonisolated(unsafe) let request = notification.request
+        Task { @MainActor in
+            completionHandler(self.foregroundPresentation(of: request))
         }
-        completionHandler(NotificationMessageResponseHandler.foregroundPresentation(of: notification.request))
+    }
+
+    /// How a notification that arrives in the foreground is shown. A notification of an ended session, such as its
+    /// session-expired reminder, is not shown and must not end the next session.
+    func foregroundPresentation(of request: UNNotificationRequest) -> UNNotificationPresentationOptions {
+        guard let sessionID = currentSession(of: request) else {
+            return []
+        }
+        if request.identifier == LocalNotificationIdentifiers.sessionExpired {
+            // Only the session of the reminder expires, so a login that began since the check stays.
+            notificationSession.performIfCurrent(sessionID) { notificationSession.setTokenExpired(expired: true) }
+            _ = notificationSession.endSession(ifCurrent: sessionID)
+        }
+        // A restored notification only returns to the list; everything else is hidden while the user sees its message.
+        let presentation = NotificationMessageResponseHandler.foregroundPresentation(of: request)
+        guard presentation.contains(.banner) else {
+            return presentation
+        }
+        return NotificationPresentation.options(for: request.content.userInfo, isShowing: { DeeplinkHandler.shared.isShowing($0) })
     }
 
     /// UserNotifications does not promise to call this on the main actor, so everything but the target of the link is
@@ -110,8 +146,24 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         // The action reads the login session, which belongs to the main actor, so it is built there.
         nonisolated(unsafe) let response = response
         Task { @MainActor in
-            Self.handOff(action: Self.notificationAction(for: response), targetURL: targetURL, completionHandler: completionHandler)
+            self.handleResponse(to: response.notification.request,
+                                targetURL: targetURL,
+                                action: { self.notificationAction(for: response, sessionID: $0) },
+                                completionHandler: completionHandler)
         }
+    }
+
+    /// Runs the action of a response to the notification `request`, or opens `targetURL`. A tap or an action on a
+    /// notification of an ended session would act as the next account, so it only removes the notification.
+    func handleResponse(to request: UNNotificationRequest,
+                        targetURL: String?,
+                        action: (UUID) -> NotificationAction?,
+                        completionHandler: @escaping @Sendable () -> Void) {
+        guard let sessionID = currentSession(of: request) else {
+            completionHandler()
+            return
+        }
+        Self.handOff(action: action(sessionID), targetURL: targetURL, completionHandler: completionHandler)
     }
 
     /// Runs the action of a tapped notification or opens its target on the main actor, and only then calls
@@ -144,9 +196,23 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         }
     }
 
+    /// The login session that the notification `request` belongs to, read in one step with the check that it is the
+    /// current one, or `nil` if it belongs to none that lasts. Such a notification is removed, because acting on it
+    /// would act as the next account.
+    func currentSession(of request: UNNotificationRequest) -> UUID? {
+        let sessionID = notificationSession.sessionID
+        let belongs = notificationSession.performIfCurrent(sessionID) {
+            notificationSession.belongsToCurrentSession(userInfo: request.content.userInfo)
+        }
+        guard belongs == true else {
+            removeDeliveredNotifications([request.identifier])
+            return nil
+        }
+        return sessionID
+    }
+
     /// The action a notification response asks for, or `nil` if the response should open its deep link.
-    @MainActor
-    private static func notificationAction(for response: UNNotificationResponse) -> NotificationAction? {
+    private func notificationAction(for response: UNNotificationResponse, sessionID: UUID) -> NotificationAction? {
         let userInfo = response.notification.request.content.userInfo
         guard let communicationInfo = PushNotificationResponseHandler.getCommunicationInfo(userInfo: userInfo) else {
             return nil
@@ -157,13 +223,13 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             guard let textResponse = response as? UNTextInputNotificationResponse else {
                 return nil
             }
-            return .reply(responseText: textResponse.userText, info: communicationInfo, userInfo: userInfo)
+            return .reply(responseText: textResponse.userText, info: communicationInfo, userInfo: userInfo, sessionID: sessionID)
         case PushNotificationActionIdentifiers.markAsRead:
-            return .markAsRead(info: communicationInfo, request: response.notification.request)
+            return .markAsRead(info: communicationInfo, request: response.notification.request, sessionID: sessionID)
         case PushNotificationActionIdentifiers.muteChannel:
-            return .muteChannel(info: communicationInfo, request: response.notification.request)
+            return .muteChannel(info: communicationInfo, request: response.notification.request, sessionID: sessionID)
         case PushNotificationActionIdentifiers.saveMessage:
-            return .saveMessage(info: communicationInfo)
+            return .saveMessage(info: communicationInfo, sessionID: sessionID)
         default:
             return nil
         }

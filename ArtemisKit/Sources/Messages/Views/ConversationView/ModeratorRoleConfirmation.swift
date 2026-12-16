@@ -3,6 +3,7 @@
 //  ArtemisKit
 //
 
+import RswiftResources
 import SharedModels
 import SwiftUI
 

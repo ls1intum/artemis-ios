@@ -8,6 +8,7 @@
 import Common
 import DesignLibrary
 import PhotosUI
+import RswiftResources
 import SharedModels
 import SwiftUI
 

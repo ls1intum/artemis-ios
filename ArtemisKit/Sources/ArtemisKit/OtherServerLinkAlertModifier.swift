@@ -4,6 +4,7 @@
 //
 
 import Navigation
+import RswiftResources
 import SwiftUI
 
 /// Shows ``NavigationController/otherServerLink``.

@@ -8,6 +8,8 @@
 import Common
 import Foundation
 import SharedModels
+import SwiftyBeaver
+import UserStore
 
 @MainActor
 struct ConversationOfflineSectionModelDelegate {
@@ -43,6 +45,8 @@ final class ConversationOfflineSectionModel {
 
     private let delegate: ConversationOfflineSectionModelDelegate
     private let messagesService: MessagesService
+    /// The login session that queued the message.
+    private let sessionID: UUID?
 
     init(
         course: CourseForOverviewDTO,
@@ -50,7 +54,8 @@ final class ConversationOfflineSectionModel {
         message: ConversationOfflineMessageModel,
         messageQueue: ArraySlice<ConversationOfflineMessageModel>,
         delegate: ConversationOfflineSectionModelDelegate,
-        messagesService: MessagesService = MessagesServiceFactory.shared
+        messagesService: MessagesService = MessagesServiceFactory.shared,
+        sessionID: UUID?
     ) {
         self.course = course
         self.conversation = conversation
@@ -58,10 +63,15 @@ final class ConversationOfflineSectionModel {
         self.messageQueue = messageQueue
         self.delegate = delegate
         self.messagesService = messagesService
+        self.sessionID = sessionID
     }
 
+    /// Sends the queued message only with the credentials of the session that queued it, which `APIClient` checks
+    /// right before the request, so it is never posted under the next account.
     func sendMessage() async {
-        let result = await messagesService.sendMessage(for: course.id, conversation: conversation, content: message.text, hasForwardedMessages: nil)
+        let result = await UserSession.withRequiredSession(sessionID) {
+            await messagesService.sendMessage(for: course.id, conversation: conversation, content: message.text, hasForwardedMessages: nil)
+        }
         switch result {
         case .loading:
             break
@@ -78,10 +88,7 @@ final class ConversationOfflineSectionModel {
 extension ConversationOfflineSectionModelDelegate {
     init(_ conversationViewModel: ConversationViewModel) {
         self.didSendOfflineMessage = { message in
-            if let index = conversationViewModel.offlineMessages.firstIndex(of: message) {
-                let message = conversationViewModel.offlineMessages.remove(at: index)
-                conversationViewModel.messagesRepository.delete(conversationOfflineMessage: message)
-            }
+            conversationViewModel.removeSentOfflineMessage(message)
         }
     }
 }

@@ -9,6 +9,11 @@ import XCTest
 final class NotificationActionOperationTests: XCTestCase {
 
     private let key = MessagesRepository.DraftKey(host: "artemis.example", courseId: 3, conversationId: 275, messageId: 51)
+    private let loginSession = LoginSessionStub()
+
+    private var session: NotificationActionSession {
+        NotificationActionSession(loginSession)
+    }
 
     private func makeRepository() throws -> MessagesRepository {
         try MessagesRepository(inMemory: true)
@@ -17,7 +22,7 @@ final class NotificationActionOperationTests: XCTestCase {
     private func operation(repository: MessagesRepository,
                            reply: String = "reply",
                            finalized: @escaping () -> Void = {}) -> NotificationActionOperation {
-        let operation = NotificationActionOperation(repository: repository, finalize: finalized)
+        let operation = NotificationActionOperation(repository: repository, session: session, finalize: finalized)
         operation.keepOnFailure { repository in
             try? repository.appendAnswerDraft(reply, for: self.key)
         }
@@ -104,7 +109,7 @@ final class NotificationActionOperationTests: XCTestCase {
     func testActionWithoutDraftOnlyFinishes() throws {
         let repository = try makeRepository()
         var finalizations = 0
-        let operation = NotificationActionOperation(repository: repository) { finalizations += 1 }
+        let operation = NotificationActionOperation(repository: repository, session: session) { finalizations += 1 }
         operation.finish(.done)
         operation.finish(.unconfirmed)
         XCTAssertEqual(finalizations, 1)
@@ -155,7 +160,7 @@ final class NotificationActionOperationTests: XCTestCase {
     }
 
     private func reply(_ text: String, outcome: AsyncStream<NotificationActionOperation.Outcome>) -> NotificationAction {
-        NotificationAction(keep: { repository in
+        NotificationAction(session: session, keep: { repository in
             try? repository.appendAnswerDraft(text, for: self.key)
         }, perform: {
             for await result in outcome { return result }

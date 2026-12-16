@@ -1,5 +1,6 @@
 import Common
 import SwiftUI
+import SwiftyBeaver
 import UserStore
 import WebKit
 

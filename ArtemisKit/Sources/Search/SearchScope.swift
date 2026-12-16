@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import RswiftResources
 
 enum SearchScope: Hashable, CaseIterable {
     case course, global

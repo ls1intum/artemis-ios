@@ -5,7 +5,9 @@
 //  Created by Anian Schleyer on 18.12.24.
 //
 
+import Common
 import DesignLibrary
+import RswiftResources
 import SharedModels
 import SwiftUI
 import Navigation
@@ -38,6 +40,12 @@ struct ConversationListView: View {
                 }
 
                 Group {
+                    MessageSection(
+                        viewModel: viewModel,
+                        conversations: viewModel.unreadConversations,
+                        sectionTitle: R.string.localizable.unreadSection(),
+                        sectionIconName: "message.badge.fill",
+                        hidePrefixes: false)
                     MessageSection(
                         viewModel: viewModel,
                         conversations: viewModel.favoriteConversations,
@@ -132,13 +140,15 @@ struct ConversationListView: View {
         .loadingIndicator(isLoading: $viewModel.showUnresolvedLoadingIndicator)
         .searchable(text: $searchModel.searchText)
         .toolbar {
-            ToolbarItem(placement: .secondaryAction) {
-                Button(R.string.localizable.markAllAsRead(), systemImage: "checkmark.message") {
-                    Task {
-                        await viewModel.parentViewModel.markAllConversationsAsRead()
+            // A menu with only a disabled item is of no use, so the whole menu waits for something unread.
+            if viewModel.parentViewModel.hasUnreadConversations {
+                ToolbarItem(placement: .secondaryAction) {
+                    Button(R.string.localizable.markAllAsRead(), systemImage: "checkmark.message") {
+                        Task {
+                            await viewModel.parentViewModel.markAllConversationsAsRead()
+                        }
                     }
                 }
-                .disabled(!viewModel.parentViewModel.hasUnreadConversations)
             }
         }
         .overlay(alignment: .bottomTrailing) {
@@ -253,13 +263,7 @@ private struct MessageSection: View {
                         isFiltering = false
                     }
                 })) {
-                    ForEach(
-                        conversations.sorted {
-                            // Show non-muted conversations above muted ones
-                            ($0.isMuted ?? false ? 0 : 1) > ($1.isMuted ?? false ? 0 : 1)
-                        },
-                        id: \.id
-                    ) { conversation in
+                    ForEach(conversations, id: \.id) { conversation in
                         ConversationRow(viewModel: viewModel,
                                         conversation: conversation,
                                         namePrefix: namePrefix(of: conversation))

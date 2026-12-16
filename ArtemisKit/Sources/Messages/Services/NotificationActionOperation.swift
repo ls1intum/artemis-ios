@@ -4,12 +4,15 @@
 //
 
 import UIKit
+import UserStore
 
 /// Coordinates one notification action with the time iOS grants in the background.
 ///
 /// The action result and the expiry of the background time both call `finish(_:)`; only the first one counts. A reply
 /// whose delivery failed or is unknown at expiry is kept as a draft exactly once. If a send that outlived the
-/// background time succeeds after all, the kept draft is removed again, unless the user has changed it since.
+/// background time succeeds after all, the kept draft is removed again, unless the user has changed it since. The action
+/// belongs to the login session of its notification: its requests are only sent, and its draft only changed, while that
+/// session lasts, so an action of one account never acts as the next.
 @MainActor
 public final class NotificationActionOperation {
     public enum Outcome: Sendable {
@@ -22,18 +25,16 @@ public final class NotificationActionOperation {
     }
 
     private let repository: MessagesRepository
+    private let session: NotificationActionSession
     private let finalize: () -> Void
     private var keep: (@MainActor @Sendable (MessagesRepository) -> AppendedSegment?)?
     private var keptDraft: AppendedSegment?
     private var isFinished = false
 
     /// `finalize` tells iOS that the response was handled and ends the background task; it runs exactly once.
-    public convenience init(finalize: @escaping () -> Void) {
-        self.init(repository: .shared, finalize: finalize)
-    }
-
-    init(repository: MessagesRepository, finalize: @escaping () -> Void) {
+    init(repository: MessagesRepository, session: NotificationActionSession, finalize: @escaping () -> Void) {
         self.repository = repository
+        self.session = session
         self.finalize = finalize
     }
 
@@ -45,7 +46,7 @@ public final class NotificationActionOperation {
         guard !isFinished else {
             if case .sent = outcome, let keptDraft {
                 // A draft that cannot be removed stays as a harmless duplicate the user can delete.
-                _ = try? repository.removeAppendedSegment(keptDraft)
+                _ = try? session.performIfCurrent { try repository.removeAppendedSegment(keptDraft) }
                 self.keptDraft = nil
             }
             return
@@ -53,7 +54,10 @@ public final class NotificationActionOperation {
         isFinished = true
         switch outcome {
         case .failed, .unconfirmed:
-            keptDraft = keep?(repository)
+            // A reply of an ended session is not kept, so it never becomes a draft of the next account.
+            if let keep, let kept = session.performIfCurrent({ keep(repository) }) {
+                keptDraft = kept
+            }
         case .sent, .done:
             break
         }
@@ -82,7 +86,7 @@ extension NotificationActionOperation {
                     beginBackgroundTask: (@escaping @Sendable () -> Void) -> UIBackgroundTaskIdentifier,
                     endBackgroundTask: @escaping (UIBackgroundTaskIdentifier) -> Void) {
         var backgroundTask = UIBackgroundTaskIdentifier.invalid
-        let operation = NotificationActionOperation(repository: repository) {
+        let operation = NotificationActionOperation(repository: repository, session: action.session) {
             completionHandler()
             if backgroundTask != .invalid {
                 endBackgroundTask(backgroundTask)
@@ -102,7 +106,10 @@ extension NotificationActionOperation {
             operation.finish(.unconfirmed)
         }
         Task { @MainActor in
-            operation.finish(await action.perform())
+            // `APIClient` checks right before every request of the action that the session of its notification lasts.
+            operation.finish(await UserSession.withRequiredSession(action.session.sessionID) {
+                await action.perform()
+            })
         }
     }
 }

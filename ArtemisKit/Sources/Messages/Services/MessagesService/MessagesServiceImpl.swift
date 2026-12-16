@@ -8,6 +8,7 @@
 import Foundation
 import APIClient
 import Common
+import RswiftResources
 import SharedModels
 import UserStore
 
@@ -116,6 +117,35 @@ struct MessagesServiceImpl: MessagesService {
 
     func markConversationAsRead(for courseId: Int, and conversationId: Int64) async -> NetworkResponse {
         let result = await client.sendRequest(MarkConversationAsReadRequest(courseId: courseId, conversationId: conversationId))
+
+        switch result {
+        case .success:
+            return .success
+        case let .failure(error):
+            return .failure(error: error)
+        }
+    }
+
+    struct MarkMessageAsUnreadRequest: APIRequest {
+        typealias Response = RawResponse
+
+        let courseId: Int
+        let conversationId: Int64
+        let messageId: Int64
+
+        var method: HTTPMethod {
+            return .patch
+        }
+
+        var resourceName: String {
+            return "api/communication/courses/\(courseId)/conversations/\(conversationId)/messages/\(messageId)/mark-as-unread"
+        }
+    }
+
+    func markMessageAsUnread(for courseId: Int, conversationId: Int64, messageId: Int64) async -> NetworkResponse {
+        let result = await client.sendRequest(
+            MarkMessageAsUnreadRequest(courseId: courseId, conversationId: conversationId, messageId: messageId)
+        )
 
         switch result {
         case .success:

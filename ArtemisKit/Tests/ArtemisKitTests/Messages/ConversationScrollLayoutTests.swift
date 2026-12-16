@@ -88,6 +88,7 @@ final class ConversationScrollLayoutTests: XCTestCase {
             conversation: MessagesServiceStub.conversation,
             messagesRepository: try MessagesRepository(inMemory: true),
             messagesService: MessagesServiceStub(),
+            loginSession: LoginSessionStub(),
             skipLoadingData: true)
         model.isLoadingMessages = false
         model.messages = Set((0..<30).map { index in

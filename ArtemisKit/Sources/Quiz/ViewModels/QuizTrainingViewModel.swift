@@ -7,6 +7,7 @@
 
 import Common
 import Foundation
+import RswiftResources
 import SharedModels
 
 /// One course-owned, memory-only training session. View appearances never replay answer writes.
@@ -44,6 +45,15 @@ class QuizTrainingViewModel: QuizViewModel {
     var hasActiveSession: Bool { phase != .idle && phase != .accessLost }
     var isSessionCurrent: Bool { capturedIdentity != nil && currentIdentity() == capturedIdentity }
     override var locksAnswerEditing: Bool { hasSubmitted || inputsLocked }
+
+    /// The mode of the question on screen and the number of confirmed answers, for the navigation bar.
+    /// The other phases show a status screen that explains itself.
+    var navigationSubtitle: String? {
+        guard [.answering, .submitting, .evaluated, .uncertain].contains(phase), let question = currentQuestion else { return nil }
+        return question.isRated == true
+            ? R.string.localizable.trainingSubtitleRated(confirmedCount)
+            : R.string.localizable.trainingSubtitlePractice(confirmedCount)
+    }
 
     var currentScore: (reached: Double, total: Double)? {
         guard let question = presentation?.question, let result = lastSubmissionResult.value,

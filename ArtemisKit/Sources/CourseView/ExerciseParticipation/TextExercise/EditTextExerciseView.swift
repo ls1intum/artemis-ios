@@ -1,6 +1,7 @@
 import ArtemisMarkdown
 import DesignLibrary
 import Extensions
+import RswiftResources
 import SwiftUI
 import UIKit
 import UserStore

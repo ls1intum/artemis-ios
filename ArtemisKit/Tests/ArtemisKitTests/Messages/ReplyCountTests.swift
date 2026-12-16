@@ -1,3 +1,4 @@
+import RswiftResources
 import XCTest
 @testable import Messages
 
