@@ -52,9 +52,10 @@ final class IrisChatViewModel {
     /// True while the last known message is the user's — i.e. we sent it but the
     /// reply (which only arrives over the websocket `MESSAGE` payload)
     /// hasn't landed yet — or while Iris answers a clicked solution choice.
+    /// A marker of Iris pointing at a slide arrives before the answer and does not end the wait.
     /// Drives the inline loading indicator.
     var isAwaitingResponse: Bool {
-        messages.value?.last?.sender == .user || isAwaitingChoiceAnswer
+        messages.value?.last { $0.sender != .command }?.sender == .user || isAwaitingChoiceAnswer
     }
 
     /// Progress of a solution choice made in this chat.
