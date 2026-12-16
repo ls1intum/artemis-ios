@@ -49,6 +49,8 @@ struct ConversationRow: View {
             .swipeActions(edge: .leading) {
                 favoriteButton
                     .labelStyle(.iconOnly)
+                markAsUnreadButton
+                    .labelStyle(.iconOnly)
             }
             .swipeActions(edge: .trailing) {
                 hideAndMuteButtons
@@ -67,6 +69,16 @@ private extension ConversationRow {
                 await viewModel.parentViewModel.setIsConversationFavorite(conversationId: conversation.id, isFavorite: !(conversation.isFavorite ?? false))
             }
         }.tint(.orange)
+    }
+
+    @ViewBuilder var markAsUnreadButton: some View {
+        if viewModel.parentViewModel.canMarkAsUnread(conversation) {
+            Button(R.string.localizable.markAsUnread(), systemImage: "message.badge.fill") {
+                Task(priority: .userInitiated) {
+                    await viewModel.parentViewModel.markConversationAsUnread(conversationId: conversation.id)
+                }
+            }.tint(.blue)
+        }
     }
 
     @ViewBuilder var hideAndMuteButtons: some View {
@@ -89,6 +101,7 @@ private extension ConversationRow {
 
     @ViewBuilder var contextMenuItems: some View {
         favoriteButton
+        markAsUnreadButton
         hideAndMuteButtons
     }
 }

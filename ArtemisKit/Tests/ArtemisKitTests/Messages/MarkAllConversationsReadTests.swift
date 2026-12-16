@@ -23,7 +23,7 @@ final class MarkAllConversationsReadTests: XCTestCase {
     private func makeModel(isOffline: Bool = false, unread: [Int] = [3, 0, 2]) -> (MessagesAvailableViewModel, ConversationReadCalls) {
         let before = unread.enumerated().map { channel(id: Int64($0.offset + 1), unread: $0.element) }
         let after = unread.indices.map { channel(id: Int64($0 + 1), unread: 0) }
-        let calls = ConversationReadCalls(unread: before, read: after, isOffline: isOffline)
+        let calls = ConversationReadCalls(before: before, after: after, isOffline: isOffline)
         let model = MessagesAvailableViewModel(course: MessagesServiceStub.course,
                                                messagesService: ConversationReadService(calls: calls))
         model.allConversations = .done(response: before)
