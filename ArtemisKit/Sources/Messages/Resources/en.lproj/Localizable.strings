@@ -1,5 +1,6 @@
 "Messages" = "Messages";
 "conversation" = "Conversation";
+"noForwardTargets" = "No conversations you can post in";
 "conversations" = "Conversations";
 
 // MARK: MessagesTabView
