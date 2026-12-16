@@ -9,6 +9,7 @@ import Common
 import Foundation
 import SwiftData
 import SwiftyBeaver
+import UserStore
 
 @MainActor
 final class MessagesRepository {
@@ -24,7 +25,7 @@ final class MessagesRepository {
     private static var draftRevisions: [DraftKey: UUID] = [:]
     static let shared: MessagesRepository = {
         do {
-            return try MessagesRepository()
+            return try MessagesRepository(sessionOwner: .live)
         } catch {
             log.error(error)
             fatalError("Failed to initialize repository")
@@ -33,17 +34,29 @@ final class MessagesRepository {
 
     private let container: ModelContainer
     private let seconds: Int
+    private let sessionOwner: SessionOwner?
     private let now: @Sendable () -> Date
 
-    /// `now` is the clock that decides when a cached server has expired. Tests pass their own instead of waiting.
-    init(timeoutInSeconds: Int = 24 * 60 * 60, inMemory: Bool = false, now: @escaping @Sendable () -> Date = { .now }) throws {
-        let schema = Schema(versionedSchema: SchemaV1.self)
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
+    /// - Parameter sessionOwner: Binds the stored data to the login session that stored it, `nil` if no other login sees it.
+    /// - Parameter now: The clock that decides when a cached server has expired. Tests pass their own instead of waiting.
+    convenience init(timeoutInSeconds: Int = 24 * 60 * 60,
+                     inMemory: Bool = false,
+                     sessionOwner: SessionOwner? = nil,
+                     now: @escaping @Sendable () -> Date = { .now }) throws {
+        let configuration = ModelConfiguration(schema: Schema(versionedSchema: SchemaV1.self), isStoredInMemoryOnly: inMemory)
         if !inMemory {
             try FileManager.default.createDirectory(at: configuration.url.deletingLastPathComponent(), withIntermediateDirectories: true)
         }
-        self.container = try ModelContainer(for: schema, configurations: configuration)
+        try self.init(timeoutInSeconds: timeoutInSeconds, configuration: configuration, sessionOwner: sessionOwner, now: now)
+    }
+
+    init(timeoutInSeconds: Int,
+         configuration: ModelConfiguration,
+         sessionOwner: SessionOwner?,
+         now: @escaping @Sendable () -> Date = { .now }) throws {
+        self.container = try ModelContainer(for: Schema(versionedSchema: SchemaV1.self), configurations: configuration)
         self.seconds = timeoutInSeconds
+        self.sessionOwner = sessionOwner
         self.now = now
     }
 
@@ -271,6 +284,7 @@ extension MessagesRepository {
 
     func purge(host: String) throws {
         log.verbose("begin")
+        try removeDataOfOtherSessions()
         try container.mainContext.enumerate(FetchDescriptor<ServerModel>()) { server in
             if server.host == host {
                 let date = Calendar.current.date(byAdding: .second, value: seconds, to: server.lastAccessDate) ?? .now
@@ -287,6 +301,46 @@ extension MessagesRepository {
             message.conversation == nil
         })
         save()
+    }
+}
+
+extension MessagesRepository {
+
+    /// Removes the drafts and queued messages of a login session that ended, so the next account never sees or sends
+    /// them. Data that a newer session already took over belongs to that session and stays.
+    func removeData(ofEndedSession sessionID: UUID) throws {
+        guard let sessionOwner, sessionOwner.sessionID == nil || sessionOwner.sessionID == sessionID else {
+            return
+        }
+        try removeAll()
+        sessionOwner.setSessionID(nil)
+    }
+
+    /// Stored data belongs only to the session that stored it. Data of another session, of no session or from a version
+    /// without sessions is removed before the current session can read or extend it, also if the app ended before the
+    /// end of its session removed it. The current session becomes the owner only once the removal is saved, so a
+    /// removal that fails is tried again and never hands the data to the next account.
+    func removeDataOfOtherSessions() throws {
+        guard let sessionOwner else {
+            return
+        }
+        let currentSessionID = sessionOwner.currentSessionID()
+        guard sessionOwner.sessionID != currentSessionID else {
+            return
+        }
+        try removeAll()
+        sessionOwner.setSessionID(currentSessionID)
+    }
+
+    private func removeAll() throws {
+        for model in SchemaV1.models {
+            try delete(model)
+        }
+        try container.mainContext.save()
+    }
+
+    private func delete<Model: PersistentModel>(_ model: Model.Type) throws {
+        try container.mainContext.delete(model: model)
     }
 }
 
