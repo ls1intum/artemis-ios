@@ -27,25 +27,35 @@ final class ArtemisUITests: XCTestCase {
         add(attachment)
     }
     
+    /// Answers the question of the system whether the app may send notifications, so that it is not in the screenshots.
+    private func allowNotifications() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.alerts.buttons["Allow"]
+        if allow.waitForExistence(timeout: 10) {
+            allow.tap()
+        }
+    }
+
     func testTakeScreenshots() {
         app.launch()
+        allowNotifications()
 
         snapshot("01Dashboard")
-        
+
         // Navigate to course details
         app.staticTexts["Interactive Learning"].tap()
-        
+
         snapshot("02CourseView")
-        
-        // Navigate to messages tab
-        app.tabBars.firstMatch.buttons["Messages"].tap()
-        
+
+        // Navigate to messages tab, which is in a tab bar on the iPhone and in a row at the top on the iPad
+        app.buttons["Messages"].firstMatch.tap()
+
         // Accept code of conduct
         let accept = app.buttons["Accept"]
         if accept.exists {
             accept.tap()
         }
-        
+
         snapshot("03MessagesView")
     }
 }

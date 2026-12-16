@@ -15,6 +15,12 @@ xcodebuild test -project Artemis.xcodeproj -scheme ArtemisKitHostedTests \
 To run one test class, add `-only-testing:ArtemisKitHostedTests/<ClassName>`. The target is `ArtemisKitHostedTests`, not `ArtemisKitTests`.
 Run lint with `scripts/lint.sh`. `scripts/test.sh` runs the whole suite on a new simulator and checks the log for warnings, as CI does. The tests of the automation scripts live in `scripts/tests/` and run with `bash scripts/tests/<name>_test.sh`.
 
+## App Store screenshots
+
+`scripts/screenshots.sh [OUTPUT_DIRECTORY]` takes the screenshots of the App Store listing with the UI test `ArtemisUITests.testTakeScreenshots`. It creates a simulator of the largest iPhone and of the largest iPad, sets a clean status bar (9:41, full battery and signal), runs the test on each and exports the screenshots that the test attaches to its results to `build/screenshots/<DISPLAY_TYPE>/<NAME>.png`. `DISPLAY_TYPE` is the name that App Store Connect gives to the size (`APP_IPHONE_69` and `APP_IPAD_PRO_3GEN_129`). Apple scales these two sizes to all smaller devices. The app is started with `-ARTEMIS_SCREENSHOTS YES`, so it shows the demo data of the core modules instead of a server and needs no login. The `take-screenshots` workflow runs the script on the Mac agent when someone starts it, and keeps the images as the artifact `app-store-screenshots`.
+
+To add a screenshot, navigate to the screen in `testTakeScreenshots` and call `snapshot("NN<Name>")`. The number sorts the screenshots in the listing. The demo data decides what a screen shows: a screen that sends a request to the real server shows an error, because the demo has no login.
+
 ## Rules
 
 **TEST-1 Use XCTest.** Write tests with `XCTest` and `XCTestCase`, like all existing tests. Do not introduce Swift Testing or a third-party test framework until the project migrates as a whole. Mark tests that touch UI or view models with `@MainActor`. Write asynchronous tests as `async throws` methods.
