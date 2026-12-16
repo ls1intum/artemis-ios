@@ -184,7 +184,8 @@ struct AttachmentUnitContent: View {
             case .video(let slides):
                 VStack(spacing: 0) {
                     if let slides {
-                        LectureSlidesLink(attachment: slides, identity: identity, studentVersion: studentVersion)
+                        LectureSlidesLink(attachment: slides, identity: identity, visibleSlideNumbers: visibleSlideNumbers,
+                                          studentVersion: studentVersion)
                     }
                     video(of: unit)
                 }
