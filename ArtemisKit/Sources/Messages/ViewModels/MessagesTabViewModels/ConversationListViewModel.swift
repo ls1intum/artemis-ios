@@ -26,7 +26,7 @@ class ConversationListViewModel {
 
     var conversations: [Conversation]
 
-    var unreadChats = [BaseConversation]()
+    var unreadConversations = [BaseConversation]()
     var favoriteConversations = [BaseConversation]()
     var channels = [Channel]()
     var exercises = [Channel]()
@@ -98,14 +98,14 @@ class ConversationListViewModel {
 
         let all = conversations.map { $0.baseConversation }
         let notHidden = all.filter { !($0.isHidden ?? false) }
-        let unreadChatList = ConversationListOrder.unreadChats(in: notHidden)
-        let unreadChatIds = Set(unreadChatList.map { $0.id })
-        // Sections keep the order of this list, so that unread conversations come first in each of them.
+        let unreadList = ConversationListOrder.unreadConversations(in: notHidden)
+        let unreadIds = Set(unreadList.map { $0.id })
+        // Sections keep the order of this list, so that muted conversations come last in each of them.
         let listed = ConversationListOrder
-            .unreadFirst(notHidden.filter { !unreadChatIds.contains($0.id) })
+            .mutedLast(notHidden.filter { !unreadIds.contains($0.id) })
             .filter { filter.matches($0, viewModel: self) }
 
-        unreadChats = unreadChatList.filter { filter.matches($0, viewModel: self) }
+        unreadConversations = unreadList.filter { filter.matches($0, viewModel: self) }
         favoriteConversations = listed.filter { $0.isFavorite ?? false }
         channels = channels(of: .general, in: listed)
         exercises = channels(of: .exercise, in: listed)
@@ -115,7 +115,7 @@ class ConversationListViewModel {
         oneToOneChats = listed.compactMap { $0 as? OneToOneChat }
 
         hiddenConversations = ConversationListOrder
-            .unreadFirst(all.filter { $0.isHidden ?? false })
+            .mutedLast(all.filter { $0.isHidden ?? false })
             .filter { filter.matches($0, viewModel: self) }
     }
 

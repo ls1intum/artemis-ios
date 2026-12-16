@@ -40,13 +40,12 @@ struct ConversationListView: View {
                 }
 
                 Group {
-                    if viewModel.parentViewModel.isDirectMessagingEnabled {
-                        MessageSection(
-                            viewModel: viewModel,
-                            conversations: viewModel.unreadChats,
-                            sectionTitle: R.string.localizable.unreadSection(),
-                            sectionIconName: "message.badge.fill")
-                    }
+                    MessageSection(
+                        viewModel: viewModel,
+                        conversations: viewModel.unreadConversations,
+                        sectionTitle: R.string.localizable.unreadSection(),
+                        sectionIconName: "message.badge.fill",
+                        hidePrefixes: false)
                     MessageSection(
                         viewModel: viewModel,
                         conversations: viewModel.favoriteConversations,
