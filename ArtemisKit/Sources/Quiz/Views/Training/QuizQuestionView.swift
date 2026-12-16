@@ -48,24 +48,16 @@ struct QuizQuestionView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: .s) {
-            Text(R.string.localizable.trainingAnsweredCount(viewModel.confirmedCount))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            HStack(alignment: .top) {
-                if let title {
-                    Text(title)
-                        .font(.title2.bold())
-                        .accessibilityAddTraits(.isHeader)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                if let hint {
-                    HintButton(hint: hint)
-                }
+        HStack(alignment: .top) {
+            if let title {
+                Text(title)
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Text(question.isRated == true ? R.string.localizable.trainingRated() : R.string.localizable.trainingPractice())
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            if let hint {
+                HintButton(hint: hint)
+            }
         }
         .padding(.horizontal)
     }

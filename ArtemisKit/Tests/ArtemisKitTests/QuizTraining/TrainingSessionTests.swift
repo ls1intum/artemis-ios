@@ -149,6 +149,51 @@ final class TrainingSessionTests: XCTestCase {
         XCTAssertEqual(model.phase, .answering)
     }
 
+    func testSubtitleShowsRatedModeAndCountsConfirmedAnswers() async throws {
+        let service = TrainingStub(pages: [try page(1...2, next: false)])
+        let model = service.makeModel(courseId: 7)
+        XCTAssertNil(model.navigationSubtitle, "Nothing is on screen before the questions are loaded")
+        await model.loadQuestions()
+        XCTAssertEqual(model.navigationSubtitle, "Rated revision · 0 answered")
+        await model.submitAnswer(questionId: 1, isRated: true, answer: answer)
+        XCTAssertEqual(model.navigationSubtitle, "Rated revision · 1 answered")
+        await model.advance()
+        XCTAssertEqual(model.navigationSubtitle, "Rated revision · 1 answered")
+    }
+
+    func testSubtitleShowsPracticeModeForUnratedQuestions() async throws {
+        let service = TrainingStub(pages: [try page(1...1, rated: false, snapshot: nil, next: false)])
+        let model = service.makeModel(courseId: 7)
+        await model.loadQuestions()
+        XCTAssertEqual(model.phase, .unratedConfirmation)
+        XCTAssertNil(model.navigationSubtitle, "The confirmation screen explains the mode itself")
+        model.acceptUnratedPractice()
+        XCTAssertEqual(model.navigationSubtitle, "Extra practice · 0 answered")
+    }
+
+    func testSubtitleIsHiddenOnStatusScreens() async throws {
+        let service = TrainingStub(pages: [try page(1...1, next: true)])
+        let model = service.makeModel(courseId: 7)
+        await model.loadQuestions()
+        await model.submitAnswer(questionId: 1, isRated: true, answer: answer)
+        service.failPage = true
+        await model.advance()
+        XCTAssertEqual(model.phase, .pageFailure)
+        XCTAssertNil(model.navigationSubtitle)
+    }
+
+    func testFinishEndsTheSessionSoItCannotBeResumed() async throws {
+        let service = TrainingStub(pages: [try page(1...2, next: false)])
+        let model = service.makeModel(courseId: 7)
+        await model.loadQuestions()
+        await model.submitAnswer(questionId: 1, isRated: true, answer: answer)
+        XCTAssertTrue(model.hasActiveSession)
+        model.finish()
+        XCTAssertFalse(model.hasActiveSession, "Finishing differs from going back, which keeps the session for Resume Training")
+        XCTAssertEqual(model.confirmedCount, 0)
+        XCTAssertNil(model.navigationSubtitle)
+    }
+
     private var answer: DTO.SubmittedAnswerFromLiveClient {
         .multipleChoice(.init(quizQuestion: .init(id: 1), selectedOptions: [.init(id: 21)], _type: .multipleChoice))
     }
