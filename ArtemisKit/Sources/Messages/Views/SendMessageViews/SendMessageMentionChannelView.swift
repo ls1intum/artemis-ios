@@ -6,6 +6,7 @@
 //
 
 import DesignLibrary
+import RswiftResources
 import SwiftUI
 
 struct SendMessageMentionChannelView: View {

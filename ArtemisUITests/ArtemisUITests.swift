@@ -8,17 +8,25 @@
 
 import XCTest
 
+@MainActor
 final class ArtemisUITests: XCTestCase {
     var app: XCUIApplication!
 
-    @MainActor
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         app = XCUIApplication()
-        setupSnapshot(app)
+        // The app shows prepared demo data instead of a server when it is started for screenshots.
+        app.launchArguments += ["-ARTEMIS_SCREENSHOTS", "YES", "-ui_testing"]
+    }
+
+    /// Keeps a screenshot of the screen in the test results, where it can be exported from the xcresult bundle.
+    private func snapshot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
     
-    @MainActor
     func testTakeScreenshots() {
         app.launch()
 

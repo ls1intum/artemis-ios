@@ -7,6 +7,8 @@
 //
 
 import Foundation
+import RswiftResources
+import SwiftyBeaver
 import UIKit
 import UserNotifications
 import UserStore
@@ -116,7 +118,12 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             notificationSession.performIfCurrent(sessionID) { notificationSession.setTokenExpired(expired: true) }
             _ = notificationSession.endSession(ifCurrent: sessionID)
         }
-        return NotificationMessageResponseHandler.foregroundPresentation(of: request)
+        // A restored notification only returns to the list; everything else is hidden while the user sees its message.
+        let presentation = NotificationMessageResponseHandler.foregroundPresentation(of: request)
+        guard presentation.contains(.banner) else {
+            return presentation
+        }
+        return NotificationPresentation.options(for: request.content.userInfo, isShowing: { DeeplinkHandler.shared.isShowing($0) })
     }
 
     /// UserNotifications does not promise to call this on the main actor, so everything but the target of the link is

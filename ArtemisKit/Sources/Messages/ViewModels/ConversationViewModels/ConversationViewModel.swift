@@ -11,8 +11,10 @@ import Common
 import Extensions
 import Observation
 import PushNotifications
+import RswiftResources
 import SharedModels
 import SharedServices
+import SwiftyBeaver
 import UserStore
 import UserNotifications
 
@@ -51,7 +53,15 @@ class ConversationViewModel: BaseViewModel {
         }
     }
     var isConversationInfoSheetPresented = false
-    var selectedMessageId: Int64?
+    var selectedMessageId: Int64? {
+        didSet {
+            if selectedMessageId == nil {
+                messageToRevealActionsOf = nil
+            }
+        }
+    }
+    /// The selected message whose actions menu has just appeared and has to be scrolled into view by the view that shows it.
+    var messageToRevealActionsOf: Int64?
     var isLoadingMessages = true
 
     var isAllowedToPost: Bool {

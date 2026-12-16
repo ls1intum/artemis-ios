@@ -2,11 +2,14 @@ import Common
 import CourseRegistration
 import CourseView
 import Dashboard
+import DesignLibrary
 import Login
 import Messages
 import Navigation
 import PushNotifications
+import RswiftResources
 import SwiftUI
+import SwiftyBeaver
 
 public struct RootView: View {
 
@@ -35,13 +38,7 @@ public struct RootView: View {
                                 log.debug("NavigationController count: \(navigationController.outerPath.count)")
                             }
                             .environment(navigationController)
-                            .environment(\.openURL, OpenURLAction { url in
-                                if DeeplinkHandler.shared.handle(url: url) {
-                                    return .handled
-                                } else {
-                                    return .systemAction
-                                }
-                            })
+                            .handlesContentLinks()
                     } else {
                         PushNotificationSetupView()
                     }
@@ -86,6 +83,7 @@ extension RootView {
                     .navigationTransition(.zoom(sourceID: coursePath.id, in: namespace))
                     .disableSwipeDownToDismiss()
                     .modifier(OtherServerLinkAlertModifier(navigationController: navigationController, isPresenter: true))
+                    .handlesContentLinks()
             }
             .zIndex(0)
 

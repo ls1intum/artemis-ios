@@ -7,6 +7,7 @@
 
 import Common
 import DesignLibrary
+import SharedModels
 import SwiftUI
 
 struct ProblemStatementView: View {

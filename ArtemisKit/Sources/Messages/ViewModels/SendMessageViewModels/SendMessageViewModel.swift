@@ -10,6 +10,7 @@ import Common
 import SharedModels
 import SharedServices
 import SwiftUI
+import SwiftyBeaver
 import UserStore
 
 extension SendMessageViewModel {

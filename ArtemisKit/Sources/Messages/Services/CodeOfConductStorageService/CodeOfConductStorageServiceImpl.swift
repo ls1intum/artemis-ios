@@ -5,6 +5,7 @@
 //  Created by Nityananda Zbil on 26.10.23.
 //
 
+import Common
 import CryptoKit
 import Foundation
 import UserStore

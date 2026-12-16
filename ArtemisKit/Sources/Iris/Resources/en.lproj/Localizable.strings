@@ -73,3 +73,9 @@
 "contextAdded" = "Added %@";
 "contextSwitched" = "Switched to %@";
 "contextRemoved" = "Topic cleared";
+
+// MARK: IrisSolutionOfferView
+"solutionChoiceTryMyself" = "Try it myself with help";
+"solutionChoiceShowSolution" = "Show me the complete solution";
+"solutionChoiceSummarize" = "Yes, I'll summarize it";
+"solutionChoiceSkipSummary" = "No thanks";
