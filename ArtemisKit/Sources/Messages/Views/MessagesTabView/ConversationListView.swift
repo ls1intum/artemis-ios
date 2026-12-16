@@ -40,6 +40,13 @@ struct ConversationListView: View {
                 }
 
                 Group {
+                    if viewModel.parentViewModel.isDirectMessagingEnabled {
+                        MessageSection(
+                            viewModel: viewModel,
+                            conversations: viewModel.unreadChats,
+                            sectionTitle: R.string.localizable.unreadSection(),
+                            sectionIconName: "message.badge.fill")
+                    }
                     MessageSection(
                         viewModel: viewModel,
                         conversations: viewModel.favoriteConversations,
@@ -255,13 +262,7 @@ private struct MessageSection: View {
                         isFiltering = false
                     }
                 })) {
-                    ForEach(
-                        conversations.sorted {
-                            // Show non-muted conversations above muted ones
-                            ($0.isMuted ?? false ? 0 : 1) > ($1.isMuted ?? false ? 0 : 1)
-                        },
-                        id: \.id
-                    ) { conversation in
+                    ForEach(conversations, id: \.id) { conversation in
                         ConversationRow(viewModel: viewModel,
                                         conversation: conversation,
                                         namePrefix: namePrefix(of: conversation))
