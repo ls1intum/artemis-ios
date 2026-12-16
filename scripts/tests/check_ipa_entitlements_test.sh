@@ -42,7 +42,7 @@ assert_equals "$(missing_entitlements "$workspace/keychain.plist" "$workspace/ke
 # The whole script on an IPA: a repository with the entitlements files, a fake codesign that reads what the test "signed".
 repository="$workspace/repository"
 mkdir -p "$repository/scripts" "$repository/ArtemisNotificationExtension" "$workspace/bin"
-cp "$scripts_root/check-ipa-entitlements.sh" "$repository/scripts/"
+cp "$scripts_root/check-ipa-entitlements.sh" "$scripts_root/entitlements.sh" "$repository/scripts/"
 cp "$workspace/source.plist" "$repository/Artemis.entitlements"
 cp "$workspace/keychain.plist" "$repository/ArtemisNotificationExtension/ArtemisNotificationExtension.entitlements"
 write_executable "$workspace/bin/codesign" <<'SH'

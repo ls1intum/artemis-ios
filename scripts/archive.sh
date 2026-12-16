@@ -1,11 +1,12 @@
 #!/bin/bash
 # Archives the app in Release and exports the IPA for App Store Connect to build/App.ipa.
 #
-# Xcode uses the API key to get the certificates and the provisioning profiles of the team from Apple, so no certificate
-# or profile has to be installed on the machine. The archive is signed too: only a signed archive records the
-# entitlements of the targets (push notifications, the keychain group of the notification extension, the associated
-# domains), and the export signs with those. An unsigned archive gives an IPA without them, and iOS then refuses the
-# app a push token. scripts/check-ipa-entitlements.sh checks the exported IPA for that.
+# The archive is not signed by Xcode. The export signs it: Xcode uses the API key to get the distribution certificate and
+# the provisioning profiles of the team from Apple, so no certificate or profile has to be installed on the machine.
+# An unsigned archive has no entitlements, so embed-entitlements.sh signs its bundles ad hoc with the entitlements of the
+# project first, and the export keeps them; without them iOS refuses the app a push token. Signing the archive through
+# Xcode instead makes a development certificate on every run and fails on the second one (see embed-entitlements.sh).
+# check-ipa-entitlements.sh checks the exported IPA.
 #
 # Environment: BUILD_NUMBER, and API_KEY_ID, API_KEY_ISSUER_ID and API_KEY_PASSWORD as described in api-key.sh.
 set -euo pipefail
@@ -66,8 +67,10 @@ run_xcodebuild archive clean archive \
     -derivedDataPath "$repository_root/.DerivedData" \
     -clonedSourcePackagesDirPath "$repository_root/.SwiftPackages" \
     -skipMacroValidation -skipPackagePluginValidation \
-    "${signing[@]}" \
+    CODE_SIGNING_ALLOWED=NO \
     CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+
+"$repository_root/scripts/embed-entitlements.sh" "$archive" "$team_id"
 
 # The build number stays the one of CI, so Xcode must not renumber the build on export.
 cat > "$export_directory/ExportOptions.plist" <<PLIST

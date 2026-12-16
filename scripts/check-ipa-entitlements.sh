@@ -9,10 +9,7 @@
 # Usage: check-ipa-entitlements.sh IPA
 set -euo pipefail
 
-# The top level keys of an entitlements file, one per line.
-entitlement_keys() {
-    plutil -convert xml1 -o - "$1" | grep -E '^	<key>' | sed -E 's|^	<key>(.*)</key>$|\1|' | sort
-}
+source "$(dirname "${BASH_SOURCE[0]}")/entitlements.sh"
 
 # missing_entitlements SOURCE SIGNED: prints what is wrong with the signed entitlements of a bundle, one finding per line.
 # Every key that the target asks for must be signed. Values differ from the source on purpose (the export turns
@@ -32,18 +29,6 @@ missing_entitlements() {
         environment=$(plutil -extract aps-environment raw -o - "$signed")
         [ "$environment" = production ] || echo "aps-environment is $environment, not production"
     fi
-}
-
-# The .entitlements file of a bundle: next to the project as NAME.entitlements, or in the folder of the target.
-source_entitlements() {
-    local root=$1 name=$2
-    for candidate in "$root/$name.entitlements" "$root/$name/$name.entitlements"; do
-        if [ -f "$candidate" ]; then
-            echo "$candidate"
-            return 0
-        fi
-    done
-    return 1
 }
 
 check_ipa() {
