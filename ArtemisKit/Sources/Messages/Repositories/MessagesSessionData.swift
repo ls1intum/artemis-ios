@@ -1,5 +1,6 @@
 import Common
 import Foundation
+import SwiftyBeaver
 
 /// The drafts and queued messages that the communication module stores for a login session.
 public enum MessagesSessionData {

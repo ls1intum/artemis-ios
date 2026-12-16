@@ -3,6 +3,7 @@
 //  ArtemisKit
 //
 
+import Common
 import Foundation
 import UserStore
 
