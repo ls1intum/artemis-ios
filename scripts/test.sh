@@ -31,52 +31,16 @@ if [ "$force_clean" = true ] || [ ! -e "$marker" ] || [ -n "$(find "$marker" -mt
     touch "$marker"
 fi
 
-# plutil reads the JSON of simctl, so no other tool is needed.
-runtimes=$(xcrun simctl list runtimes --json)
-extract() {
-    printf '%s' "$runtimes" | plutil -extract "$1" raw -o - - 2>/dev/null
-}
-
-# The newest available iOS runtime of version 26 or later, with the first iPhone it supports.
-runtime=""
-runtime_name=""
-newest="0"
-device_type=""
-index=0
-while identifier=$(extract "runtimes.$index.identifier"); do
-    version=$(extract "runtimes.$index.version" || true)
-    available=$(extract "runtimes.$index.isAvailable" || true)
-    case "$identifier" in
-        *.iOS-*)
-            if [ "$available" = true ] && [ "${version%%.*}" -ge 26 ] 2>/dev/null &&
-                [ "$(printf '%s\n%s\n' "$newest" "$version" | sort -V | tail -n 1)" = "$version" ]; then
-                candidate=""
-                type_index=0
-                while family=$(extract "runtimes.$index.supportedDeviceTypes.$type_index.productFamily"); do
-                    if [ "$family" = iPhone ]; then
-                        candidate=$(extract "runtimes.$index.supportedDeviceTypes.$type_index.identifier")
-                        break
-                    fi
-                    type_index=$((type_index + 1))
-                done
-                if [ -n "$candidate" ]; then
-                    newest=$version
-                    runtime=$identifier
-                    runtime_name=$(extract "runtimes.$index.name" || true)
-                    device_type=$candidate
-                fi
-            fi
-            ;;
-    esac
-    index=$((index + 1))
-done
-if [ -z "$runtime" ]; then
+# shellcheck source=scripts/simulators.sh
+source "$repository_root/scripts/simulators.sh"
+# The newest iOS runtime of version 26 or later, with the first iPhone it supports.
+if ! select_simulator_device iPhone; then
     echo "error: Install an iOS 26 or newer simulator runtime with xcodebuild -downloadPlatform iOS" >&2
     exit 1
 fi
-echo "Testing on iOS $newest ($runtime_name)."
+echo "Testing on iOS $simulator_runtime_version ($simulator_runtime_name)."
 
-simulator=$(xcrun simctl create "ArtemisKitTests-$$" "$device_type" "$runtime")
+simulator=$(xcrun simctl create "ArtemisKitTests-$$" "$simulator_device_type" "$simulator_runtime")
 boot_pid=""
 cleanup() {
     [ -z "$boot_pid" ] || kill "$boot_pid" 2>/dev/null || true
