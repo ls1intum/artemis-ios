@@ -1,0 +1,40 @@
+name: take-screenshots
+
+on:
+  workflow_dispatch:
+
+jobs:
+  screenshots:
+    permissions:
+      contents: read
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select compatible Xcode and print versions
+        run: |
+          test -d "$DEVELOPER_DIR"
+          scripts/select-ci-xcode.sh iphonesimulator
+          # The checkout removes the build folder, so the build products live in the cache folder of the user.
+          echo "ARTEMIS_SCREENSHOT_DERIVED_DATA=$HOME/Library/Caches/artemis-ios-ci/screenshot-derived-data" >> "$GITHUB_ENV"
+
+      - name: Take the screenshots
+        run: scripts/screenshots.sh
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-store-screenshots
+          path: build/screenshots/
+          retention-days: 30
+
+      - name: Upload test results
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshot-test-results
+          path: build/screenshot-results/
+          retention-days: 14
