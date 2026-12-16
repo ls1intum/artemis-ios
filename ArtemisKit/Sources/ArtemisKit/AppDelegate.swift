@@ -20,12 +20,21 @@ import Common
 public class AppDelegate: UIResponder, UIApplicationDelegate {
 
     var pushRegistrationSession: PushRegistrationSession = UserSessionFactory.shared
+    /// Registers work that runs when a login session ends. Replaceable so that tests see what is registered.
+    var addSessionEndHandler: (@escaping @MainActor @Sendable (UUID) -> Void) -> Void = UserSessionFactory.shared.addSessionEndHandler
+    /// Removes the local data of a login session that ended. Replaceable so that tests see what is removed.
+    var removeSessionData: @MainActor @Sendable (UUID) -> Void = { MessagesSessionData.removeData(ofEndedSession: $0) }
+    /// Registers the app for notifications at launch. Replaceable so that tests leave the notification center alone.
+    lazy var registerForNotifications: () -> Void = { [weak self] in self?.registerForPushNotifications() }
 
     public func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        registerForPushNotifications()
+        registerForNotifications()
+        // Registered at launch, before any session of this process can end, so the drafts and queued messages of an
+        // account never reach the next one.
+        addSessionEndHandler(removeSessionData)
         return true
     }
 
