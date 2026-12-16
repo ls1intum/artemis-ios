@@ -93,7 +93,6 @@ final class RootViewModelDeeplinkTests: XCTestCase {
 @Observable
 private final class FakeRootSession: RootViewModelSession {
     var isLoggedIn: Bool
-    var user: Account?
     var notificationSetupError: UserFacingError?
     private var notificationConfiguration: NotificationDeviceConfiguration?
 
