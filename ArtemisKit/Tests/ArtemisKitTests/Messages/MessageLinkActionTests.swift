@@ -20,9 +20,6 @@ final class MessageLinkActionTests: XCTestCase {
             skipLoadingData: true)
         let cellViewModel = MessageCellModel(course: MessagesServiceStub.course,
                                              conversationPath: nil,
-                                             isHeaderVisible: false,
-                                             roundBottomCorners: false,
-                                             retryButtonAction: nil,
                                              messagesService: MessagesServiceStub())
         return MessageURLAction(conversationViewModel: conversationViewModel,
                                 cellViewModel: cellViewModel,
