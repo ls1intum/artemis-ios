@@ -42,6 +42,12 @@ struct ConversationListView: View {
                 Group {
                     MessageSection(
                         viewModel: viewModel,
+                        conversations: viewModel.unreadConversations,
+                        sectionTitle: R.string.localizable.unreadSection(),
+                        sectionIconName: "message.badge.fill",
+                        hidePrefixes: false)
+                    MessageSection(
+                        viewModel: viewModel,
                         conversations: viewModel.favoriteConversations,
                         sectionTitle: R.string.localizable.favoritesSection(),
                         sectionIconName: "heart.fill",
@@ -255,13 +261,7 @@ private struct MessageSection: View {
                         isFiltering = false
                     }
                 })) {
-                    ForEach(
-                        conversations.sorted {
-                            // Show non-muted conversations above muted ones
-                            ($0.isMuted ?? false ? 0 : 1) > ($1.isMuted ?? false ? 0 : 1)
-                        },
-                        id: \.id
-                    ) { conversation in
+                    ForEach(conversations, id: \.id) { conversation in
                         ConversationRow(viewModel: viewModel,
                                         conversation: conversation,
                                         namePrefix: namePrefix(of: conversation))

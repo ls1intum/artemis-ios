@@ -22,12 +22,14 @@ final class ConversationListViewModelTests: XCTestCase {
     }
 
     func testFilterShowsOnlyTheMatchingConversations() {
-        let model = model([channel(1, unread: 2), channel(2)])
-        XCTAssertEqual(model.channels.map(\.id), [1, 2])
+        let model = model([channel(1, unread: 2), channel(2), channel(3, unread: 1)])
+        XCTAssertEqual(model.channels.map(\.id), [2])
+        XCTAssertEqual(model.unreadConversations.map(\.id), [1, 3])
 
         model.filter = .unread
 
-        XCTAssertEqual(model.channels.map(\.id), [1])
+        XCTAssertEqual(model.channels.map(\.id), [])
+        XCTAssertEqual(model.unreadConversations.map(\.id), [1, 3])
     }
 
     func testFilterFallsBackToAllWhenNothingMatchesAnymore() {

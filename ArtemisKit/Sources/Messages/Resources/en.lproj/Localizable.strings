@@ -57,6 +57,7 @@
 "createChat" = "Create Chat";
 "markAllAsRead" = "Mark All as Read";
 "noResultForSearch" = "There is no result for your search.";
+"unreadSection" = "Unread Messages";
 "favoritesSection" = "Favorites";
 "archivedSection" = "Archived";
 "favorite" = "Favorite";
