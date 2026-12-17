@@ -15,8 +15,6 @@ import Extensions
 
 public struct ConversationView: View {
 
-    @Environment(NavigationController.self) var navigationController
-
     @LazyViewModel var viewModel: ConversationViewModel
     @State private var scrollPosition: Int64?
     @State private var isMessageSearchPresented = false
@@ -174,10 +172,6 @@ public struct ConversationView: View {
                 viewModel: ConversationMessageSearchViewModel(course: viewModel.course, conversation: viewModel.conversation))
         }
         .onDisappear {
-            if navigationController.courseTab != .communication && navigationController.tabPath.isEmpty {
-                // only cancel task if we leave communication
-                SocketConnectionHandler.shared.cancelSubscriptions()
-            }
             viewModel.saveContext()
             Task {
                 await viewModel.removeAssociatedNotifications()

@@ -82,6 +82,7 @@ class ConversationViewModel: BaseViewModel {
 
     @ObservationIgnored var shouldScrollToId: String?
     @ObservationIgnored var socketTask: Task<Void, Never>?
+    @ObservationIgnored private var socketSubscription: SocketSubscription?
     @ObservationIgnored private(set) var ownMessageTask: Task<Void, Never>?
     @ObservationIgnored var reconnectTask: Task<Void, Never>?
     @ObservationIgnored var membershipTask: Task<Void, Never>?
@@ -240,9 +241,9 @@ private extension ConversationViewModel {
         if conversation.baseConversation.type == .channel,
            let channel = conversation.baseConversation as? Channel,
            channel.isCourseWide == true {
-            socketConnection.subscribeToChannelNotifications(courseId: course.id)
+            socketSubscription = socketConnection.subscribeToChannelNotifications(courseId: course.id)
         } else if let id = userSession.user?.id {
-            socketConnection.subscribeToConversationNotifications(userId: id)
+            socketSubscription = socketConnection.subscribeToConversationNotifications(userId: id)
         }
 
         listenForOwnMessages()
