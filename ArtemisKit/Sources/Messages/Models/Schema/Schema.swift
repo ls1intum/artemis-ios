@@ -7,9 +7,9 @@
 
 // Alias for the most recent schema
 
-typealias ServerModel = SchemaV1.Server
-typealias CourseModel = SchemaV1.Course
-typealias ConversationModel = SchemaV1.Conversation
-typealias ConversationOfflineMessageModel = SchemaV1.ConversationOfflineMessage
-typealias MessageModel = SchemaV1.Message
-typealias MessageOfflineAnswerModel = SchemaV1.MessageOfflineAnswer
+typealias ServerModel = SchemaV2.Server
+typealias CourseModel = SchemaV2.Course
+typealias ConversationModel = SchemaV2.Conversation
+typealias ConversationOfflineMessageModel = SchemaV2.ConversationOfflineMessage
+typealias MessageModel = SchemaV2.Message
+typealias MessageOfflineAnswerModel = SchemaV2.MessageOfflineAnswer
