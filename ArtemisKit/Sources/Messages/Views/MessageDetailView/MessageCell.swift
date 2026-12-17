@@ -24,6 +24,12 @@ struct MessageCell: View {
 
     @State var viewModel: MessageCellModel
 
+    // The state keeps the model of the first appearance, so what may change while the cell is shown, such as a queued
+    // message whose sending failed, stays outside of it.
+    let isHeaderVisible: Bool
+    let roundBottomCorners: Bool
+    let retryButtonAction: (() -> Void)?
+
     var body: some View {
         VStack(alignment: .leading, spacing: .s) {
             reactionMenuIfAvailable
@@ -62,13 +68,13 @@ struct MessageCell: View {
             actionsMenuIfAvailable
         }
         .padding(.horizontal, .m)
-        .padding(viewModel.isHeaderVisible ? .vertical : .bottom, useFullWidth ? 0 : .m)
+        .padding(isHeaderVisible ? .vertical : .bottom, useFullWidth ? 0 : .m)
         .contentShape(.rect)
         .modifier(SwipeToReply(enabled: viewModel.conversationPath != nil, onSwipe: onSwipePresentMessage))
         .background(backgroundOnPress, in: .rect(cornerRadius: .m))
         .background(messageBackground,
-                    in: .rect(cornerRadii: viewModel.roundedCorners(isSelected: isSelected)))
-        .padding(.top, viewModel.isHeaderVisible ? .m : 0)
+                    in: .rect(cornerRadii: roundedCorners))
+        .padding(.top, isHeaderVisible ? .m : 0)
         .padding(.horizontal, useFullWidth ? 0 : .m)
         .opacity(opacity)
         .id(message.value?.id.description)
@@ -87,12 +93,10 @@ extension MessageCell {
         self.init(
             conversationViewModel: conversationViewModel,
             message: message,
-            viewModel: MessageCellModel(
-                course: conversationViewModel.course,
-                conversationPath: conversationPath,
-                isHeaderVisible: isHeaderVisible,
-                roundBottomCorners: roundBottomCorners,
-                retryButtonAction: retryButtonAction)
+            viewModel: MessageCellModel(course: conversationViewModel.course, conversationPath: conversationPath),
+            isHeaderVisible: isHeaderVisible,
+            roundBottomCorners: roundBottomCorners,
+            retryButtonAction: retryButtonAction
         )
     }
 }
@@ -204,7 +208,7 @@ private extension MessageCell {
     }
 
     @ViewBuilder var headerIfVisible: some View {
-        if viewModel.isHeaderVisible {
+        if isHeaderVisible {
             HStack(alignment: .top, spacing: .m) {
                 if let authorUser {
                     ProfilePictureView(user: authorUser, role: authorRole, course: viewModel.course)
@@ -243,8 +247,14 @@ private extension MessageCell {
         }
     }
 
+    var roundedCorners: RectangleCornerRadii {
+        let top: CGFloat = isHeaderVisible || isSelected ? .m : 0
+        let bottom: CGFloat = roundBottomCorners || isSelected ? .m : 0
+        return .init(topLeading: top, bottomLeading: bottom, bottomTrailing: bottom, topTrailing: top)
+    }
+
     @ViewBuilder var retryButtonIfAvailable: some View {
-        if let retryButtonAction = viewModel.retryButtonAction {
+        if let retryButtonAction {
             Button(action: retryButtonAction) {
                 Label {
                     Text(.failedToSend)

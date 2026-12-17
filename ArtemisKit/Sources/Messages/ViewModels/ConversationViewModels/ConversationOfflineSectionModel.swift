@@ -36,8 +36,15 @@ final class ConversationOfflineSectionModel {
     var retryButtonAction: (() -> Void)? {
         if taskDidFail {
             return {
+                // The flag of the running send also guards the retry, so the task stays the one that is sending.
+                guard !self.isSending else {
+                    log.verbose("In progress")
+                    return
+                }
                 self.task = Task {
                     await self.sendMessage()
+                    // The message may fail again, and the user then sends it once more.
+                    self.task = nil
                 }
             }
         } else {
