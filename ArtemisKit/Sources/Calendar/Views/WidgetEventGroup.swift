@@ -6,7 +6,6 @@
 //
 
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -67,11 +66,11 @@ struct WidgetEventGroup: View {
     private var title: String {
         switch events.first?._type {
         case .fileUploadExercise, .modelingExercise, .programmingExercise, .quizExercise, .textExercise:
-            R.string.localizable.dueSoon()
+            String(localized: .dueSoon)
         case .lecture:
-            R.string.localizable.nextLecture()
+            String(localized: .nextLecture)
         case .tutorial:
-            R.string.localizable.nextTutorial()
+            String(localized: .nextTutorial)
         default:
             ""
         }
