@@ -5,12 +5,14 @@
 //  Created by Nityananda Zbil on 05.03.24.
 //
 
+import APIClient
 import Common
 import Extensions
 import Navigation
 import SharedModels
 import SharedServices
 import SwiftUI
+import SwiftyBeaver
 import UserStore
 
 @MainActor
@@ -60,6 +62,7 @@ final class ThreadPathViewModel {
     var message: DataState<BaseMessage>
 
     @ObservationIgnored private(set) var socketTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var reconnectTask: Task<Void, Never>?
     private let loader: MessageLoader
     /// Counts deletions of the shown message, so a load that started before a deletion cannot restore it.
     private var deletions = 0
@@ -73,11 +76,13 @@ final class ThreadPathViewModel {
 
         if subscribeToSocket {
             subscribeToUpdates()
+            listen(toConnectionEvents: SocketConnectionHandler.shared.connectionEvents())
         }
     }
 
     deinit {
         socketTask?.cancel()
+        reconnectTask?.cancel()
     }
 
     @MainActor
@@ -93,6 +98,54 @@ final class ThreadPathViewModel {
             message = .loading
         case .failure(let error):
             message = .failure(error: error)
+        case .done(let response):
+            message = .done(response: response)
+        }
+    }
+
+    /// Loads the message with its answers again after every reconnect reported by `events`, until the stream ends.
+    ///
+    /// Answers, edits and deletions sent while the websocket was down never arrive. The first connection is no
+    /// reconnect: the message loads when the thread appears.
+    func listen(toConnectionEvents events: AsyncStream<ArtemisStompConnectionEvent>) {
+        reconnectTask?.cancel()
+        reconnectTask = Task { @MainActor [weak self] in
+            var hasLostConnection = false
+            for await event in events {
+                switch event {
+                case .disconnected:
+                    hasLostConnection = true
+                case .connected:
+                    guard hasLostConnection else {
+                        continue
+                    }
+                    hasLostConnection = false
+                    guard let self else {
+                        return
+                    }
+                    await reloadMessageSilently()
+                }
+            }
+        }
+    }
+
+    /// Replaces the shown message with the server's, keeping it if the request fails, because a reload the user did not
+    /// ask for should not turn the thread into an error. A message that no longer exists becomes unavailable, as on a
+    /// deletion over the websocket.
+    private func reloadMessageSilently() async {
+        let deletionsBeforeLoading = deletions
+        let result = await loader(path.postId, path.coursePath.id, path.conversation.id)
+        guard deletions == deletionsBeforeLoading, message.acceptsReloadResult else {
+            return
+        }
+        switch result {
+        case .loading:
+            break
+        case .failure(let error) where error.isMessageUnavailable:
+            deletions += 1
+            message = .failure(error: error)
+        case .failure(let error):
+            log.error(error)
         case .done(let response):
             message = .done(response: response)
         }

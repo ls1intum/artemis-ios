@@ -28,10 +28,13 @@ class MessagesAvailableViewModel: BaseViewModel {
     let course: CourseForOverviewDTO
     let courseId: Int
 
-    private let messagesService: MessagesService
+    let messagesService: MessagesService
     private let userSession: UserSession
 
     @ObservationIgnored private var socketTasks: [Task<Void, Never>] = []
+    @ObservationIgnored var reconnectTask: Task<Void, Never>?
+    /// Counts the loads of the conversations, so that a silent refresh never replaces the result of a newer load.
+    @ObservationIgnored var conversationLoads = 0
 
     init(
         course: CourseForOverviewDTO,
@@ -50,6 +53,8 @@ class MessagesAvailableViewModel: BaseViewModel {
                                                selector: #selector(updateFavorites(notification:)),
                                                name: .favoriteConversationChanged,
                                                object: nil)
+
+        listen(toConnectionEvents: SocketConnectionHandler.shared.connectionEvents())
     }
 
     // The socket handler belongs to the main actor, so the model leaves on it as well.
@@ -58,6 +63,7 @@ class MessagesAvailableViewModel: BaseViewModel {
         socketTasks.forEach {
             $0.cancel()
         }
+        reconnectTask?.cancel()
     }
 
     func subscribeToWebsocketUpdates() {
@@ -100,6 +106,7 @@ class MessagesAvailableViewModel: BaseViewModel {
     }
 
     func loadConversations() async {
+        conversationLoads += 1
         let result = await messagesService.getConversations(for: courseId)
         allConversations = result
     }
