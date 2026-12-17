@@ -7,13 +7,24 @@ import APIClient
 import Foundation
 import Observation
 
-/// Decides whether the screen shows that the websocket is connecting.
+/// Decides whether the screen shows that the websocket is connecting, or that its messages could not be reloaded
+/// after a reconnect.
 ///
 /// Short drops, such as the reconnect when the app returns to the foreground, are not shown: the bar appears only
 /// after the connection has been missing for `delay` without interruption, and disappears as soon as it is back.
 @MainActor
 @Observable
 final class ConnectionStatusViewModel {
+    /// What the bar shows.
+    enum Status {
+        case hidden
+        case connecting
+        /// The reload after a reconnect failed; the bar offers a retry.
+        case outdated
+        /// The retry of a failed reload runs.
+        case updating
+    }
+
     private(set) var isConnecting = false
 
     private let connectionStates: @MainActor () -> AsyncStream<ArtemisStompConnectionState>
@@ -66,6 +77,22 @@ final class ConnectionStatusViewModel {
                     self?.delayElapsed()
                 }
             }
+        }
+    }
+
+    /// The bar's content for a screen whose messages have `dataStatus`; pass `nil` for a screen without messages. A
+    /// missing connection comes first, because the messages are reloaded anyway once it is back.
+    func status(for dataStatus: ConversationDataStatus?) -> Status {
+        if isConnecting {
+            return .connecting
+        }
+        switch dataStatus {
+        case nil, .upToDate:
+            return .hidden
+        case .outdated:
+            return .outdated
+        case .updating:
+            return .updating
         }
     }
 
