@@ -6,6 +6,7 @@
 //  Copyright © 2023 orgName. All rights reserved.
 //
 
+import APIClient
 import Common
 import Foundation
 import Navigation
@@ -35,6 +36,7 @@ class RootViewModel {
     @ObservationIgnored private let accountService: AccountService
     @ObservationIgnored private let deeplinkHandler: DeeplinkHandler
     private let removeNotifications: @MainActor () -> Void
+    private let reconnectWebsocket: @MainActor () -> Void
 
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
     /// The values of the session that were last handled, so that a change of another value of the session is ignored.
@@ -44,13 +46,15 @@ class RootViewModel {
         userSession: RootViewModelSession = UserSessionFactory.shared,
         accountService: AccountService = AccountServiceFactory.shared,
         deeplinkHandler: DeeplinkHandler? = nil,
-        removeNotifications: @escaping @MainActor () -> Void = RootViewModel.removeAllNotifications
+        removeNotifications: @escaping @MainActor () -> Void = RootViewModel.removeAllNotifications,
+        reconnectWebsocket: @escaping @MainActor () -> Void = { ArtemisStompClient.shared.reconnectNow() }
     ) {
         self.userSession = userSession
         self.accountService = accountService
         // Default arguments are evaluated outside the main actor, so the shared handler is read here.
         self.deeplinkHandler = deeplinkHandler ?? .shared
         self.removeNotifications = removeNotifications
+        self.reconnectWebsocket = reconnectWebsocket
         self.handledSessionState = SessionState(userSession)
 
         start()
@@ -58,6 +62,13 @@ class RootViewModel {
 
     deinit {
         sessionTask?.cancel()
+    }
+
+    /// The websocket can wait up to 30 s for its next reconnect while the app was in the background, so it
+    /// connects at once when the app becomes active again.
+    func sceneDidBecomeActive() {
+        reconnectWebsocket()
+        Task { await checkFeaturesAndUpdates() }
     }
 
     /// Performs a request to the server to ensure the client is compatible and check which features are available.

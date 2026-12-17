@@ -1,0 +1,108 @@
+import APIClient
+import Observation
+import XCTest
+@testable import Messages
+
+/// Nothing showed that the websocket was down, so a list or a conversation that stopped updating looked current.
+/// The bar must not flash for the short reconnects that happen whenever the app comes back to the foreground.
+@MainActor
+final class ConnectionStatusViewModelTests: XCTestCase {
+    private var states: AsyncStream<ArtemisStompConnectionState>.Continuation!
+    private var sleeper: ManualSleep!
+    private var viewModel: ConnectionStatusViewModel!
+    private var listening: Task<Void, Never>?
+
+    override func setUp() async throws {
+        try await super.setUp()
+        let (stream, continuation) = AsyncStream.makeStream(of: ArtemisStompConnectionState.self)
+        let sleeper = ManualSleep()
+        states = continuation
+        self.sleeper = sleeper
+        viewModel = ConnectionStatusViewModel(connectionStates: { stream },
+                                              sleep: { try await sleeper.sleep(for: $0) })
+        listening = Task { [viewModel] in
+            await viewModel?.listen()
+        }
+    }
+
+    override func tearDown() async throws {
+        listening?.cancel()
+        listening = nil
+        states = nil
+        sleeper = nil
+        viewModel = nil
+        try await super.tearDown()
+    }
+
+    func testBarAppearsOnlyAfterTheConnectionWasMissingForTwoSeconds() async {
+        states.yield(.connecting)
+        await waitUntil("the delay starts") { [sleeper = sleeper!] in sleeper.requested.count == 1 }
+
+        XCTAssertEqual(sleeper.requested, [.seconds(2)])
+        XCTAssertFalse(viewModel.isConnecting, "The bar must wait for the delay")
+
+        sleeper.elapse()
+        await waitUntil("the bar appears") { [viewModel = viewModel!] in viewModel.isConnecting }
+    }
+
+    func testBarHidesWhenTheConnectionIsBack() async {
+        states.yield(.disconnected)
+        await waitUntil("the delay starts") { [sleeper = sleeper!] in sleeper.requested.count == 1 }
+        sleeper.elapse()
+        await waitUntil("the bar appears") { [viewModel = viewModel!] in viewModel.isConnecting }
+
+        states.yield(.connected)
+
+        await waitUntil("the bar hides") { [viewModel = viewModel!] in !viewModel.isConnecting }
+    }
+
+    func testShortDropShowsNoBar() async {
+        states.yield(.disconnected)
+        await waitUntil("the delay starts") { [sleeper = sleeper!] in sleeper.requested.count == 1 }
+
+        states.yield(.connected)
+
+        await waitUntil("the delay is cancelled") { [sleeper = sleeper!] in sleeper.cancelledCount == 1 }
+        XCTAssertFalse(viewModel.isConnecting)
+    }
+
+    func testChangeBetweenConnectingAndDisconnectedKeepsTheDelay() async {
+        states.yield(.connecting)
+        states.yield(.disconnected)
+        states.yield(.connecting)
+        await waitUntil("the delay starts") { [sleeper = sleeper!] in sleeper.requested.count == 1 }
+
+        sleeper.elapse()
+
+        await waitUntil("the bar appears") { [viewModel = viewModel!] in viewModel.isConnecting }
+        XCTAssertEqual(sleeper.requested, [.seconds(2)], "One outage has one delay")
+    }
+}
+
+/// A sleep that ends when the test says so, or when its task is cancelled.
+@MainActor
+@Observable
+private final class ManualSleep {
+    private(set) var requested: [Duration] = []
+    private(set) var cancelledCount = 0
+    @ObservationIgnored private var pending: [AsyncStream<Void>.Continuation] = []
+
+    func sleep(for duration: Duration) async throws {
+        let (stream, continuation) = AsyncStream.makeStream(of: Void.self)
+        pending.append(continuation)
+        requested.append(duration)
+        // The iteration ends at once when the task is cancelled.
+        for await _ in stream {
+            break
+        }
+        if Task.isCancelled {
+            cancelledCount += 1
+            throw CancellationError()
+        }
+    }
+
+    func elapse() {
+        pending.forEach { $0.finish() }
+        pending = []
+    }
+}

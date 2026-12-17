@@ -37,6 +37,11 @@ final class SocketConnectionHandler {
         stompClient.connectionEvents()
     }
 
+    /// The state of the websocket connection: the current one first, then every change. Every call returns a stream of its own.
+    func connectionStates() -> AsyncStream<ArtemisStompConnectionState> {
+        stompClient.connectionStates()
+    }
+
     func cancelSubscriptions() {
         channelSubscription?.cancel()
         conversationSubscription?.cancel()

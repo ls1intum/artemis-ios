@@ -31,6 +31,9 @@ struct ConversationOfflineSection: View {
             .onDisappear {
                 viewModel.task?.cancel()
             }
+            .task {
+                await viewModel.resendAfterReconnects()
+            }
             ForEach(viewModel.messageQueue) { message in
                 MessageCell(
                     conversationViewModel: conversationViewModel,
