@@ -61,6 +61,7 @@ final class ThreadPathViewModel {
     var message: DataState<BaseMessage>
 
     @ObservationIgnored private(set) var socketTask: Task<Void, Never>?
+    @ObservationIgnored private var socketSubscription: SocketSubscription?
     private let loader: MessageLoader
     /// Counts deletions of the shown message, so a load that started before a deletion cannot restore it.
     private var deletions = 0
@@ -107,9 +108,9 @@ final class ThreadPathViewModel {
         if path.conversation.baseConversation.type == .channel,
            let channel = path.conversation.baseConversation as? Channel,
            channel.isCourseWide == true {
-            socketConnection.subscribeToChannelNotifications(courseId: path.coursePath.id)
+            socketSubscription = socketConnection.subscribeToChannelNotifications(courseId: path.coursePath.id)
         } else if let id = UserSessionFactory.shared.user?.id {
-            socketConnection.subscribeToConversationNotifications(userId: id)
+            socketSubscription = socketConnection.subscribeToConversationNotifications(userId: id)
         }
     }
 
