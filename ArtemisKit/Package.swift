@@ -38,7 +38,8 @@ let package = Package(
                 "Navigation",
                 "Notifications",
                 .product(name: "Login", package: "artemis-ios-core-modules"),
-                .product(name: "ProfileInfo", package: "artemis-ios-core-modules")
+                .product(name: "ProfileInfo", package: "artemis-ios-core-modules"),
+                .product(name: "RswiftLibrary", package: "R.swift")
             ],
             plugins: [
                 .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
@@ -179,7 +180,8 @@ let package = Package(
                 .product(name: "Common", package: "artemis-ios-core-modules"),
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
                 .product(name: "SharedServices", package: "artemis-ios-core-modules"),
-                .product(name: "UserStore", package: "artemis-ios-core-modules")
+                .product(name: "UserStore", package: "artemis-ios-core-modules"),
+                .product(name: "RswiftLibrary", package: "R.swift")
             ],
             plugins: [
                 .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
@@ -224,7 +226,8 @@ let package = Package(
                 .product(name: "ProfileInfo", package: "artemis-ios-core-modules"),
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
                 .product(name: "SharedServices", package: "artemis-ios-core-modules"),
-                .product(name: "UserStore", package: "artemis-ios-core-modules")
+                .product(name: "UserStore", package: "artemis-ios-core-modules"),
+                .product(name: "RswiftLibrary", package: "R.swift")
             ],
             plugins: [
                 .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
