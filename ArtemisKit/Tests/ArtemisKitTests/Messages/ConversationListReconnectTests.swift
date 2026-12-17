@@ -93,13 +93,18 @@ final class ConversationListReconnectTests: XCTestCase {
         XCTAssertNil(model.allConversations.value)
     }
 
-    func testForegroundRefreshDoesNotOverwriteANewerLoad() async {
-        let gate = ConversationsGate()
+    private func gatedModel() -> (MessagesAvailableViewModel, FirstRequestGate<DataState<[Conversation]>>) {
+        let gate = FirstRequestGate<DataState<[Conversation]>>(next: .loading)
         let service = ReconcileMessagesService(pages: { _ in .loading }, forwarded: .loading) {
             await gate.answer()
         }
         let model = MessagesAvailableViewModel(course: MessagesServiceStub.course, messagesService: service)
         model.allConversations = .done(response: [channel(id: 1, unread: 0)])
+        return (model, gate)
+    }
+
+    func testSilentRefreshDoesNotOverwriteANewerLoad() async {
+        let (model, gate) = gatedModel()
 
         let refresh = Task { await model.refreshConversationsSilently() }
         await gate.waitForRequest()
@@ -111,6 +116,20 @@ final class ConversationListReconnectTests: XCTestCase {
 
         XCTAssertEqual(unreadCounts(of: model), [3])
     }
+
+    func testLoadDoesNotOverwriteANewerSilentRefresh() async {
+        let (model, gate) = gatedModel()
+
+        let load = Task { await model.loadConversations() }
+        await gate.waitForRequest()
+        // A refresh after a reconnect answers first, and its newer state must stay.
+        await gate.answerNext(with: .done(response: [channel(id: 1, unread: 3)]))
+        await model.refreshConversationsSilently()
+        await gate.release(with: .done(response: [channel(id: 1, unread: 2)]))
+        await load.value
+
+        XCTAssertEqual(unreadCounts(of: model), [3])
+    }
 }
 
 /// Counts the requests for the conversations.
@@ -119,43 +138,5 @@ private actor LoadCounter {
 
     func record() {
         count += 1
-    }
-}
-
-/// Holds the first request for the conversations until the test releases it; later requests get the prepared answer.
-private actor ConversationsGate {
-    private var isFirstRequest = true
-    private var hasHeldRequest = false
-    private var held: CheckedContinuation<DataState<[Conversation]>, Never>?
-    private var requestWaiter: CheckedContinuation<Void, Never>?
-    private var next: DataState<[Conversation]> = .loading
-
-    func answer() async -> DataState<[Conversation]> {
-        guard isFirstRequest else {
-            return next
-        }
-        isFirstRequest = false
-        return await withCheckedContinuation { continuation in
-            held = continuation
-            hasHeldRequest = true
-            requestWaiter?.resume()
-            requestWaiter = nil
-        }
-    }
-
-    func waitForRequest() async {
-        guard !hasHeldRequest else {
-            return
-        }
-        await withCheckedContinuation { requestWaiter = $0 }
-    }
-
-    func answerNext(with result: DataState<[Conversation]>) {
-        next = result
-    }
-
-    func release(with result: DataState<[Conversation]>) {
-        held?.resume(returning: result)
-        held = nil
     }
 }

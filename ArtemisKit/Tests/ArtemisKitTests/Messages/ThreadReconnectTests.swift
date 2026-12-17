@@ -75,6 +75,62 @@ final class ThreadReconnectTests: XCTestCase {
 
         XCTAssertTrue(model.message.isMessageUnavailable)
     }
+
+    // MARK: - Order of loads
+
+    private func gatedModel() -> (ThreadPathViewModel, FirstRequestGate<DataState<Message>>) {
+        let gate = FirstRequestGate<DataState<Message>>(next: .loading)
+        let model = ThreadPathViewModel(path: path, loader: { _, _, _ in await gate.answer() }, subscribeToSocket: false)
+        return (model, gate)
+    }
+
+    func testOlderLoadDoesNotOverwriteANewerOne() async {
+        let (model, gate) = gatedModel()
+
+        let first = Task { await model.loadMessage() }
+        await gate.waitForRequest()
+        await gate.answerNext(with: .done(response: message(answerIds: [8])))
+        await model.loadMessage()
+        await gate.release(with: .done(response: message(answerIds: [7])))
+        await first.value
+
+        XCTAssertEqual(answerIds(of: model), [8])
+    }
+
+    func testOlderLoadDoesNotOverwriteANewerReconnectReload() async {
+        let (model, gate) = gatedModel()
+        let (events, continuation) = AsyncStream.makeStream(of: ArtemisStompConnectionEvent.self)
+        model.listen(toConnectionEvents: events)
+
+        let first = Task { await model.loadMessage() }
+        await gate.waitForRequest()
+        await gate.answerNext(with: .done(response: message(answerIds: [8])))
+        continuation.yield(.disconnected)
+        continuation.yield(.connected)
+        continuation.finish()
+        await model.reconnectTask?.value
+        await gate.release(with: .done(response: message(answerIds: [7])))
+        await first.value
+
+        XCTAssertEqual(answerIds(of: model), [8])
+    }
+
+    func testReloadThatFinishesAfterADeletionKeepsTheMessageUnavailable() async {
+        let (model, gate) = gatedModel()
+        model.message = .done(response: message(answerIds: []))
+        let (events, continuation) = AsyncStream.makeStream(of: ArtemisStompConnectionEvent.self)
+        model.listen(toConnectionEvents: events)
+
+        continuation.yield(.disconnected)
+        continuation.yield(.connected)
+        await gate.waitForRequest()
+        model.handle(MessageWebsocketDTO(post: message(answerIds: []), action: .delete, notification: nil))
+        await gate.release(with: .done(response: message(answerIds: [7])))
+        continuation.finish()
+        await model.reconnectTask?.value
+
+        XCTAssertTrue(model.message.isMessageUnavailable)
+    }
 }
 
 /// Answers the first load of the message with `first` and every later one with `later`, and counts them.

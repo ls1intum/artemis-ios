@@ -33,7 +33,7 @@ class MessagesAvailableViewModel: BaseViewModel {
 
     @ObservationIgnored private var socketTasks: [Task<Void, Never>] = []
     @ObservationIgnored var reconnectTask: Task<Void, Never>?
-    /// Counts the loads of the conversations, so that a silent refresh never replaces the result of a newer load.
+    /// Counts the loads of the conversations, so that only the latest load shows its result.
     @ObservationIgnored var conversationLoads = 0
 
     init(
@@ -107,7 +107,11 @@ class MessagesAvailableViewModel: BaseViewModel {
 
     func loadConversations() async {
         conversationLoads += 1
+        let load = conversationLoads
         let result = await messagesService.getConversations(for: courseId)
+        guard load == conversationLoads else {
+            return
+        }
         allConversations = result
     }
 

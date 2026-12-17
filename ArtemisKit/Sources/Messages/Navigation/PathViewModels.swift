@@ -64,8 +64,9 @@ final class ThreadPathViewModel {
     @ObservationIgnored private(set) var socketTask: Task<Void, Never>?
     @ObservationIgnored private(set) var reconnectTask: Task<Void, Never>?
     private let loader: MessageLoader
-    /// Counts deletions of the shown message, so a load that started before a deletion cannot restore it.
-    private var deletions = 0
+    /// Increases when a load starts or the shown message is deleted, so that only the latest load shows its result and
+    /// a load that started before a deletion cannot restore the message.
+    private var loadGeneration = 0
 
     init(path: ThreadPath,
          loader: @escaping MessageLoader = MessagesServiceFactory.shared.getMessage(with:for:and:),
@@ -87,9 +88,10 @@ final class ThreadPathViewModel {
 
     @MainActor
     func loadMessage() async {
-        let deletionsBeforeLoading = deletions
+        loadGeneration += 1
+        let generation = loadGeneration
         let result = await loader(path.postId, path.coursePath.id, path.conversation.id)
-        guard deletions == deletionsBeforeLoading else {
+        guard generation == loadGeneration else {
             return
         }
         // Assigning directly does not work due to BaseMessage and Message not being the same
@@ -103,28 +105,16 @@ final class ThreadPathViewModel {
         }
     }
 
-    /// Loads the message with its answers again after every reconnect reported by `events`, until the stream ends.
-    ///
-    /// Answers, edits and deletions sent while the websocket was down never arrive. The first connection is no
-    /// reconnect: the message loads when the thread appears.
+    /// Loads the message with its answers again after every reconnect reported by `events`, until the stream ends,
+    /// because answers, edits and deletions sent while the websocket was down never arrive.
     func listen(toConnectionEvents events: AsyncStream<ArtemisStompConnectionEvent>) {
         reconnectTask?.cancel()
         reconnectTask = Task { @MainActor [weak self] in
-            var hasLostConnection = false
-            for await event in events {
-                switch event {
-                case .disconnected:
-                    hasLostConnection = true
-                case .connected:
-                    guard hasLostConnection else {
-                        continue
-                    }
-                    hasLostConnection = false
-                    guard let self else {
-                        return
-                    }
-                    await reloadMessageSilently()
+            for await _ in StompReconnects(events: events) {
+                guard let self else {
+                    return
                 }
+                await reloadMessageSilently()
             }
         }
     }
@@ -133,16 +123,16 @@ final class ThreadPathViewModel {
     /// ask for should not turn the thread into an error. A message that no longer exists becomes unavailable, as on a
     /// deletion over the websocket.
     private func reloadMessageSilently() async {
-        let deletionsBeforeLoading = deletions
+        loadGeneration += 1
+        let generation = loadGeneration
         let result = await loader(path.postId, path.coursePath.id, path.conversation.id)
-        guard deletions == deletionsBeforeLoading, message.acceptsReloadResult else {
+        guard generation == loadGeneration, message.acceptsReloadResult else {
             return
         }
         switch result {
         case .loading:
             break
         case .failure(let error) where error.isMessageUnavailable:
-            deletions += 1
             message = .failure(error: error)
         case .failure(let error):
             log.error(error)
@@ -194,7 +184,7 @@ final class ThreadPathViewModel {
             handle(update: messageWebsocketDTO.post)
         case .delete:
             if messageWebsocketDTO.post.id == path.postId {
-                deletions += 1
+                loadGeneration += 1
                 message = .failure(error: .messageUnavailable)
             }
         default:
