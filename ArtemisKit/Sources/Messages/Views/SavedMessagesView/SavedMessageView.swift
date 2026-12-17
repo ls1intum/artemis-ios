@@ -9,7 +9,6 @@ import ArtemisMarkdown
 import Common
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -20,7 +19,7 @@ struct SavedMessageView: View {
     var conversationName: String {
         if let name = post.conversation.title {
             let namePrefix = post.conversation.type == .channel ? "#" : ""
-            let threadSuffix = post.referencePostId == post.id ? "" : " > \(R.string.localizable.thread())"
+            let threadSuffix = post.referencePostId == post.id ? "" : " > \(String(localized: .thread))"
             return "\(namePrefix)\(name)\(threadSuffix)"
         }
         return ""
@@ -40,7 +39,7 @@ struct SavedMessageView: View {
                            course: viewModel.course)
             .listRowInsets(EdgeInsets(top: .m, leading: .m, bottom: .s, trailing: .l))
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                Button(R.string.localizable.removeBookmark(), systemImage: "bookmark.slash") {
+                Button(.removeBookmark, systemImage: "bookmark.slash") {
                     Task {
                         await viewModel.unsave(post: post)
                     }
@@ -62,7 +61,7 @@ struct SavedMessageView: View {
                         await viewModel.updatePostStatus(of: post, to: .inProgress)
                     }
                 } label: {
-                    Label(R.string.localizable.inProgress(), systemImage: "bookmark")
+                    Label(.inProgress, systemImage: "bookmark")
                         .padding(.vertical, .m)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .background(.blue.opacity(0.3), in: .rect(cornerRadius: .l))
@@ -75,7 +74,7 @@ struct SavedMessageView: View {
                         await viewModel.updatePostStatus(of: post, to: .completed)
                     }
                 } label: {
-                    Label(R.string.localizable.done(), systemImage: "checkmark")
+                    Label(.done, systemImage: "checkmark")
                         .padding(.vertical, .m)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .background(.green.opacity(0.3), in: .rect(cornerRadius: .l))
@@ -88,7 +87,7 @@ struct SavedMessageView: View {
                         await viewModel.updatePostStatus(of: post, to: .archived)
                     }
                 } label: {
-                    Label(R.string.localizable.archive(), systemImage: "archivebox")
+                    Label(.archive, systemImage: "archivebox")
                         .padding(.vertical, .m)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .background(.gray.opacity(0.3), in: .rect(cornerRadius: .l))
@@ -108,7 +107,7 @@ private extension SavedMessageView {
             conversation.name = post.conversation.title
             conversation.isPublic = true
         } else {
-            conversation.name = post.conversation.title ?? R.string.localizable.privateChannelLabel()
+            conversation.name = post.conversation.title ?? String(localized: .privateChannelLabel)
             conversation.isPublic = false
         }
         return .channel(conversation: conversation)

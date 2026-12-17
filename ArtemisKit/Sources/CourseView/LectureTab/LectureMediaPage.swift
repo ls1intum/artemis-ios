@@ -1,7 +1,6 @@
 import Common
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 import Extensions
@@ -56,11 +55,11 @@ struct LectureMediaPage: View {
                 .onAppear { viewModel.completePresentedUnitIfNeeded() }
             } else {
                 ContentUnavailableView {
-                    Label(R.string.localizable.lectureUnitUnavailable(), systemImage: "doc.questionmark")
+                    Label(.lectureUnitUnavailable, systemImage: "doc.questionmark")
                 } description: {
-                    Text(R.string.localizable.lectureUnitCouldNotBeOpened())
+                    Text(.lectureUnitCouldNotBeOpened)
                 } actions: {
-                    Button(R.string.localizable.retry()) { Task { await viewModel.retryTarget() } }
+                    Button(.retry) { Task { await viewModel.retryTarget() } }
                 }
             }
         }

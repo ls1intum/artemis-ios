@@ -9,7 +9,6 @@ import ArtemisMarkdown
 import Common
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 import Faq
@@ -182,28 +181,28 @@ private extension MessageCell {
 
     @ViewBuilder var savedIndicator: some View {
         if isSaved {
-            Label(R.string.localizable.savedMessage(), systemImage: "bookmark")
+            Label(.savedMessage, systemImage: "bookmark")
                 .font(.caption)
         }
     }
 
     @ViewBuilder var pinnedIndicator: some View {
         if isPinned {
-            Label(R.string.localizable.pinned(), systemImage: "pin")
+            Label(.pinned, systemImage: "pin")
                 .font(.caption)
         }
     }
 
     @ViewBuilder var resolvedIndicator: some View {
         if isResolved && viewModel.conversationPath != nil {
-            Label(R.string.localizable.resolved(), systemImage: "checkmark")
+            Label(.resolved, systemImage: "checkmark")
                 .font(.caption)
         }
     }
 
     @ViewBuilder var resolvesPostIndicator: some View {
         if resolvesPost {
-            Label(R.string.localizable.resolvesPost(), systemImage: "checkmark")
+            Label(.resolvesPost, systemImage: "checkmark")
                 .font(.caption)
         }
     }
@@ -224,7 +223,7 @@ private extension MessageCell {
                                 .font(.caption)
                             if viewModel.isChipVisible(creationDate: creationDate, authorId: message.value?.author?.id) {
                                 Chip(
-                                    text: R.string.localizable.new(),
+                                    text: String(localized: .new),
                                     backgroundColor: .Artemis.artemisBlue,
                                     padding: .s
                                 )
@@ -242,7 +241,7 @@ private extension MessageCell {
 
     @ViewBuilder var editedLabel: some View {
         if let updatedDate = message.value?.updatedDate {
-            Text("\(R.string.localizable.edited()) (\(Text(updatedDate, formatter: DateFormatter.superShortDateAndTime)))")
+            Text("\(String(localized: .edited)) (\(Text(updatedDate, formatter: DateFormatter.superShortDateAndTime)))")
                 .font(.caption)
                 .foregroundColor(.Artemis.secondaryLabel)
         }
@@ -258,7 +257,7 @@ private extension MessageCell {
         if let retryButtonAction {
             Button(action: retryButtonAction) {
                 Label {
-                    Text(R.string.localizable.failedToSend())
+                    Text(.failedToSend)
                 } icon: {
                     Image(systemName: "arrow.clockwise")
                 }
@@ -275,7 +274,7 @@ private extension MessageCell {
                 openThread(showErrorOnFailure: true)
             } label: {
                 Label {
-                    Text(R.string.localizable.replyCount(answerCount))
+                    Text(String(localized: .replyCount(answerCount)))
                 } icon: {
                     Image(systemName: "arrow.turn.down.right")
                 }
@@ -320,7 +319,7 @@ private extension MessageCell {
         ) {
             navigationController.tabPath.append(messagePath)
         } else if showErrorOnFailure {
-            conversationViewModel.presentError(userFacingError: UserFacingError(title: R.string.localizable.detailViewCantBeOpened()))
+            conversationViewModel.presentError(userFacingError: UserFacingError(title: String(localized: .detailViewCantBeOpened)))
         }
     }
 

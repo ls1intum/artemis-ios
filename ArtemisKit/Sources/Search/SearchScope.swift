@@ -6,15 +6,14 @@
 //
 
 import Foundation
-import RswiftResources
 
 enum SearchScope: Hashable, CaseIterable {
     case course, global
 
     var title: String {
         switch self {
-        case .course: R.string.localizable.thisCourse()
-        case .global: R.string.localizable.allCourses()
+        case .course: String(localized: .thisCourse)
+        case .global: String(localized: .allCourses)
         }
     }
 }

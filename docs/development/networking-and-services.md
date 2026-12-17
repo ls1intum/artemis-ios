@@ -71,7 +71,7 @@ Services MUST NOT hold UI state. They MUST NOT import `SwiftUI`. View models MUS
 **NET-4 Return `DataState` or `NetworkResponse`, and never leak `APIClientError`.**
 - Reads return `DataState<T>`. Writes without a result return `NetworkResponse`. Map failures with `UserFacingError(error:)`.
 - A service MAY throw a module-specific error type instead when callers must branch on the kind of failure, for example a missing permission against a missing result. That type MUST be `Equatable`, MUST be mapped from `APIClientError` inside the service, and MUST keep the HTTP status. Never collapse a 401 or 403 into a generic failure.
-- Callers MUST NOT show raw error descriptions to users. User-facing text comes from `UserFacingError` or from an R.swift string (`L10N-2`).
+- Callers MUST NOT show raw error descriptions to users. User-facing text comes from `UserFacingError` or from a String Catalog symbol (`L10N-2`).
 
 **NET-5 Models are `Codable` DTOs.** Decode into types from `SharedModels` or into a module-local DTO. Do not parse JSON with `JSONSerialization` into dictionaries to read fields. Do not configure your own `JSONDecoder` date strategy, because `APIClient` decodes dates with `.customISO8601`. Fields that the server can omit MUST be optional. Force unwrapping a decoded field is not allowed.
 

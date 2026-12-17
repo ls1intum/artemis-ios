@@ -9,7 +9,6 @@ import Common
 import DesignLibrary
 import Navigation
 import Notifications
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -37,7 +36,7 @@ public struct FaqListView: View {
                 List(selection: selectedFaq) {
                     if viewModel.searchText.isEmpty {
                         if faqs.isEmpty {
-                            ContentUnavailableView(R.string.localizable.noFaqs(), systemImage: "questionmark.circle.dashed")
+                            ContentUnavailableView(String(localized: .noFaqs), systemImage: "questionmark.circle.dashed")
                                 .listRowSeparator(.hidden)
                         } else {
                             ForEach(faqs) { faq in
@@ -116,7 +115,7 @@ private struct FaqListCell: View {
             HStack(alignment: .center, spacing: .m) {
                 VStack(alignment: .leading, spacing: .m) {
                     if faq.faqState == .proposed {
-                        Text(R.string.localizable.proposedDescription())
+                        Text(.proposedDescription)
                             .font(.caption)
                     }
                     Text(faq.questionTitle)
