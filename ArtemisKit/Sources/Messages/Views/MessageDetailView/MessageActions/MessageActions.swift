@@ -8,7 +8,6 @@
 import Common
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 import UserStore
@@ -66,7 +65,7 @@ private struct MessageActions: View {
         var body: some View {
             if message.value is Message,
                let conversationPath {
-                Button(R.string.localizable.replyInThread(), systemImage: "arrowshape.turn.up.left") {
+                Button(.replyInThread, systemImage: "arrowshape.turn.up.left") {
                     if let messagePath = MessagePath(
                         message: $message,
                         conversationPath: conversationPath,
@@ -75,7 +74,7 @@ private struct MessageActions: View {
                         navigationController.tabPath.append(messagePath)
                         viewModel.selectedMessageId = nil
                     } else {
-                        viewModel.presentError(userFacingError: UserFacingError(title: R.string.localizable.detailViewCantBeOpened()))
+                        viewModel.presentError(userFacingError: UserFacingError(title: String(localized: .detailViewCantBeOpened)))
                     }
                 }
             }
@@ -93,7 +92,7 @@ private struct MessageActions: View {
         }
 
         var body: some View {
-            Button(R.string.localizable.forwardMessageShort(), systemImage: "arrowshape.turn.up.right") {
+            Button(.forwardMessageShort, systemImage: "arrowshape.turn.up.right") {
                 viewModel.updateMessageBinding($message)
                 viewModel.showForwardSheet = true
             }
@@ -114,7 +113,7 @@ private struct MessageActions: View {
         @State private var showSuccess = false
 
         var body: some View {
-            Button(R.string.localizable.copyText(), systemImage: "doc.on.doc") {
+            Button(.copyText, systemImage: "doc.on.doc") {
                 UIPasteboard.general.string = message.value?.content
                 if !navController.tabPath.isEmpty && message.value is Message {
                     showSuccess = true
@@ -124,7 +123,7 @@ private struct MessageActions: View {
             .opacity(showSuccess ? 0 : 1)
             .overlay {
                 if showSuccess {
-                    Label(R.string.localizable.copied(), systemImage: "checkmark.circle.fill")
+                    Label(.copied, systemImage: "checkmark.circle.fill")
                         .font(.title3.bold())
                         .foregroundStyle(.green)
                         .transition(.scale)
@@ -150,11 +149,11 @@ private struct MessageActions: View {
 
         var body: some View {
             if message.value?.isBookmarked ?? false {
-                Button(R.string.localizable.removeBookmark(), systemImage: "bookmark.slash") {
+                Button(.removeBookmark, systemImage: "bookmark.slash") {
                     viewModel.toggleBookmark()
                 }
             } else {
-                Button(R.string.localizable.addBookmark(), systemImage: "bookmark") {
+                Button(.addBookmark, systemImage: "bookmark") {
                     viewModel.toggleBookmark()
                 }
             }
@@ -173,7 +172,7 @@ private struct MessageActions: View {
 
         var body: some View {
             if viewModel.canEdit {
-                Button(R.string.localizable.editMessage(), systemImage: "pencil") {
+                Button(.editMessage, systemImage: "pencil") {
                     viewModel.updateMessageBinding($message)
                     viewModel.showEditSheet = true
                 }
@@ -185,15 +184,15 @@ private struct MessageActions: View {
                 }
             }
             if viewModel.canDelete {
-                Button(R.string.localizable.deleteMessage(), systemImage: "trash", role: .destructive) {
+                Button(.deleteMessage, systemImage: "trash", role: .destructive) {
                     viewModel.showDeleteAlert = true
                 }
                 .foregroundStyle(.red)
-                .alert(R.string.localizable.confirmDeletionTitle(), isPresented: $viewModel.showDeleteAlert) {
-                    Button(R.string.localizable.confirm(), role: .destructive) {
+                .alert(String(localized: .confirmDeletionTitle), isPresented: $viewModel.showDeleteAlert) {
+                    Button(.confirm, role: .destructive) {
                         viewModel.deleteMessage(navController: navigationController)
                     }
-                    Button(R.string.localizable.cancel(), role: .cancel) {
+                    Button(.cancel, role: .cancel) {
                         viewModel.conversationViewModel.selectedMessageId = nil
                     }
                 }
@@ -213,9 +212,9 @@ private struct MessageActions: View {
         var body: some View {
             if viewModel.canPin {
                 if (message.value as? Message)?.displayPriority == .pinned {
-                    Button(R.string.localizable.unpinMessage(), systemImage: "pin.slash", action: viewModel.togglePinned)
+                    Button(.unpinMessage, systemImage: "pin.slash", action: viewModel.togglePinned)
                 } else {
-                    Button(R.string.localizable.pinMessage(), systemImage: "pin", action: viewModel.togglePinned)
+                    Button(.pinMessage, systemImage: "pin", action: viewModel.togglePinned)
                 }
             }
         }
@@ -247,9 +246,9 @@ private struct MessageActions: View {
         var body: some View {
             if isAbleToMarkResolving {
                 if (message.value as? AnswerMessage)?.resolvesPost ?? false {
-                    Button(R.string.localizable.unmarkAsResolving(), systemImage: "xmark", action: toggleResolved)
+                    Button(.unmarkAsResolving, systemImage: "xmark", action: toggleResolved)
                 } else {
-                    Button(R.string.localizable.markAsResolving(), systemImage: "checkmark", action: toggleResolved)
+                    Button(.markAsResolving, systemImage: "checkmark", action: toggleResolved)
                 }
             }
         }

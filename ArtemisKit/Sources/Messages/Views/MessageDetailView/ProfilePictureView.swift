@@ -8,7 +8,6 @@
 import CryptoKit
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -121,8 +120,8 @@ struct ProfileInfoSheet: View {
                     }
 
                     if viewModel.canSendMessage {
-                        Section(R.string.localizable.actions()) {
-                            Button(R.string.localizable.sendMessage(), systemImage: "bubble.fill") {
+                        Section(.actions) {
+                            Button(.sendMessage, systemImage: "bubble.fill") {
                                 viewModel.openConversation(navigationController: navController) {
                                     dismiss()
                                 }
@@ -145,7 +144,7 @@ struct ProfileInfoSheet: View {
                         .background(.thinMaterial)
                 )
             }
-            .navigationTitle(R.string.localizable.profile())
+            .navigationTitle(.profile)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

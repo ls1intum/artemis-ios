@@ -6,7 +6,6 @@
 //
 
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -25,7 +24,7 @@ struct SendMessageMentionMemberView: View {
                 if let candidate = sendMessageViewModel.searchMember().map(String.init) {
                     ContentUnavailableView.search(text: candidate)
                 } else {
-                    ContentUnavailableView(R.string.localizable.membersUnavailable(), systemImage: "magnifyingglass")
+                    ContentUnavailableView(String(localized: .membersUnavailable), systemImage: "magnifyingglass")
                 }
             } else {
                 ScrollView {

@@ -6,7 +6,6 @@
 //
 
 import DesignLibrary
-import RswiftResources
 import SwiftUI
 
 struct SendMessageMentionChannelView: View {
@@ -24,7 +23,7 @@ struct SendMessageMentionChannelView: View {
                 if let candidate = sendMessageViewModel.searchChannel().map(String.init) {
                     ContentUnavailableView.search(text: candidate)
                 } else {
-                    ContentUnavailableView(R.string.localizable.channelsUnavailable(), systemImage: "magnifyingglass")
+                    ContentUnavailableView(String(localized: .channelsUnavailable), systemImage: "magnifyingglass")
                 }
             } else {
                 ScrollView {
