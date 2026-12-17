@@ -38,10 +38,6 @@ class ConversationViewModel: BaseViewModel {
     }
     @ObservationIgnored private var storedConversation: Conversation
 
-    var isAllowedToPost: Bool {
-        conversation.isAllowedToPost
-    }
-
     var messages: Set<IdentifiableMessage> = []
     /// Tracks added and removed messages.
     @ObservationIgnored var diff = 0
@@ -79,6 +75,10 @@ class ConversationViewModel: BaseViewModel {
     /// The selected message whose actions menu has just appeared and has to be scrolled into view by the view that shows it.
     var messageToRevealActionsOf: Int64?
     var isLoadingMessages = true
+
+    var isAllowedToPost: Bool {
+        conversation.isAllowedToPost
+    }
 
     @ObservationIgnored var shouldScrollToId: String?
     @ObservationIgnored var socketTask: Task<Void, Never>?
