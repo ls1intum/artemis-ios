@@ -9,6 +9,7 @@ import APIClient
 import Foundation
 import Common
 import Extensions
+import Notifications
 import Observation
 import PushNotifications
 import SharedModels
@@ -211,7 +212,7 @@ extension ConversationViewModel {
             .map {
                 $0.request.identifier
             }
-        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: notifications)
+        await NotificationBadge().remove(notifications)
     }
 }
 
