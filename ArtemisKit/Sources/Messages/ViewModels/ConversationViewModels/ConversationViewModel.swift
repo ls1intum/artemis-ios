@@ -83,6 +83,7 @@ class ConversationViewModel: BaseViewModel {
     @ObservationIgnored var shouldScrollToId: String?
     @ObservationIgnored var socketTask: Task<Void, Never>?
     @ObservationIgnored private var socketSubscription: SocketSubscription?
+    @ObservationIgnored private var membershipSubscription: SocketSubscription?
     @ObservationIgnored private(set) var ownMessageTask: Task<Void, Never>?
     @ObservationIgnored var reconnectTask: Task<Void, Never>?
     @ObservationIgnored var membershipTask: Task<Void, Never>?
@@ -232,10 +233,10 @@ private extension ConversationViewModel {
     func subscribeToConversationTopic() {
         let socketConnection = SocketConnectionHandler.shared
         listen(to: socketConnection.messages())
-        listen(toMembershipChanges: socketConnection.conversations())
+        listen(toMembershipChanges: socketConnection.conversations(courseId: course.id))
         if let id = userSession.user?.id {
             // The conversation can be opened from another tab, before the conversation list has subscribed.
-            socketConnection.subscribeToMembershipNotifications(courseId: course.id, userId: id)
+            membershipSubscription = socketConnection.subscribeToMembershipNotifications(courseId: course.id, userId: id)
         }
 
         if conversation.baseConversation.type == .channel,
