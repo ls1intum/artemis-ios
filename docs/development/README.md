@@ -9,7 +9,7 @@ They apply to every change, whether written by a person or by an AI agent. The a
 | [Networking and services](networking-and-services.md) | `NET` | `APIClient`, the generated OpenAPI client, the service pattern, models, errors |
 | [Swift style](swift-style.md) | `SWIFT` | Observation, concurrency, naming, access control, errors, SwiftLint, dead code |
 | [SwiftUI and design](ui-and-design.md) | `UI` | SwiftUI first, design library, markdown, web content, accessibility, adaptive layout |
-| [Localization](localization.md) | `L10N` | R.swift, `Localizable.strings`, formatting |
+| [Localization](localization.md) | `L10N` | String Catalogs, generated symbols, formatting |
 | [Testing](testing.md) | `TEST` | XCTest, fixtures, determinism, running the suite |
 | [Pull requests and CI](pull-requests.md) | `PR` | Commits, PR titles and descriptions, CI gates, review handling, definition of done |
 
@@ -36,7 +36,7 @@ Reviewers and authors can use this list before approving or requesting review.
 
 1. Is every network call going through `APIClient` inside a service (`NET-1`, `NET-2`)?
 2. Does the change reuse an existing component instead of adding a parallel one (`ARCH-3`, `UI-3`, `UI-4`)?
-3. Are all user-visible strings R.swift keys in the module's `en.lproj/Localizable.strings` (`L10N-1`, `L10N-2`)?
+3. Are all user-visible strings keys of the module's `Resources/Localizable.xcstrings`, read through their generated symbols (`L10N-1`, `L10N-2`)?
 4. Is the new UI SwiftUI with `@Observable` state and async/await (`SWIFT-1`, `SWIFT-2`, `UI-1`)?
 5. Does every new screen handle loading, empty and failure states, and is it accessible with large text and VoiceOver (`UI-8`, `UI-9`)?
 6. Does a test fail without the change, and does the full suite pass (`TEST-1` to `TEST-4`)?
