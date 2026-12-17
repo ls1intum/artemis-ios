@@ -254,7 +254,7 @@ extension ConversationInfoSheetViewModel {
     func sendMessageToUser(with login: String, navigationController: NavigationController, completion: @escaping () -> Void) {
         isLoading = true
         Task {
-            let messageCellModel = MessageCellModel(course: course, conversationPath: nil, isHeaderVisible: false, roundBottomCorners: false, retryButtonAction: {})
+            let messageCellModel = MessageCellModel(course: course, conversationPath: nil)
             if let conversation = await messageCellModel.getOneToOneChatOrCreate(login: login) {
                 navigationController.goToCourseConversation(courseId: course.id, conversation: conversation)
                 completion()

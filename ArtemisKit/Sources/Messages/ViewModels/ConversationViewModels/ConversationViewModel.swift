@@ -64,18 +64,7 @@ class ConversationViewModel: BaseViewModel {
     var isLoadingMessages = true
 
     var isAllowedToPost: Bool {
-        guard let channel = conversation.baseConversation as? Channel else {
-            return true
-        }
-        // Channel is archived
-        if channel.isArchived ?? false {
-            return false
-        }
-        // Channel is announcement channel and current user is not instructor
-        if channel.isAnnouncementChannel ?? false && !(channel.hasChannelModerationRights ?? false) {
-            return false
-        }
-        return true
+        conversation.isAllowedToPost
     }
 
     @ObservationIgnored var shouldScrollToId: String?

@@ -1882,6 +1882,17 @@
         }
       }
     },
+    "noForwardTargets" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No conversations you can post in"
+          }
+        }
+      }
+    },
     "noMessageToMarkAsUnread" : {
       "extractionState" : "manual",
       "localizations" : {
