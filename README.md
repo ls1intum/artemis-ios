@@ -131,7 +131,7 @@ Keep the table current. When you add a feature here, change its row in the same 
 ## Getting started
 
 1. Install Xcode 27 or newer and open `Artemis.xcodeproj`.
-2. Select the `Artemis` scheme and an iOS 26 simulator, then run. The first build resolves the Swift packages and runs the R.swift build plugin. Xcode asks you to trust the plugins and macros once. From the command line pass `-skipMacroValidation -skipPackagePluginValidation`.
+2. Select the `Artemis` scheme and an iOS 26 simulator, then run. The first build resolves the Swift packages. Xcode asks you to trust the plugins and macros once. From the command line pass `-skipMacroValidation -skipPackagePluginValidation`.
 3. Choose an Artemis instance on the login screen. For a local server pick **custom** and enter its URL. The [Artemis documentation](https://docs.artemis.tum.de) explains how to run a server locally.
 
 Push notifications and the widget need the signing configuration of the team. Everything else runs without it, so use a simulator and `CODE_SIGNING_ALLOWED=NO` for local work.

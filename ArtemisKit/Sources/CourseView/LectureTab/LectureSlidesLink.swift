@@ -1,5 +1,4 @@
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -15,9 +14,9 @@ struct LectureSlidesLink: View {
             NavigationLink {
                 LectureAttachmentSheet(attachment: attachment, identity: identity, visibleSlideNumbers: visibleSlideNumbers,
                                        studentVersion: studentVersion)
-                    .navigationTitle(attachment.name ?? R.string.localizable.lectureSlides())
+                    .navigationTitle(attachment.name ?? String(localized: .lectureSlides))
             } label: {
-                Label(R.string.localizable.lectureSlides(), systemImage: "doc.richtext")
+                Label(.lectureSlides, systemImage: "doc.richtext")
             }
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)

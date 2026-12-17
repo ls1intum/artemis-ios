@@ -5,7 +5,6 @@
 //  Created by Anian Schleyer on 09.11.24.
 //
 
-import RswiftResources
 import SwiftUI
 
 struct SendMessageImagePickerView: View {
@@ -17,7 +16,7 @@ struct SendMessageImagePickerView: View {
     }
 
     var body: some View {
-        Button(R.string.localizable.uploadImage(), systemImage: "photo.fill") {
+        Button(.uploadImage, systemImage: "photo.fill") {
             viewModel.isImagePickerPresented = true
         }
     }

@@ -8,7 +8,6 @@
 import Common
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 import UserStore
@@ -53,7 +52,7 @@ public struct AskIrisButton: View {
                             Image(systemName: "eyes")
                         }
                     }
-                    Text(R.string.localizable.askIris())
+                    Text(.askIris)
                 }
                 .frame(maxWidth: .infinity)
             }

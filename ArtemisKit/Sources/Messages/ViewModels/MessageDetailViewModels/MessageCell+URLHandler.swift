@@ -10,7 +10,6 @@ import DesignLibrary
 import Foundation
 import Faq
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 import UserStore
@@ -169,19 +168,19 @@ private struct MessageURLHandlerViewModifier: ViewModifier {
                                                 externalLinkOpener: externalLinkOpener)))
             .overlay(alignment: .topTrailing) {
                 if cellViewModel.lectureReferenceLookup?.loading == true {
-                    ProgressView().accessibilityLabel(R.string.localizable.openingLecture())
+                    ProgressView().accessibilityLabel(String(localized: .openingLecture))
                 }
             }
             .onDisappear { cellViewModel.lectureReferenceLookup?.cancel() }
-            .alert(R.string.localizable.lectureCouldNotBeOpened(), isPresented: Binding(
+            .alert(String(localized: .lectureCouldNotBeOpened), isPresented: Binding(
                 get: { cellViewModel.lectureReferenceLookup?.failure != nil },
                 set: { if !$0 { cellViewModel.lectureReferenceLookup?.failure = nil } }
             )) {
-                Button(R.string.localizable.retry()) {
+                Button(.retry) {
                     if let lookup = cellViewModel.lectureReferenceLookup { Task { await lookup.retry() } }
                 }
-                Button(R.string.localizable.openLectures()) { cellViewModel.lectureReferenceLookup?.showLectures() }
-                Button(R.string.localizable.cancel(), role: .cancel) { cellViewModel.lectureReferenceLookup?.failure = nil }
+                Button(.openLectures) { cellViewModel.lectureReferenceLookup?.showLectures() }
+                Button(.cancel, role: .cancel) { cellViewModel.lectureReferenceLookup?.failure = nil }
             } message: {
                 Text(cellViewModel.lectureReferenceLookup?.failure?.message ?? "")
             }

@@ -24,7 +24,7 @@ Sources/<Module>/
 │   └── <Name>ServiceImpl.swift   APIClient implementation
 ├── ViewModels/
 ├── Views/
-└── Resources/en.lproj/Localizable.strings
+└── Resources/Localizable.xcstrings
 ```
 
 ## Core modules

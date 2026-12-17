@@ -1,4 +1,3 @@
-import RswiftResources
 import SwiftUI
 import SharedModels
 import DesignLibrary
@@ -17,7 +16,7 @@ public struct CourseRegistrationView: View {
                 } content: { registrableCourses in
                     if registrableCourses.isEmpty {
                         ContentUnavailableView(
-                            R.string.localizable.course_registration_no_course_available(),
+                            String(localized: .courseRegistrationNoCourseAvailable),
                             systemImage: "graduationcap")
                     } else {
                         ForEach(registrableCourses) { semesterCourse in
@@ -40,11 +39,11 @@ public struct CourseRegistrationView: View {
             }
             .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
             .loadingIndicator(isLoading: $viewModel.isLoading)
-            .navigationTitle(R.string.localizable.course_registration_title())
+            .navigationTitle(.courseRegistrationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button(R.string.localizable.cancel()) {
+                    Button(.cancel) {
                         dismiss()
                     }
                 }
@@ -79,7 +78,7 @@ private struct CourseRegistrationListCell: View {
 
                 HStack {
                     Spacer()
-                    Button(R.string.localizable.course_registration_register_button()) {
+                    Button(.courseRegistrationRegisterButton) {
                         showSignUpAlert = true
                     }
                     .buttonStyle(ArtemisButton())
@@ -89,14 +88,14 @@ private struct CourseRegistrationListCell: View {
             .padding(.m)
             .frame(maxWidth: .infinity)
             .cardModifier()
-            .alert(R.string.localizable.course_registration_sign_up_dialog_message(), isPresented: $showSignUpAlert, actions: {
-                Button(R.string.localizable.confirm()) {
+            .alert(String(localized: .courseRegistrationSignUpDialogMessage), isPresented: $showSignUpAlert, actions: {
+                Button(.confirm) {
                     viewModel.isLoading = true
                     Task {
                         await viewModel.signUpForCourse(course)
                     }
                 }
-                Button(R.string.localizable.cancel(), role: .cancel) {
+                Button(.cancel, role: .cancel) {
                     showSignUpAlert = false
                 }
             })

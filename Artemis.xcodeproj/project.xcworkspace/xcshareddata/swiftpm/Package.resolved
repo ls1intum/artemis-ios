@@ -1,13 +1,13 @@
 {
-  "originHash" : "1c152fd604ca83aade51efc890ce027b45fea525cb645713c6227827f891c499",
+  "originHash" : "67c30ee31118f3556266927030f71d2f82fb322af4ba8d9d55cece02e320084d",
   "pins" : [
     {
       "identity" : "artemis-ios-core-modules",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ls1intum/artemis-ios-core-modules",
       "state" : {
-        "revision" : "ac1ad65cdd2169e95291889041831b79a72aed36",
-        "version" : "26.0.2"
+        "revision" : "6c680ea1f27f1b729502c63a4a63f86ed42845b4",
+        "version" : "26.1.0"
       }
     },
     {
@@ -53,15 +53,6 @@
       "state" : {
         "revision" : "5b72eb9a6b23b1fec439d9a0bf38f115400421f9",
         "version" : "6.4.0"
-      }
-    },
-    {
-      "identity" : "r.swift",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/mac-cain13/R.swift.git",
-      "state" : {
-        "revision" : "a9abc6b0afe0fc4a5a71e1d7d2872143dff2d2f1",
-        "version" : "7.8.0"
       }
     },
     {
@@ -197,15 +188,6 @@
       "state" : {
         "revision" : "8cba041db09596183331d123f337d0eb2e6e8e91",
         "version" : "2.1.1"
-      }
-    },
-    {
-      "identity" : "xcodeedit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/tomlokhorst/XcodeEdit",
-      "state" : {
-        "revision" : "0e550cdee72844b35431afc3a1e176042be6d0f0",
-        "version" : "2.13.0"
       }
     },
     {

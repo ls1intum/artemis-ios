@@ -1,7 +1,6 @@
 import AVKit
 import DesignLibrary
 import Extensions
-import RswiftResources
 import SharedModels
 import SwiftUI
 import UserStore
@@ -34,16 +33,16 @@ struct LectureVideoContent: View {
                     if let player = playback.player { LectureVideoPlayer(player: player, playback: playback) }
                     switch playback.state {
                     case .loading:
-                        ProgressView(R.string.localizable.videoLoading())
+                        ProgressView(String(localized: .videoLoading))
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background(.background)
                     case .failed(let message):
                         ContentUnavailableView {
-                            Label(R.string.localizable.videoCouldNotBePlayed(), systemImage: "video.slash")
+                            Label(.videoCouldNotBePlayed, systemImage: "video.slash")
                         } description: {
                             Text(message)
                         } actions: {
-                            Button(R.string.localizable.retry()) { Task { await playback.load() } }
+                            Button(.retry) { Task { await playback.load() } }
                         }
                         .background(.background)
                     case .ready: EmptyView()
@@ -63,13 +62,13 @@ struct LectureVideoContent: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding()
                         }
-                        .navigationTitle(R.string.localizable.aboutVideo())
+                        .navigationTitle(.aboutVideo)
                     } label: {
-                        Label(R.string.localizable.aboutVideo(), systemImage: "info.circle")
+                        Label(.aboutVideo, systemImage: "info.circle")
                     }
                 }
                 if sessionValid {
-                    Link(destination: videoSource) { Label(R.string.localizable.openInBrowser(), systemImage: "safari") }
+                    Link(destination: videoSource) { Label(.openInBrowser, systemImage: "safari") }
                 }
             }
         }
@@ -166,13 +165,13 @@ private struct LectureProviderContent: View {
     var body: some View {
         ZStack {
             LectureProviderPlayer(url: url, active: active, playback: playback, loading: $loading, failed: $failed).id(attempt)
-            if loading { ProgressView(R.string.localizable.providerLoading()) }
+            if loading { ProgressView(String(localized: .providerLoading)) }
             if failed {
                 VStack(spacing: 12) {
-                    Label(R.string.localizable.providerCouldNotBeOpened(), systemImage: "network.slash").font(.headline)
-                    Text(R.string.localizable.providerTryAgain())
+                    Label(.providerCouldNotBeOpened, systemImage: "network.slash").font(.headline)
+                    Text(.providerTryAgain)
                         .font(.callout).multilineTextAlignment(.center)
-                    Button(R.string.localizable.retry()) { loading = true; failed = false; attempt = UUID() }
+                    Button(.retry) { loading = true; failed = false; attempt = UUID() }
                 }
                 .padding()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

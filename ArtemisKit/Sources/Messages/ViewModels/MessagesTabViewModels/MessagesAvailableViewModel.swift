@@ -9,7 +9,6 @@ import APIClient
 import Common
 import Foundation
 import Observation
-import RswiftResources
 import Navigation
 import SharedModels
 import SwiftUI
@@ -255,7 +254,7 @@ class MessagesAvailableViewModel: BaseViewModel {
             presentError(userFacingError: error)
         case .done(let messages):
             guard let message = newestMessageOfOthers(in: messages) else {
-                presentError(userFacingError: UserFacingError(title: R.string.localizable.noMessageToMarkAsUnread()))
+                presentError(userFacingError: UserFacingError(title: String(localized: .noMessageToMarkAsUnread)))
                 return
             }
             await markAsUnread(message, in: conversationId)
