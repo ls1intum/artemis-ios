@@ -8,7 +8,6 @@
 import Foundation
 import APIClient
 import Common
-import RswiftResources
 import SharedModels
 import UserStore
 
@@ -407,7 +406,7 @@ struct MessagesServiceImpl: MessagesService {
            // Check file size limit
            let maxFileSize = 5 * 1024 * 1024
            if file.count > maxFileSize {
-               return .failure(error: .init(title: R.string.localizable.fileTooBigToUpload()))
+               return .failure(error: .init(title: String(localized: .fileTooBigToUpload)))
            }
 
            var request = MultipartFormDataRequest(path: "api/core/files/courses/\(courseId)/conversations/\(conversationId)")
@@ -1068,7 +1067,7 @@ struct MessagesServiceImpl: MessagesService {
 
     func editConversation(for courseId: Int, conversation: Conversation, newName: String?, newTopic: String?, newDescription: String?) async -> DataState<Conversation> {
         guard let typePath = conversation.baseConversation.type.path else {
-            return .failure(error: UserFacingError(title: R.string.localizable.unsupportedConversationType()))
+            return .failure(error: UserFacingError(title: String(localized: .unsupportedConversationType)))
         }
 
         let result = await client.sendRequest(

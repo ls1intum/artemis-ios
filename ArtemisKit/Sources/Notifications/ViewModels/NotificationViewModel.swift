@@ -8,7 +8,6 @@
 import Common
 import DesignLibrary
 import Observation
-import RswiftResources
 import SwiftUI
 import UserStore
 
@@ -64,9 +63,9 @@ enum NotificationFilter: FilterPicker {
     var displayName: String {
         switch self {
         case .general:
-            R.string.localizable.general()
+            String(localized: .general)
         case .communication:
-            R.string.localizable.communication()
+            String(localized: .communication)
         }
     }
 

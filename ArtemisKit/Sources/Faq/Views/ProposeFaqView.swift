@@ -7,7 +7,6 @@
 
 import Common
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -18,17 +17,17 @@ struct ProposeFaqView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(R.string.localizable.question()) {
-                    TextField(R.string.localizable.question(), text: $viewModel.proposedFaq.questionTitle)
+                Section(.question) {
+                    TextField(String(localized: .question), text: $viewModel.proposedFaq.questionTitle)
                 }
-                Section(R.string.localizable.answer()) {
-                    TextField(R.string.localizable.answer(), text: $viewModel.proposedFaq.questionAnswer)
+                Section(.answer) {
+                    TextField(String(localized: .answer), text: $viewModel.proposedFaq.questionAnswer)
                 }
                 Section {
                     proposeButton
                 }
             }
-            .navigationTitle(R.string.localizable.proposeFaq())
+            .navigationTitle(.proposeFaq)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .cancel) {
@@ -51,7 +50,7 @@ struct ProposeFaqView: View {
     }
 
     var proposeButton: some View {
-        Button(R.string.localizable.propose(), role: .confirm) {
+        Button(.propose, role: .confirm) {
             Task {
                 await viewModel.proposeFaq()
             }

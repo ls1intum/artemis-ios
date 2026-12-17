@@ -1,6 +1,5 @@
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SwiftUI
 
 /// The marker of a slide or video position that Iris pointed at. It opens the lecture
@@ -33,17 +32,17 @@ struct IrisPointOutMarkerView: View {
         let unit = pointOut.lectureUnitName
         switch (pointOut.labelledPosition, unit) {
         case let (.page(page), unit?):
-            return R.string.localizable.pointOutPageInUnit(page, unit)
+            return String(localized: .pointOutPageInUnit(page, unit))
         case let (.page(page), nil):
-            return R.string.localizable.pointOutPage(page)
+            return String(localized: .pointOutPage(page))
         case let (.timestamp(seconds), unit?):
-            return R.string.localizable.pointOutTimestampInUnit(seconds.formattedPosition, unit)
+            return String(localized: .pointOutTimestampInUnit(seconds.formattedPosition, unit))
         case let (.timestamp(seconds), nil):
-            return R.string.localizable.pointOutTimestamp(seconds.formattedPosition)
+            return String(localized: .pointOutTimestamp(seconds.formattedPosition))
         case let (.pageAndTimestamp(page, seconds), unit?):
-            return R.string.localizable.pointOutPageAndTimestampInUnit(page, seconds.formattedPosition, unit)
+            return String(localized: .pointOutPageAndTimestampInUnit(page, seconds.formattedPosition, unit))
         case let (.pageAndTimestamp(page, seconds), nil):
-            return R.string.localizable.pointOutPageAndTimestamp(page, seconds.formattedPosition)
+            return String(localized: .pointOutPageAndTimestamp(page, seconds.formattedPosition))
         }
     }
 }

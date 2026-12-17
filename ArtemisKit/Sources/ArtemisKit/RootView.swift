@@ -7,7 +7,6 @@ import Login
 import Messages
 import Navigation
 import PushNotifications
-import RswiftResources
 import SwiftUI
 import SwiftyBeaver
 
@@ -51,12 +50,12 @@ public struct RootView: View {
         .onOpenURL { url in
             DeeplinkHandler.shared.receive(url: url)
         }
-        .alert(R.string.localizable.deeplinkNotSupported(), isPresented: Bindable(navigationController).showDeeplinkNotSupported, actions: {
-            Button(R.string.localizable.ok(), role: .cancel) {
+        .alert(String(localized: .deeplinkNotSupported), isPresented: Bindable(navigationController).showDeeplinkNotSupported, actions: {
+            Button(.ok, role: .cancel) {
                 navigationController.showDeeplinkNotSupported = false
             }
             if let url = navigationController.notSupportedUrl {
-                Button(R.string.localizable.openInBrowser()) {
+                Button(.openInBrowser) {
                     UIApplication.shared.open(url)
                 }
             }

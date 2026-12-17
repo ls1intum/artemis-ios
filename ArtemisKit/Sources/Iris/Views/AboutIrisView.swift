@@ -6,7 +6,6 @@
 //
 
 import DesignLibrary
-import RswiftResources
 import SwiftUI
 
 /// Native counterpart to the web client's "About Iris" modal.
@@ -19,21 +18,21 @@ struct AboutIrisView: View {
                 VStack(alignment: .leading, spacing: .l) {
                     header
                     Divider()
-                    section(title: R.string.localizable.aboutIrisWhatIrisCanDo(),
+                    section(title: String(localized: .aboutIrisWhatIrisCanDo),
                             cards: FeatureCard.whatIrisCanDo)
                     Divider()
-                    section(title: R.string.localizable.aboutIrisWhatToExpect(),
+                    section(title: String(localized: .aboutIrisWhatToExpect),
                             cards: FeatureCard.whatToExpect)
                     Divider()
                     section(cards: FeatureCard.privacy)
                 }
                 .padding(.l)
             }
-            .navigationTitle(R.string.localizable.aboutIris())
+            .navigationTitle(.aboutIris)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(R.string.localizable.close()) { dismiss() }
+                    Button(.close) { dismiss() }
                 }
             }
         }
@@ -47,12 +46,12 @@ struct AboutIrisView: View {
                 .frame(width: 72, height: 72)
                 .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
             VStack(spacing: .s) {
-                Text(R.string.localizable.aboutIrisMeetIris())
+                Text(.aboutIrisMeetIris)
                     .font(.title2.bold())
-                Text(R.string.localizable.aboutIrisSubtitle())
+                Text(.aboutIrisSubtitle)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Text(R.string.localizable.aboutIrisDescription())
+                Text(.aboutIrisDescription)
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -95,37 +94,37 @@ private struct FeatureCard: Identifiable {
 private extension FeatureCard {
     static var whatIrisCanDo: [FeatureCard] {
         [
-            FeatureCard(title: R.string.localizable.aboutIrisContextAwareTitle(),
-                        description: R.string.localizable.aboutIrisContextAwareDescription(),
+            FeatureCard(title: String(localized: .aboutIrisContextAwareTitle),
+                        description: String(localized: .aboutIrisContextAwareDescription),
                         systemName: "brain", tint: Color.Artemis.artemisBlue),
-            FeatureCard(title: R.string.localizable.aboutIrisGuidedLearningTitle(),
-                        description: R.string.localizable.aboutIrisGuidedLearningDescription(),
+            FeatureCard(title: String(localized: .aboutIrisGuidedLearningTitle),
+                        description: String(localized: .aboutIrisGuidedLearningDescription),
                         systemName: "lightbulb", tint: Color.Artemis.artemisBlue),
-            FeatureCard(title: R.string.localizable.aboutIrisFeedbackHelpsTitle(),
-                        description: R.string.localizable.aboutIrisFeedbackHelpsDescription(),
+            FeatureCard(title: String(localized: .aboutIrisFeedbackHelpsTitle),
+                        description: String(localized: .aboutIrisFeedbackHelpsDescription),
                         systemName: "hand.thumbsup", tint: Color.Artemis.artemisBlue)
         ]
     }
 
     static var whatToExpect: [FeatureCard] {
         [
-            FeatureCard(title: R.string.localizable.aboutIrisGuideNotSolveTitle(),
-                        description: R.string.localizable.aboutIrisGuideNotSolveDescription(),
+            FeatureCard(title: String(localized: .aboutIrisGuideNotSolveTitle),
+                        description: String(localized: .aboutIrisGuideNotSolveDescription),
                         systemName: "safari", tint: .indigo),
-            FeatureCard(title: R.string.localizable.aboutIrisStayOnTopicTitle(),
-                        description: R.string.localizable.aboutIrisStayOnTopicDescription(),
+            FeatureCard(title: String(localized: .aboutIrisStayOnTopicTitle),
+                        description: String(localized: .aboutIrisStayOnTopicDescription),
                         systemName: "book", tint: .indigo),
-            FeatureCard(title: R.string.localizable.aboutIrisOwnYourWorkTitle(),
-                        description: R.string.localizable.aboutIrisOwnYourWorkDescription(),
+            FeatureCard(title: String(localized: .aboutIrisOwnYourWorkTitle),
+                        description: String(localized: .aboutIrisOwnYourWorkDescription),
                         systemName: "person", tint: .indigo)
         ]
     }
 
     static var privacy: [FeatureCard] {
         [
-            FeatureCard(title: R.string.localizable.aboutIrisPrivacyTitle(),
-                        description: R.string.localizable.aboutIrisPrivacyDescription(),
-                        footNote: R.string.localizable.aboutIrisPrivacyDisclaimer(),
+            FeatureCard(title: String(localized: .aboutIrisPrivacyTitle),
+                        description: String(localized: .aboutIrisPrivacyDescription),
+                        footNote: String(localized: .aboutIrisPrivacyDisclaimer),
                         systemName: "lock.shield", tint: .green)
         ]
     }

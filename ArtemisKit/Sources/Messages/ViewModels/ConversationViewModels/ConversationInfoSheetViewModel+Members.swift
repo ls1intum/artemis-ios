@@ -6,7 +6,6 @@
 import APIClient
 import Common
 import Foundation
-import RswiftResources
 import SharedModels
 
 /// The member list of the info sheet: who may change which role, the search and the pages, and the changes to the members.
@@ -83,7 +82,7 @@ extension ConversationInfoSheetViewModel {
 
     func removeMemberFromConversation(member: ConversationUser) async {
         guard let username = member.login else {
-            presentError(userFacingError: UserFacingError(title: R.string.localizable.cantRemoveMembers()))
+            presentError(userFacingError: UserFacingError(title: String(localized: .cantRemoveMembers)))
             return
         }
 
@@ -94,7 +93,7 @@ extension ConversationInfoSheetViewModel {
         case .groupChat(let conversation):
             result = await messagesService.removeMembersFromGroupChat(for: course.id, groupChatId: conversation.id, usernames: [username])
         case .oneToOneChat, .unknown:
-            result = .failure(error: UserFacingError(title: R.string.localizable.conversationNotLoaded()))
+            result = .failure(error: UserFacingError(title: String(localized: .conversationNotLoaded)))
         }
 
         switch result {
@@ -112,7 +111,7 @@ extension ConversationInfoSheetViewModel {
     /// of the user themselves, so the conversation is loaded again together with the members.
     func setModeratorRole(_ isModerator: Bool, for member: ConversationUser) async {
         guard let username = member.login, case .channel(let channel) = conversation else {
-            presentError(userFacingError: UserFacingError(title: R.string.localizable.cantChangeModeratorRole()))
+            presentError(userFacingError: UserFacingError(title: String(localized: .cantChangeModeratorRole)))
             return
         }
 

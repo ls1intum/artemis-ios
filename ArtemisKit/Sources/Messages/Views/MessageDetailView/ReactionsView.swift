@@ -7,7 +7,6 @@
 
 import Common
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import Smile
 import SwiftUI
@@ -166,7 +165,7 @@ struct ReactionAuthorsSheet: View {
                     let total = mappedReactions.reduce(0) { partialResult, pair in
                         partialResult + pair.1.count
                     }
-                    Text(key == "All" ? R.string.localizable.all(total) : key)
+                    Text(key == "All" ? String(localized: .all(total)) : key)
                         .containerRelativeFrame(.vertical)
                         .padding(.horizontal, .m)
                         .font(key == "All" ? .body : .title)
