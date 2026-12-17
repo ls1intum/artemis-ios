@@ -16,6 +16,17 @@ final class MemberSearchCalls {
     var queries: [Query] = []
     var results: [Query: [ConversationUser]] = [:]
     var gates: [String: NotificationMuteActionTests.Gate] = [:]
+    /// The conversations the user asked to be removed from, and the server's answer to it.
+    var removals: [Int64] = []
+    var removalResult: NetworkResponse = .success
+    /// Runs when the server has removed the user, before the answer arrives.
+    var onRemoval: (() -> Void)?
+
+    func remove(from conversationId: Int64) -> NetworkResponse {
+        removals.append(conversationId)
+        onRemoval?()
+        return removalResult
+    }
 
     func answer(_ query: Query) async -> DataState<[ConversationUser]> {
         queries.append(query)
@@ -26,7 +37,7 @@ final class MemberSearchCalls {
     }
 }
 
-/// Answers the member requests and nothing else.
+/// Answers the member requests, including the user's own removal when leaving, and nothing else.
 struct MemberSearchService: MessagesService {
     let calls: MemberSearchCalls
 
@@ -61,9 +72,13 @@ struct MemberSearchService: MessagesService {
     func getChannelsOverview(for courseId: Int) async -> DataState<[Channel]> { .loading }
     func getChannelsPublicOverview(for courseId: Int) async -> DataState<[ChannelIdAndNameDTO]> { .loading }
     func addMembersToChannel(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
-    func removeMembersFromChannel(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
+    func removeMembersFromChannel(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse {
+        await calls.remove(from: channelId)
+    }
     func addMembersToGroupChat(for courseId: Int, groupChatId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
-    func removeMembersFromGroupChat(for courseId: Int, groupChatId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
+    func removeMembersFromGroupChat(for courseId: Int, groupChatId: Int64, usernames: [String]) async -> NetworkResponse {
+        await calls.remove(from: groupChatId)
+    }
     func createChannel(for courseId: Int, name: String, description: String?, traits: ConversationTraits) async -> DataState<Channel> { .loading }
     func searchForUsers(for courseId: Int, searchText: String) async -> DataState<[ConversationUser]> { .loading }
     func createGroupChat(for courseId: Int, usernames: [String]) async -> DataState<GroupChat> { .loading }

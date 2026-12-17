@@ -507,6 +507,17 @@
         }
       }
     },
+    "confirmLeaveMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you sure you want to leave '%@'? You will no longer see its messages."
+          }
+        }
+      }
+    },
     "confirmPrivateChannelMessage" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1339,6 +1350,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Joined"
+          }
+        }
+      }
+    },
+    "leave" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave"
           }
         }
       }
