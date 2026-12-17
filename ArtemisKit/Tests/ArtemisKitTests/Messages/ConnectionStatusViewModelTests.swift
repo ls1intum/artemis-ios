@@ -66,6 +66,21 @@ final class ConnectionStatusViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.isConnecting)
     }
 
+    func testDelayThatEndsAsTheConnectionReturnsShowsNoBar() async throws {
+        sleeper.ignoresCancellation = true
+        states.yield(.disconnected)
+        await waitUntil("the delay starts") { [sleeper = sleeper!] in sleeper.requested.count == 1 }
+        let delay = try XCTUnwrap(viewModel.delayTask)
+
+        states.yield(.connected)
+        await waitUntil("the delay is cancelled") { [sleeper = sleeper!] in sleeper.cancelledCount == 1 }
+        // The sleep had already ended when the cancel arrived, so it returns normally.
+        sleeper.elapse()
+        await delay.value
+
+        XCTAssertFalse(viewModel.isConnecting, "The bar must not stay visible while connected")
+    }
+
     func testChangeBetweenConnectingAndDisconnectedKeepsTheDelay() async {
         states.yield(.connecting)
         states.yield(.disconnected)
@@ -85,9 +100,23 @@ final class ConnectionStatusViewModelTests: XCTestCase {
 private final class ManualSleep {
     private(set) var requested: [Duration] = []
     private(set) var cancelledCount = 0
+    /// Makes the sleep return normally after a cancel, like a sleep that ended just before it.
+    @ObservationIgnored var ignoresCancellation = false
     @ObservationIgnored private var pending: [AsyncStream<Void>.Continuation] = []
+    @ObservationIgnored private var held: [CheckedContinuation<Void, Never>] = []
 
     func sleep(for duration: Duration) async throws {
+        if ignoresCancellation {
+            requested.append(duration)
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { held.append($0) }
+            } onCancel: {
+                Task { @MainActor in
+                    self.cancelledCount += 1
+                }
+            }
+            return
+        }
         let (stream, continuation) = AsyncStream.makeStream(of: Void.self)
         pending.append(continuation)
         requested.append(duration)
@@ -104,5 +133,7 @@ private final class ManualSleep {
     func elapse() {
         pending.forEach { $0.finish() }
         pending = []
+        held.forEach { $0.resume() }
+        held = []
     }
 }

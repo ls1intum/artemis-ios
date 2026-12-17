@@ -16,10 +16,11 @@ import Observation
 final class ConnectionStatusViewModel {
     private(set) var isConnecting = false
 
-    @ObservationIgnored private let connectionStates: @MainActor () -> AsyncStream<ArtemisStompConnectionState>
-    @ObservationIgnored private let delay: Duration
-    @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
-    @ObservationIgnored private var delayTask: Task<Void, Never>?
+    private let connectionStates: @MainActor () -> AsyncStream<ArtemisStompConnectionState>
+    private let delay: Duration
+    private let sleep: @Sendable (Duration) async throws -> Void
+    /// The running delay before the bar appears. `nil` while none runs.
+    @ObservationIgnored private(set) var delayTask: Task<Void, Never>?
 
     init(
         connectionStates: @escaping @MainActor () -> AsyncStream<ArtemisStompConnectionState> = {
@@ -55,6 +56,11 @@ final class ConnectionStatusViewModel {
                         try await sleep(delay)
                     } catch {
                         // Cancelled because the connection came back or the screen went away.
+                        return
+                    }
+                    // A sleep that ended just as the connection came back returns normally after the cancel. The bar
+                    // would then stay, because the state is published only when it changes.
+                    guard !Task.isCancelled else {
                         return
                     }
                     self?.delayElapsed()
