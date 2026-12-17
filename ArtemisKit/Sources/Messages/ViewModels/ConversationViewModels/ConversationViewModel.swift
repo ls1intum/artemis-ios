@@ -79,6 +79,15 @@ class ConversationViewModel: BaseViewModel {
         return true
     }
 
+    /// What an empty conversation says below its title. It invites to write the first message only where the user may
+    /// post, which excludes students in announcement channels and everyone in archived channels.
+    var emptyStateDescription: String? {
+        guard filter.selectedFilter == "all" else {
+            return R.string.localizable.noMatchingMessages()
+        }
+        return isAllowedToPost ? R.string.localizable.noMessagesDescription() : nil
+    }
+
     @ObservationIgnored var shouldScrollToId: String?
     @ObservationIgnored var socketTask: Task<Void, Never>?
     @ObservationIgnored private(set) var ownMessageTask: Task<Void, Never>?

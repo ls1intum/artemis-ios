@@ -43,10 +43,7 @@ public struct ConversationView: View {
                     ContentUnavailableView(
                         R.string.localizable.noMessages(),
                         systemImage: "bubble.right",
-                        description:
-                            viewModel.filter.selectedFilter == "all" ?
-                                Text(R.string.localizable.noMessagesDescription()) :
-                                Text(R.string.localizable.noMatchingMessages())
+                        description: viewModel.emptyStateDescription.map { Text($0) }
                     )
                 }
                 .defaultScrollAnchor(.center)
