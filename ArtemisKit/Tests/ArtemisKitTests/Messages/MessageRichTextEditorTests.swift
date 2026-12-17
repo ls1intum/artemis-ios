@@ -335,8 +335,10 @@ final class MessageRichTextEditorTests: XCTestCase {
         coordinator.textViewDidChange(editor)
         XCTAssertEqual(document.markdown, "First pending")
     }
+}
 
-    private func hostRebindingEditor(_ document: MessageEditorDocument, isFocused: Bool = false) async throws
+extension MessageRichTextEditorTests {
+    func hostRebindingEditor(_ document: MessageEditorDocument, isFocused: Bool = false) async throws
         -> (UIHostingController<RebindingEditorHarness>, UIWindow) {
         let window = try makeTestWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
         let appeared = expectation(description: "Rebinding editor appeared")
@@ -352,7 +354,7 @@ final class MessageRichTextEditorTests: XCTestCase {
         return (host, window)
     }
 
-    private func updateRebindingEditor(_ host: UIHostingController<RebindingEditorHarness>) async {
+    func updateRebindingEditor(_ host: UIHostingController<RebindingEditorHarness>) async {
         let updated = expectation(description: "Rebinding editor updated")
         DispatchQueue.main.async {
             _ = host.sizeThatFits(in: CGSize(width: 390, height: 600))
@@ -362,7 +364,7 @@ final class MessageRichTextEditorTests: XCTestCase {
         await fulfillment(of: [updated], timeout: 15)
     }
 
-    private func findEditor(in view: UIView) -> MessageComposerTextView? {
+    func findEditor(in view: UIView) -> MessageComposerTextView? {
         if let editor = view as? MessageComposerTextView { return editor }
         return view.subviews.lazy.compactMap { self.findEditor(in: $0) }.first
     }
@@ -374,7 +376,7 @@ final class MessageRichTextEditorTests: XCTestCase {
     }
 }
 
-private struct RebindingEditorHarness: View {
+struct RebindingEditorHarness: View {
     let document: MessageEditorDocument
     var isFocused = false
     var appeared: () -> Void = {}

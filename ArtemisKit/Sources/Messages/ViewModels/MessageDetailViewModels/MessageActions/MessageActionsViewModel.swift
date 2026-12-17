@@ -6,6 +6,7 @@
 //
 
 import Common
+import Extensions
 import Foundation
 import Navigation
 import SharedModels
@@ -20,6 +21,10 @@ class MessageActionsViewModel {
 
     var showForwardSheet = false
     var selectedConversation: Conversation?
+    /// Whether a target is chosen. Without one, sending would do nothing.
+    var canForward: Bool {
+        selectedConversation != nil
+    }
     var allConversations: DataState<[Conversation]> = .loading
 
     var showDeleteAlert = false
@@ -215,9 +220,18 @@ class MessageActionsViewModel {
         return true
     }
 
+    /// Loads the conversations that a message can be forwarded to, which are those the user may post in.
     func loadConversations() async {
-        let service = MessagesServiceFactory.shared
-        allConversations = await service.getConversations(for: conversationViewModel.course.id)
+        let service = conversationViewModel.messagesService
+        allConversations = await service.getConversations(for: conversationViewModel.course.id).map { conversations in
+            conversations.filter(\.isAllowedToPost)
+        }
+    }
+
+    /// Preselects the conversation of the message as the target, unless the user may not post in it.
+    func preselectCurrentConversation() {
+        let conversation = conversationViewModel.conversation
+        selectedConversation = conversation.isAllowedToPost ? conversation : nil
     }
 }
 
