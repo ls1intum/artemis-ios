@@ -1,4 +1,3 @@
-import RswiftResources
 import SharedModels
 import XCTest
 @testable import Messages
@@ -25,7 +24,7 @@ final class ConversationEmptyStateTests: XCTestCase {
     func testAChannelInvitesToWriteTheFirstMessage() throws {
         let viewModel = try makeViewModel()
 
-        XCTAssertEqual(viewModel.emptyStateDescription, R.string.localizable.noMessagesDescription())
+        XCTAssertEqual(viewModel.emptyStateDescription, String(localized: .noMessagesDescription))
     }
 
     func testAnAnnouncementChannelDoesNotInviteAStudentToWrite() throws {
@@ -37,7 +36,7 @@ final class ConversationEmptyStateTests: XCTestCase {
     func testAnAnnouncementChannelInvitesItsModeratorsToWrite() throws {
         let viewModel = try makeViewModel(isAnnouncementChannel: true, hasModerationRights: true)
 
-        XCTAssertEqual(viewModel.emptyStateDescription, R.string.localizable.noMessagesDescription())
+        XCTAssertEqual(viewModel.emptyStateDescription, String(localized: .noMessagesDescription))
     }
 
     func testAnArchivedChannelDoesNotInviteToWrite() throws {
@@ -50,6 +49,6 @@ final class ConversationEmptyStateTests: XCTestCase {
         let viewModel = try makeViewModel(isAnnouncementChannel: true)
         viewModel.filter.selectedFilter = MessageRequestFilter().filters[0].name
 
-        XCTAssertEqual(viewModel.emptyStateDescription, R.string.localizable.noMatchingMessages())
+        XCTAssertEqual(viewModel.emptyStateDescription, String(localized: .noMatchingMessages))
     }
 }

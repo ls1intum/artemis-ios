@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import RswiftResources
 import UniformTypeIdentifiers
 import Common
 import SwiftUI
@@ -69,7 +68,7 @@ final class SendMessageUploadFileViewModel: UploadViewModel {
             let fileName = url.lastPathComponent
             handleFileSelection(fileData: fileData, fileName: fileName)
         } catch {
-            uploadState = .failed(error: .init(title: R.string.localizable.fileReadFailed()))
+            uploadState = .failed(error: .init(title: String(localized: .fileReadFailed)))
         }
     }
 
@@ -80,7 +79,7 @@ final class SendMessageUploadFileViewModel: UploadViewModel {
 
         if fileData.count > 5 * 1024 * 1024 {
             uploadState = .failed(
-                error: .init(title: R.string.localizable.fileTooLarge())
+                error: .init(title: String(localized: .fileTooLarge))
             )
             return
         }
@@ -88,7 +87,7 @@ final class SendMessageUploadFileViewModel: UploadViewModel {
         let fileExtension = (fileName as NSString).pathExtension.lowercased()
         guard Self.allowedFileTypes.contains(where: { $0.preferredFilenameExtension == fileExtension }) else {
             uploadState = .failed(
-                error: .init(title: R.string.localizable.fileTypeNotSupported(fileExtension))
+                error: .init(title: String(localized: .fileTypeNotSupported(fileExtension)))
             )
             return
         }

@@ -7,7 +7,6 @@
 
 import Foundation
 import Common
-import RswiftResources
 import SharedModels
 import Observation
 
@@ -53,7 +52,7 @@ class CreateChatViewModel: BaseViewModel {
         let usernames = selectedUsers.compactMap { $0.login }
 
         if usernames.isEmpty {
-            presentError(userFacingError: UserFacingError(title: R.string.localizable.selectAtLeastOneUser()))
+            presentError(userFacingError: UserFacingError(title: String(localized: .selectAtLeastOneUser)))
             return nil
         }
 
@@ -109,7 +108,7 @@ class CreateChatViewModel: BaseViewModel {
                 return true
             }
         default:
-            presentError(userFacingError: UserFacingError(title: R.string.localizable.cantAddUserToThisConversation()))
+            presentError(userFacingError: UserFacingError(title: String(localized: .cantAddUserToThisConversation)))
             return false
         }
     }

@@ -30,7 +30,7 @@ The app targets iOS 26 and later and is built to look and behave like a current 
 **UI-8 Handle every state.** A screen that loads data MUST define its loading, empty, content and failure states, and the failure state MUST offer a retry (`DataStateView` provides this). Use `ContentUnavailableView` for empty results and unavailable content. A button that starts a request MUST be disabled or show progress while the request runs, so that it cannot be sent twice.
 
 **UI-9 Accessibility is part of the feature.**
-- Every control and every image that carries meaning has an accessibility label that comes from an R.swift string (`L10N-2`). Decorative images are hidden from VoiceOver.
+- Every control and every image that carries meaning has an accessibility label that comes from a String Catalog symbol (`L10N-2`). Decorative images are hidden from VoiceOver.
 - Text uses Dynamic Type text styles (`.font(.body)`, `.headline`). Do not set fixed point sizes. Layouts MUST remain usable at the largest accessibility size, and the content MUST scroll instead of being clipped.
 - Tap targets are at least 44 × 44 points (`.buttonMinSize`).
 - Never convey information by color alone. Add text, a symbol or an accessibility value.

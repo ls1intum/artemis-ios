@@ -21,8 +21,7 @@ let package = Package(
         .package(url: "https://github.com/onmyway133/Smile", revision: "6bacbf7"),
 //        .package(url: "https://github.com/ls1intum/apollon-ios-module", .upToNextMajor(from: "1.0.9")), // Disabled because not working
 //        .package(url: "https://github.com/ls1intum/artemis-ios-core-modules", .upToNextMajor(from: "21.1.0")),
-        .package(url: "https://github.com/ls1intum/artemis-ios-core-modules", .upToNextMajor(from: "26.0.2")),
-        .package(url: "https://github.com/mac-cain13/R.swift.git", from: "7.8.0")
+        .package(url: "https://github.com/ls1intum/artemis-ios-core-modules", .upToNextMajor(from: "26.1.0"))
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
@@ -39,9 +38,6 @@ let package = Package(
                 "Notifications",
                 .product(name: "Login", package: "artemis-ios-core-modules"),
                 .product(name: "ProfileInfo", package: "artemis-ios-core-modules")
-            ],
-            plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
             ]),
         .target(
             name: "Calendar",
@@ -50,22 +46,14 @@ let package = Package(
                 .product(name: "APIClient", package: "artemis-ios-core-modules"),
                 .product(name: "DesignLibrary", package: "artemis-ios-core-modules"),
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
-                .product(name: "SharedServices", package: "artemis-ios-core-modules"),
-                .product(name: "RswiftLibrary", package: "R.swift")
-            ],
-            plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
+                .product(name: "SharedServices", package: "artemis-ios-core-modules")
             ]),
         .target(
             name: "CourseRegistration",
             dependencies: [
                 .product(name: "APIClient", package: "artemis-ios-core-modules"),
                 .product(name: "DesignLibrary", package: "artemis-ios-core-modules"),
-                .product(name: "SharedModels", package: "artemis-ios-core-modules"),
-                .product(name: "RswiftLibrary", package: "R.swift")
-            ],
-            plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
+                .product(name: "SharedModels", package: "artemis-ios-core-modules")
             ]),
         .target(
             name: "CourseView",
@@ -89,13 +77,9 @@ let package = Package(
                 .product(name: "ProfileInfo", package: "artemis-ios-core-modules"),
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
                 .product(name: "SharedServices", package: "artemis-ios-core-modules"),
-                .product(name: "UserStore", package: "artemis-ios-core-modules"),
-                .product(name: "RswiftLibrary", package: "R.swift")
+                .product(name: "UserStore", package: "artemis-ios-core-modules")
             ],
-            resources: [.copy("Resources/ModelReview")],
-            plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
-            ]),
+            resources: [.copy("Resources/ModelReview")]),
         .target(
             name: "Dashboard",
             dependencies: [
@@ -108,11 +92,7 @@ let package = Package(
                 .product(name: "DesignLibrary", package: "artemis-ios-core-modules"),
                 .product(name: "ProfileInfo", package: "artemis-ios-core-modules"),
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
-                .product(name: "SharedServices", package: "artemis-ios-core-modules"),
-                .product(name: "RswiftLibrary", package: "R.swift")
-            ],
-            plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
+                .product(name: "SharedServices", package: "artemis-ios-core-modules")
             ]),
         .target(
             name: "Extensions",
@@ -130,11 +110,7 @@ let package = Package(
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
                 .product(name: "ProfileInfo", package: "artemis-ios-core-modules"),
                 "Navigation",
-                "Notifications",
-                .product(name: "RswiftLibrary", package: "R.swift")
-            ],
-            plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
+                "Notifications"
             ]),
         .target(
             name: "Faq",
@@ -147,11 +123,7 @@ let package = Package(
                 .product(name: "DesignLibrary", package: "artemis-ios-core-modules"),
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
                 .product(name: "SharedServices", package: "artemis-ios-core-modules"),
-                .product(name: "UserStore", package: "artemis-ios-core-modules"),
-                .product(name: "RswiftLibrary", package: "R.swift")
-            ],
-            plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
+                .product(name: "UserStore", package: "artemis-ios-core-modules")
             ]),
         .target(
             name: "Messages",
@@ -166,11 +138,7 @@ let package = Package(
                 .product(name: "DesignLibrary", package: "artemis-ios-core-modules"),
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
                 .product(name: "SharedServices", package: "artemis-ios-core-modules"),
-                .product(name: "UserStore", package: "artemis-ios-core-modules"),
-                .product(name: "RswiftLibrary", package: "R.swift")
-            ],
-            plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
+                .product(name: "UserStore", package: "artemis-ios-core-modules")
             ]),
         .target(
             name: "Navigation",
@@ -180,9 +148,6 @@ let package = Package(
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
                 .product(name: "SharedServices", package: "artemis-ios-core-modules"),
                 .product(name: "UserStore", package: "artemis-ios-core-modules")
-            ],
-            plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
             ]),
         .target(
             name: "Notifications",
@@ -193,11 +158,7 @@ let package = Package(
                 .product(name: "DesignLibrary", package: "artemis-ios-core-modules"),
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
                 .product(name: "PushNotifications", package: "artemis-ios-core-modules"),
-                .product(name: "UserStore", package: "artemis-ios-core-modules"),
-                .product(name: "RswiftLibrary", package: "R.swift")
-            ],
-            plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
+                .product(name: "UserStore", package: "artemis-ios-core-modules")
             ]),
         .target(
             name: "Quiz",
@@ -207,11 +168,7 @@ let package = Package(
                 .product(name: "ArtemisMarkdown", package: "artemis-ios-core-modules"),
                 .product(name: "DesignLibrary", package: "artemis-ios-core-modules"),
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
-                .product(name: "UserStore", package: "artemis-ios-core-modules"),
-                .product(name: "RswiftLibrary", package: "R.swift")
-            ],
-            plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
+                .product(name: "UserStore", package: "artemis-ios-core-modules")
             ]),
         .target(
             name: "Search",
@@ -225,9 +182,6 @@ let package = Package(
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
                 .product(name: "SharedServices", package: "artemis-ios-core-modules"),
                 .product(name: "UserStore", package: "artemis-ios-core-modules")
-            ],
-            plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift")
             ]),
         .testTarget(
             name: "ArtemisKitTests",

@@ -9,7 +9,6 @@ import ArtemisMarkdown
 import Common
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -64,7 +63,7 @@ struct MessageDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(R.string.localizable.thread())
+                    Text(.thread)
                         .fontWeight(.semibold)
                     HStack(spacing: .s) {
                         ViewThatFits(in: .horizontal) {
@@ -144,7 +143,7 @@ private extension MessageDetailView {
             Divider()
             HStack {
                 let replies = (message.value as? Message)?.answers?.count ?? 0
-                Text("^[\(replies) \(R.string.localizable.replies())](inflect:true)")
+                Text("^[\(replies) \(String(localized: .replies))](inflect:true)")
                     .foregroundStyle(.secondary)
                     .padding(.top, .s)
 

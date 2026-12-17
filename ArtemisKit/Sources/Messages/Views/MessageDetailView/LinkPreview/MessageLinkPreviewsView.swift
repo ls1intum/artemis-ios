@@ -1,5 +1,4 @@
 import DesignLibrary
-import RswiftResources
 import SwiftUI
 
 /// Cards for the web links of a message. A card opens the page of its link.
@@ -63,6 +62,6 @@ private struct LinkPreviewCard: View {
             .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: .m))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(R.string.localizable.linkPreviewAccessibilityLabel(preview.title ?? ""))
+        .accessibilityLabel(String(localized: .linkPreviewAccessibilityLabel(preview.title ?? "")))
     }
 }

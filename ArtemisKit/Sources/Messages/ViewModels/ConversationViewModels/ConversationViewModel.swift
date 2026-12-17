@@ -11,7 +11,6 @@ import Common
 import Extensions
 import Observation
 import PushNotifications
-import RswiftResources
 import SharedModels
 import SharedServices
 import SwiftyBeaver
@@ -83,9 +82,9 @@ class ConversationViewModel: BaseViewModel {
     /// post, which excludes students in announcement channels and everyone in archived channels.
     var emptyStateDescription: String? {
         guard filter.selectedFilter == "all" else {
-            return R.string.localizable.noMatchingMessages()
+            return String(localized: .noMatchingMessages)
         }
-        return isAllowedToPost ? R.string.localizable.noMessagesDescription() : nil
+        return isAllowedToPost ? String(localized: .noMessagesDescription) : nil
     }
 
     @ObservationIgnored var shouldScrollToId: String?
@@ -203,7 +202,7 @@ extension ConversationViewModel {
         return result.flatMap { messages in
             guard let message = messages.first(where: { $0.answers?.contains(where: { $0.id == answerMessageId }) ?? false }),
                   let answerMessage = message.answers?.first(where: { $0.id == answerMessageId }) else {
-                return .failure(UserFacingError(title: R.string.localizable.messageCouldNotBeLoadedError()))
+                return .failure(UserFacingError(title: String(localized: .messageCouldNotBeLoadedError)))
             }
             return .success(answerMessage)
         }

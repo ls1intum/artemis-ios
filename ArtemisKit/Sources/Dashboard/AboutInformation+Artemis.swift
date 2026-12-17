@@ -22,8 +22,6 @@ extension AboutInformation {
                               licenseURL: URL(string: "https://github.com/onevcat/Kingfisher/blob/master/LICENSE")!),
             OpenSourceLibrary(name: "NetworkImage", license: "MIT",
                               licenseURL: URL(string: "https://github.com/gonzalezreal/NetworkImage/blob/main/LICENSE")!),
-            OpenSourceLibrary(name: "R.swift", license: "MIT",
-                              licenseURL: URL(string: "https://github.com/mac-cain13/R.swift/blob/main/License")!),
             OpenSourceLibrary(name: "Reachability.swift", license: "MIT",
                               licenseURL: URL(string: "https://github.com/ashleymills/Reachability.swift/blob/master/LICENSE")!),
             OpenSourceLibrary(name: "Smile", license: "MIT",
