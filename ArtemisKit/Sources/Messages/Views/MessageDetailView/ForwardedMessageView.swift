@@ -9,7 +9,6 @@ import ArtemisMarkdown
 import Common
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -86,7 +85,7 @@ struct ForwardedMessageCell: View {
     @ViewBuilder var forwardedFromHeader: some View {
         if let conversationName = conversation?.baseConversation.conversationName {
             HStack {
-                Text(R.string.localizable.forwardedFromChannel(conversationName))
+                Text(String(localized: .forwardedFromChannel(conversationName)))
 
                 Spacer()
 

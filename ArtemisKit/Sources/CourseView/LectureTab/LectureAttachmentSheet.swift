@@ -1,4 +1,3 @@
-import RswiftResources
 import SwiftUI
 import SharedModels
 import DesignLibrary
@@ -81,7 +80,7 @@ struct LectureAttachmentSheet: View {
             let normalized = link.hasPrefix("/api/core/files/") || URL(string: link)?.scheme != nil ? link : "/api/core/files/\(link)"
             result = await loadFile(normalized, selection.attachment?.name)
         } else {
-            result = .failure(error: UserFacingError(title: R.string.localizable.lectureAttachmentNoDownloadLink()))
+            result = .failure(error: UserFacingError(title: String(localized: .lectureAttachmentNoDownloadLink)))
         }
         if selection.studentVersion != nil, case .done(let file) = result {
             result = .done(response: LectureAttachmentFile(url: file.url, studentVersion: true))
@@ -99,7 +98,7 @@ struct LectureAttachmentSheet: View {
         if let original = selection.originalSlideNumber, case .done(let file) = result {
             guard let page = LectureMediaSlidePage.page(original: original, visibleNumbers: selection.visibleSlideNumbers ?? [], studentVersion: file.studentVersion) else {
                 removeTemporaryFile(result.value)
-                previewState = .failure(error: UserFacingError(title: R.string.localizable.lectureSlideUnavailable()))
+                previewState = .failure(error: UserFacingError(title: String(localized: .lectureSlideUnavailable)))
                 return
             }
             resolvedPage = page
@@ -111,7 +110,7 @@ struct LectureAttachmentSheet: View {
             previewState = .done(response: LectureAttachmentPreview(file: file, page: resolvedPage, identity: loadedIdentity))
         case .failure(let error): previewState = .failure(error: error)
         case .loading:
-            previewState = .failure(error: UserFacingError(title: R.string.localizable.lectureAttachmentLoadFailed()))
+            previewState = .failure(error: UserFacingError(title: String(localized: .lectureAttachmentLoadFailed)))
         }
     }
     private func selection(for request: UUID, snapshot: LectureMediaSession) async -> LectureAttachmentSelection? {
@@ -132,7 +131,7 @@ struct LectureAttachmentSheet: View {
                                               originalSlideNumber: access.originalSlideNumber, visibleSlideNumbers: access.visibleSlideNumbers)
         case .failure(let error): previewState = .failure(error: error)
         case .loading:
-            previewState = .failure(error: UserFacingError(title: R.string.localizable.lectureSlideInfoLoadFailed()))
+            previewState = .failure(error: UserFacingError(title: String(localized: .lectureSlideInfoLoadFailed)))
         }
         return nil
     }
@@ -191,7 +190,7 @@ struct AttachmentUnitContent: View {
                 }
             }
         } else {
-            ContentUnavailableView(R.string.localizable.lectureAttachmentUnavailable(), systemImage: "doc.questionmark")
+            ContentUnavailableView(String(localized: .lectureAttachmentUnavailable), systemImage: "doc.questionmark")
         }
     }
 
@@ -200,8 +199,8 @@ struct AttachmentUnitContent: View {
         if let source = unit.videoSource, let url = URL(string: source), LectureMediaSource.classify(url) != .invalid {
             LectureVideoContent(unit: unit, videoSource: url, identity: identity)
         } else {
-            ContentUnavailableView(R.string.localizable.lectureMediaUnavailable(), systemImage: "video.slash",
-                                   description: Text(R.string.localizable.lectureMediaUnavailableDescription()))
+            ContentUnavailableView(String(localized: .lectureMediaUnavailable), systemImage: "video.slash",
+                                   description: Text(.lectureMediaUnavailableDescription))
         }
     }
 }

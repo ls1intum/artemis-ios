@@ -3,7 +3,6 @@
 //  ArtemisKit
 //
 
-import RswiftResources
 import SwiftUI
 
 /// Opens a link from content that does not lead into the app. Web and e-mail links go to the system, see
@@ -66,7 +65,7 @@ private struct ContentLinksModifier: ViewModifier {
                 }
                 return opener.open(url)
             })
-            .alert(R.string.localizable.linkCannotBeOpened(), isPresented: Binding {
+            .alert(String(localized: .linkCannotBeOpened), isPresented: Binding {
                 unsupportedLink != nil
             } set: { isShowing in
                 if !isShowing {

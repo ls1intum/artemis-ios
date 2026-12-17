@@ -5,7 +5,6 @@
 //  Created by Anian Schleyer on 09.10.26.
 //
 
-import RswiftResources
 import SwiftUI
 
 struct HintButton: View {
@@ -17,14 +16,14 @@ struct HintButton: View {
         Button {
             showHint = true
         } label: {
-            Label(R.string.localizable.hint(), systemImage: "questionmark.circle.fill")
+            Label(.hint, systemImage: "questionmark.circle.fill")
         }
         .labelStyle(.iconOnly)
         .frame(minWidth: 44, minHeight: 44)
         .popover(isPresented: $showHint, attachmentAnchor: .point(.bottom), arrowEdge: .top) {
             ScrollView(.vertical) {
                 VStack {
-                    Text(R.string.localizable.hint())
+                    Text(.hint)
                         .font(.title2)
 
                     Text(hint)

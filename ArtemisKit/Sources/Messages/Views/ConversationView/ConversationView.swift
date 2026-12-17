@@ -9,7 +9,6 @@ import ArtemisMarkdown
 import Common
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 import Extensions
@@ -41,12 +40,12 @@ public struct ConversationView: View {
             if viewModel.messages.isEmpty && viewModel.offlineMessages.isEmpty {
                 ScrollView {
                     ContentUnavailableView(
-                        R.string.localizable.noMessages(),
+                        String(localized: .noMessages),
                         systemImage: "bubble.right",
                         description:
                             viewModel.filter.selectedFilter == "all" ?
-                                Text(R.string.localizable.noMessagesDescription()) :
-                                Text(R.string.localizable.noMatchingMessages())
+                                Text(.noMessagesDescription) :
+                                Text(.noMatchingMessages)
                     )
                 }
                 .defaultScrollAnchor(.center)
@@ -123,7 +122,7 @@ public struct ConversationView: View {
                             }
                             if let memberCount = viewModel.conversation.baseConversation.numberOfMembers,
                                !(viewModel.conversation.baseConversation is OneToOneChat) {
-                                Text(R.string.localizable.numberOfMembers(memberCount))
+                                Text(String(localized: .numberOfMembers(memberCount)))
                                     .font(.caption2)
                             }
                         }
@@ -137,22 +136,22 @@ public struct ConversationView: View {
                     Button {
                         viewModel.isConversationInfoSheetPresented = true
                     } label: {
-                        Label(R.string.localizable.details(), systemImage: "info")
+                        Label(.details, systemImage: "info")
                     }
                     Button {
                         isMessageSearchPresented = true
                     } label: {
-                        Label(R.string.localizable.searchConversationMessages(), systemImage: "magnifyingglass")
+                        Label(.searchConversationMessages, systemImage: "magnifyingglass")
                     }
                     Picker(selection: $viewModel.filter.selectedFilter) {
-                        Text(R.string.localizable.allFilter())
+                        Text(.allFilter)
                             .tag("all")
                         ForEach(viewModel.filter.filters, id: \.self) { filter in
                             Text(filter.displayName)
                                 .tag(filter.name)
                         }
                     } label: {
-                        Label(R.string.localizable.filterMessages(),
+                        Label(.filterMessages,
                               systemImage: "line.3.horizontal.decrease")
                         if let filter = viewModel.filter.filters.first(where: \.enabled) {
                             Text(filter.displayName)

@@ -6,7 +6,6 @@
 //
 
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -40,7 +39,7 @@ struct ConversationSearchResultsView: View {
                     .padding(.leading, .l)
                 }
             } header: {
-                SearchSectionHeader(title: R.string.localizable.conversations(),
+                SearchSectionHeader(title: String(localized: .conversations),
                                     limitEnabled: $viewModel.limitConversations)
             }
         }
@@ -65,7 +64,7 @@ struct ConversationSearchResultsView: View {
                     }
                 }
             } header: {
-                SearchSectionHeader(title: R.string.localizable.messages(),
+                SearchSectionHeader(title: String(localized: .messages),
                                     limitEnabled: $viewModel.limitMessages)
             }
         }
@@ -80,7 +79,7 @@ private struct SearchSectionHeader: View {
         HStack {
             Text(title).font(.headline)
             Spacer()
-            Button(limitEnabled ? R.string.localizable.showAll() : R.string.localizable.collapse()) {
+            Button(limitEnabled ? String(localized: .showAll) : String(localized: .collapse)) {
                 withAnimation {
                     limitEnabled.toggle()
                 }
