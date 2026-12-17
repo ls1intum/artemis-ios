@@ -10,6 +10,7 @@ import Common
 import Foundation
 import Observation
 import RswiftResources
+import Navigation
 import SharedModels
 import SwiftUI
 import SwiftyBeaver
@@ -29,21 +30,27 @@ class MessagesAvailableViewModel: BaseViewModel {
     let course: CourseForOverviewDTO
     let courseId: Int
 
-    private let messagesService: MessagesService
+    let messagesService: MessagesService
     private let userSession: UserSession
+    /// Whether the user reads a conversation right now, so that its new messages are not unread.
+    let isReading: @MainActor (Int64) -> Bool
+    /// Numbers the reads of each conversation. A message arriving unseen takes a number too, so earlier reads lapse.
+    @ObservationIgnored var readRequests: [Int64: Int] = [:]
 
     @ObservationIgnored private var socketTasks: [Task<Void, Never>] = []
 
     init(
         course: CourseForOverviewDTO,
         messagesService: MessagesService = MessagesServiceFactory.shared,
-        userSession: UserSession = UserSessionFactory.shared
+        userSession: UserSession = UserSessionFactory.shared,
+        isReading: @escaping @MainActor (Int64) -> Bool = { DeeplinkHandler.shared.isReading(conversationId: $0) }
     ) {
         self.course = course
         self.courseId = course.id
 
         self.messagesService = messagesService
         self.userSession = userSession
+        self.isReading = isReading
 
         super.init()
 
@@ -326,7 +333,8 @@ extension MessagesAvailableViewModel {
     }
 
     /// Counts a new message as unread unless the conversation is muted: the server does not count messages for muted
-    /// participants, so a count here would disagree with the next reload.
+    /// participants, so a count here would disagree with the next reload. A message in the conversation the user is
+    /// reading is not unread at all, and the server is told so.
     func handleNewMessage(conversationWithNewMessage: Conversation) {
         guard var conversations = allConversations.value else {
             // conversations not loaded yet
@@ -340,7 +348,16 @@ extension MessagesAvailableViewModel {
 
         conversation.lastMessageDate = conversationWithNewMessage.baseConversation.lastMessageDate
         if !(conversation.isMuted ?? false) {
-            conversation.unreadMessagesCount = (conversation.unreadMessagesCount ?? 0) + 1
+            if isReading(conversation.id) {
+                // Numbered now, so that a message arriving unseen before the task runs replaces this read.
+                let request = nextReadRequest(for: conversation.id)
+                Task {
+                    await markAsRead(conversationId: conversation.id, request: request)
+                }
+            } else {
+                conversation.unreadMessagesCount = (conversation.unreadMessagesCount ?? 0) + 1
+                nextReadRequest(for: conversation.id)
+            }
         }
 
         guard let updatedConversation = Conversation(conversation: conversation) else {
