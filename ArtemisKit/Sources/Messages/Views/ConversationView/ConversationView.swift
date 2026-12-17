@@ -168,7 +168,8 @@ public struct ConversationView: View {
         }
         .reportsVisibleCommunication(.conversation(id: viewModel.conversation.id))
         .sheet(isPresented: $viewModel.isConversationInfoSheetPresented) {
-            ConversationInfoSheetView(course: viewModel.course, conversation: $viewModel.conversation)
+            ConversationInfoSheetView(course: viewModel.course, conversation: $viewModel.conversation,
+                                      membershipRevision: viewModel.membershipRevision)
         }
         .sheet(isPresented: $isMessageSearchPresented) {
             ConversationMessageSearchView(

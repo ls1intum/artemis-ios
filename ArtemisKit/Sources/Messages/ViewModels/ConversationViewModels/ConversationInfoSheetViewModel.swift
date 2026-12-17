@@ -34,6 +34,8 @@ class ConversationInfoSheetViewModel: BaseViewModel {
     var isAddMemberSheetPresented = false
     var members: DataState<[ConversationUser]> = .loading
     var page = 0
+    /// Counts the requests for members, so that only the answer to the latest one is shown.
+    @ObservationIgnored var membersRequest = 0
     /// What the user typed to find members by name or login.
     var searchText = ""
 

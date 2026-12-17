@@ -53,16 +53,31 @@ extension ConversationInfoSheetViewModel {
         page > 0 || hasNextMemberPage
     }
 
-    func loadMembers() async {
+    /// Returns whether the answer is shown, which it is not when a later request replaced this one.
+    @discardableResult
+    func loadMembers() async -> Bool {
         let query = memberQuery
         let requestedPage = page
+        membersRequest += 1
+        let request = membersRequest
         let answer = await messagesService.getMembersOfConversation(for: course.id, conversationId: conversation.id,
                                                                     searchText: query, page: requestedPage)
-        // The user typed on or turned the page while the server answered: this answer belongs to an earlier question.
-        guard query == memberQuery, requestedPage == page else {
-            return
+        // The user typed on or turned the page while the server answered, or the members were asked for again after a
+        // change: this answer belongs to an earlier question.
+        guard request == membersRequest, query == memberQuery, requestedPage == page else {
+            return false
         }
         members = answer
+        return true
+    }
+
+    /// Loads the shown page again after the server announced a change of the conversation, such as a new role or a
+    /// member who joined or left. Members who left can empty the last pages, which then give way to the last page with
+    /// members. A later request ends this one, so that it turns no page.
+    func reloadMembers() async {
+        while await loadMembers(), case .done(let found) = members, found.isEmpty, page > 0 {
+            page -= 1
+        }
     }
 
     /// Searches from the first page, as the pages of an earlier text do not exist for the new one.
