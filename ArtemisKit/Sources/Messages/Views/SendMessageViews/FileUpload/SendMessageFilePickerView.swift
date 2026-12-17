@@ -1,4 +1,3 @@
-import RswiftResources
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -13,7 +12,7 @@ struct SendMessageFilePickerView: View {
         Button {
             viewModel.isFilePickerPresented = true
         } label: {
-            Label(R.string.localizable.uploadFile(), systemImage: "doc.fill")
+            Label(.uploadFile, systemImage: "doc.fill")
         }
     }
 }

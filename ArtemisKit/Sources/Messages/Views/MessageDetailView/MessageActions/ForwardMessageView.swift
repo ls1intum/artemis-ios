@@ -7,7 +7,6 @@
 
 import Common
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -48,7 +47,7 @@ struct ForwardMessageView: View {
                         }
                     } label: {
                         HStack {
-                            Text(R.string.localizable.conversation())
+                            Text(.conversation)
                             Spacer()
                             Text("\(conversationName) \(Image(systemName: "chevron.forward"))")
                                 .foregroundStyle(.secondary)
@@ -66,7 +65,7 @@ struct ForwardMessageView: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(R.string.localizable.forwardMessage())
+            .navigationTitle(.forwardMessage)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -142,7 +141,7 @@ private struct PickConversationView: View {
             }
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always))
         }
-        .navigationTitle(R.string.localizable.conversation())
+        .navigationTitle(.conversation)
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if case .loading = viewModel.allConversations {

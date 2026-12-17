@@ -7,7 +7,6 @@
 
 import Common
 import Foundation
-import RswiftResources
 import SharedModels
 
 /// One course-owned, memory-only training session. View appearances never replay answer writes.
@@ -51,8 +50,8 @@ class QuizTrainingViewModel: QuizViewModel {
     var navigationSubtitle: String? {
         guard [.answering, .submitting, .evaluated, .uncertain].contains(phase), let question = currentQuestion else { return nil }
         return question.isRated == true
-            ? R.string.localizable.trainingSubtitleRated(confirmedCount)
-            : R.string.localizable.trainingSubtitlePractice(confirmedCount)
+            ? String(localized: .trainingSubtitleRated(confirmedCount))
+            : String(localized: .trainingSubtitlePractice(confirmedCount))
     }
 
     var currentScore: (reached: Double, total: Double)? {

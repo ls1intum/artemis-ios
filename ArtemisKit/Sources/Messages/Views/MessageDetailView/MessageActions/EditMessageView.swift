@@ -6,7 +6,6 @@
 //
 
 import Common
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -45,14 +44,14 @@ struct EditMessageView: View {
                         )
                     )
                 } else {
-                    Text(R.string.localizable.loading())
+                    Text(.loading)
                 }
             }
-            .navigationTitle(R.string.localizable.editMessage())
+            .navigationTitle(.editMessage)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button(R.string.localizable.cancel()) {
+                    Button(.cancel) {
                         viewModel.showEditSheet = false
                     }
                 }

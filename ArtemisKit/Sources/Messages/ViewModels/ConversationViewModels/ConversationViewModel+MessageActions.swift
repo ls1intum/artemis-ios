@@ -1,7 +1,6 @@
 import APIClient
 import Common
 import Foundation
-import RswiftResources
 import SharedModels
 
 extension ConversationViewModel {
@@ -82,7 +81,7 @@ extension ConversationViewModel {
 
     func deleteMessage(messageId: Int64?) async -> Bool {
         guard let messageId else {
-            presentError(userFacingError: UserFacingError(title: R.string.localizable.deletionErrorLabel()))
+            presentError(userFacingError: UserFacingError(title: String(localized: .deletionErrorLabel)))
             return false
         }
 
@@ -101,7 +100,7 @@ extension ConversationViewModel {
 
     func deleteAnswerMessage(messageId: Int64?) async -> Bool {
         guard let messageId else {
-            presentError(userFacingError: UserFacingError(title: R.string.localizable.deletionErrorLabel()))
+            presentError(userFacingError: UserFacingError(title: String(localized: .deletionErrorLabel)))
             return false
         }
 
