@@ -24,6 +24,7 @@ final class SocketConnectionHandler {
     private let subscribe: Subscribe
     private let messageBroadcast = SocketBroadcast<MessageWebsocketDTO>()
     private var membershipBroadcasts: [Int: SocketBroadcast<ConversationWebsocketDTO>] = [:]
+    private let readBroadcast = SocketBroadcast<ConversationReadDTO>()
     private var entries: [String: Entry] = [:]
 
     static let shared = SocketConnectionHandler { ArtemisStompClient.shared.subscribe(to: $0) }
@@ -48,6 +49,13 @@ final class SocketConnectionHandler {
         membershipBroadcast(courseId: courseId).stream()
     }
 
+    /// Conversations that the user read, on this device or another one. Every call returns a stream of its own.
+    ///
+    /// Reads of every course arrive here; listeners match them by the conversation id, which is unique across courses.
+    func conversationsRead() -> AsyncStream<ConversationReadDTO> {
+        readBroadcast.stream()
+    }
+
     /// Changes of the websocket connection. Every call returns a stream of its own.
     func connectionEvents() -> AsyncStream<ArtemisStompConnectionEvent> {
         ArtemisStompClient.shared.connectionEvents()
@@ -66,6 +74,15 @@ final class SocketConnectionHandler {
         return hold(WebSocketTopic.makeConversationMembershipNotifications(courseId: courseId, userId: userId)) { message in
             if let conversationWebsocketDTO = JSONDecoder.getTypeFromSocketMessage(type: ConversationWebsocketDTO.self, message: message) {
                 broadcast.send(conversationWebsocketDTO)
+            }
+        }
+    }
+
+    /// Servers that do not sync the read state never send on this topic, so subscribing to it is harmless there.
+    func subscribeToReadNotifications(courseId: Int, userId: Int64) -> SocketSubscription {
+        hold(WebSocketTopic.makeConversationReadNotifications(courseId: courseId, userId: userId)) { [readBroadcast] message in
+            if let conversationReadDTO = JSONDecoder.getTypeFromSocketMessage(type: ConversationReadDTO.self, message: message) {
+                readBroadcast.send(conversationReadDTO)
             }
         }
     }

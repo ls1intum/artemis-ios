@@ -12,12 +12,10 @@ import Extensions
 import Navigation
 import Notifications
 import Observation
-import PushNotifications
 import SharedModels
 import SharedServices
 import SwiftyBeaver
 import UserStore
-import UserNotifications
 
 @MainActor
 @Observable
@@ -239,17 +237,7 @@ extension ConversationViewModel {
 
     /// Removes all push notifications corresponding to this conversation
     func removeAssociatedNotifications() async {
-        let notifications = await UNUserNotificationCenter.current().deliveredNotifications()
-            .filter {
-                guard let conversationId = PushNotificationResponseHandler.getConversationId(from: $0.request.content.userInfo) else {
-                    return false
-                }
-                return conversationId == conversation.id
-            }
-            .map {
-                $0.request.identifier
-            }
-        await NotificationBadge().remove(notifications)
+        await NotificationBadge().remove(ofConversations: [conversation.id])
     }
 }
 
