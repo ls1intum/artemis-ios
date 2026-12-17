@@ -6,7 +6,6 @@
 //
 
 import Navigation
-import RswiftResources
 import SwiftUI
 
 public struct NotificationToolbarButton: View {
@@ -33,7 +32,7 @@ public struct NotificationToolbarButton: View {
         // Only show this button in the NavBar if we are on compact width,
         // Otherwise we have a separate bar (iPad)
         if placement != .navBar || sizeClass == .compact || !iPad {
-            Button(R.string.localizable.notificationsTitle(), systemImage: "bell.fill") {
+            Button(.notificationsTitle, systemImage: "bell.fill") {
                 showNotificationSheet = true
             }
             .labelStyle(.iconOnly)

@@ -6,7 +6,6 @@
 //
 
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -56,15 +55,15 @@ struct CreateOrAddChannelButton: View {
 
     @ViewBuilder private var menuContent: some View {
         if viewModel.course.isAtLeastTutorInCourse {
-            Button(R.string.localizable.createChannel(), systemImage: "plus.bubble.fill") {
+            Button(.createChannel, systemImage: "plus.bubble.fill") {
                 isCreateChannelPresented = true
             }
         }
-        Button(R.string.localizable.browseChannels(), systemImage: "number") {
+        Button(.browseChannels, systemImage: "number") {
             isBrowseChannelsPresented = true
         }
         if viewModel.course.courseInformationSharingConfiguration == .communicationAndMessaging {
-            Button(R.string.localizable.createChat(), systemImage: "bubble.left.fill") {
+            Button(.createChat, systemImage: "bubble.left.fill") {
                 isCreateNewConversationPresented = true
             }
         }

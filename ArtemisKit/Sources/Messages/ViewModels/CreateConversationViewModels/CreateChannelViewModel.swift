@@ -7,7 +7,6 @@
 
 import Foundation
 import Common
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -64,7 +63,7 @@ class CreateChannelViewModel {
         if isValid {
             nameFormatText = nil
         } else {
-            nameFormatText = R.string.localizable.channelNameWarningText()
+            nameFormatText = String(localized: .channelNameWarningText)
         }
         return isValid
     }
@@ -84,22 +83,22 @@ enum ChannelType: CaseIterable, Hashable {
     var title: String {
         switch self {
         case .public:
-            R.string.localizable.publicChannelLabel()
+            String(localized: .publicChannelLabel)
         case .private:
-            R.string.localizable.privateChannelLabel()
+            String(localized: .privateChannelLabel)
         case .courseWide:
-            R.string.localizable.courseWideChannelLabel()
+            String(localized: .courseWideChannelLabel)
         }
     }
 
     var description: String {
         switch self {
         case .public:
-            R.string.localizable.publicChannelDescription()
+            String(localized: .publicChannelDescription)
         case .private:
-            R.string.localizable.privateChannelDescription()
+            String(localized: .privateChannelDescription)
         case .courseWide:
-            R.string.localizable.courseWideChannelDescription()
+            String(localized: .courseWideChannelDescription)
         }
     }
 }

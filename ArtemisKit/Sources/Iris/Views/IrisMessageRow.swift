@@ -8,7 +8,6 @@
 import ArtemisMarkdown
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SwiftUI
 
 struct IrisMessageRow: View {
@@ -100,7 +99,7 @@ private struct MessageActionBar: View {
 
     var body: some View {
         HStack(spacing: .l) {
-            Button(R.string.localizable.copyText(),
+            Button(.copyText,
                    systemImage: didCopy ? "checkmark" : "doc.on.doc") {
                 UIPasteboard.general.string = plainText
                 didCopy = true
@@ -113,11 +112,11 @@ private struct MessageActionBar: View {
             .labelStyle(.iconOnly)
 
             ShareLink(item: plainText) {
-                Label(R.string.localizable.shareMessage(), systemImage: "square.and.arrow.up")
+                Label(.shareMessage, systemImage: "square.and.arrow.up")
             }
             .labelStyle(.iconOnly)
 
-            Button(R.string.localizable.rateHelpful(),
+            Button(.rateHelpful,
                    systemImage: message.helpful == true ? "hand.thumbsup.fill" : "hand.thumbsup") {
                 if message.helpful != true, let id = message.id {
                     viewModel.rateMessage(messageId: id, helpful: true)
@@ -125,7 +124,7 @@ private struct MessageActionBar: View {
             }
             .labelStyle(.iconOnly)
 
-            Button(R.string.localizable.rateUnhelpful(),
+            Button(.rateUnhelpful,
                    systemImage: message.helpful == false ? "hand.thumbsdown.fill" : "hand.thumbsdown") {
                 if message.helpful != false, let id = message.id {
                     viewModel.rateMessage(messageId: id, helpful: false)

@@ -7,7 +7,6 @@
 
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -63,7 +62,7 @@ struct ConversationRow: View {
 private extension ConversationRow {
     @ViewBuilder var favoriteButton: some View {
         let isFavorite = conversation.isFavorite ?? false
-        Button(isFavorite ? R.string.localizable.unfavorite() : R.string.localizable.favorite(),
+        Button(isFavorite ? String(localized: .unfavorite) : String(localized: .favorite),
                systemImage: isFavorite ? "heart.slash.fill" : "heart.fill") {
             Task(priority: .userInitiated) {
                 await viewModel.parentViewModel.setIsConversationFavorite(conversationId: conversation.id, isFavorite: !(conversation.isFavorite ?? false))
@@ -73,7 +72,7 @@ private extension ConversationRow {
 
     @ViewBuilder var markAsUnreadButton: some View {
         if viewModel.parentViewModel.canMarkAsUnread(conversation) {
-            Button(R.string.localizable.markAsUnread(), systemImage: "message.badge.fill") {
+            Button(.markAsUnread, systemImage: "message.badge.fill") {
                 Task(priority: .userInitiated) {
                     await viewModel.parentViewModel.markConversationAsUnread(conversationId: conversation.id)
                 }
@@ -83,7 +82,7 @@ private extension ConversationRow {
 
     @ViewBuilder var hideAndMuteButtons: some View {
         let isHidden = conversation.isHidden ?? false
-        Button(isHidden ? R.string.localizable.unarchive() : R.string.localizable.archive(),
+        Button(isHidden ? String(localized: .unarchive) : String(localized: .archive),
                systemImage: "archivebox.fill") {
             Task(priority: .userInitiated) {
                 await viewModel.parentViewModel.setConversationIsHidden(conversationId: conversation.id, isHidden: !(conversation.isHidden ?? false))
@@ -91,7 +90,7 @@ private extension ConversationRow {
         }.tint(.gray)
 
         let isMuted = conversation.isMuted ?? false
-        Button(isMuted ? R.string.localizable.unmute() : R.string.localizable.mute(),
+        Button(isMuted ? String(localized: .unmute) : String(localized: .mute),
                systemImage: isMuted ? "bell.fill" : "bell.slash.fill") {
             Task(priority: .userInitiated) {
                 await viewModel.parentViewModel.setIsConversationMuted(conversationId: conversation.id, isMuted: !(conversation.isMuted ?? false))

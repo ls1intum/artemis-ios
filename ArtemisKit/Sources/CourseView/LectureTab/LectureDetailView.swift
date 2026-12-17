@@ -5,7 +5,6 @@
 //  Created by Sven Andabaka on 30.04.23.
 //
 
-import RswiftResources
 import SwiftUI
 import Common
 import SharedModels
@@ -43,7 +42,7 @@ public struct LectureDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: .l) {
                     if lecture.startDate != nil || lecture.description != nil || viewModel.channel.value != nil {
-                        Text(R.string.localizable.overview())
+                        Text(.overview)
                             .font(.title2).bold()
 
                         if tabs.iris {
@@ -51,7 +50,7 @@ public struct LectureDetailView: View {
                         }
 
                         if let startDate = lecture.startDate {
-                            Text(R.string.localizable.date())
+                            Text(.date)
                                 .font(.headline)
                             HStack(spacing: 0) {
                                 Text("\(startDate.shortDateAndTime)")
@@ -62,13 +61,13 @@ public struct LectureDetailView: View {
                         }
 
                         if let description = lecture.description {
-                            Text(R.string.localizable.description())
+                            Text(.description)
                                 .font(.headline)
                             ArtemisMarkdownView(string: description)
                         }
 
                         if let channel = viewModel.channel.value {
-                            Text(R.string.localizable.communication())
+                            Text(.communication)
                                 .font(.headline)
                             ChannelCell(courseId: viewModel.courseId, channel: channel)
                         }
@@ -76,7 +75,7 @@ public struct LectureDetailView: View {
 
                     if let lectureUnits = lecture.lectureUnits {
                         HStack {
-                            Text(R.string.localizable.lectureUnits())
+                            Text(.lectureUnits)
                                 .font(.title2).bold()
                             if viewModel.shouldShowDownloadCompletePDFButton {
                                 CompletePdfDownloadButton(viewModel: viewModel)
@@ -99,7 +98,7 @@ public struct LectureDetailView: View {
                 }
             }
         }
-        .navigationTitle(viewModel.lecture.value?.title ?? R.string.localizable.loading())
+        .navigationTitle(viewModel.lecture.value?.title ?? String(localized: .loading))
         .navigationBarTitleDisplayMode(.inline)
         .task(id: target) {
             viewModel.configureTarget(target)
@@ -124,7 +123,7 @@ struct CompletePdfDownloadButton: View {
     @Bindable var viewModel: LectureDetailViewModel
 
     var body: some View {
-        Button(R.string.localizable.downloadCompletePdf()) {
+        Button(.downloadCompletePdf) {
             navigationController.openLectureMedia(courseId: viewModel.courseId, lectureId: viewModel.lectureId)
         }
         .buttonStyle(ArtemisButton())
@@ -185,7 +184,7 @@ private struct LectureUnitCell: View {
                    let course = viewModel.course.value {
                     ExerciseListCell(course: course, exercise: exercise)
                 } else {
-                    Text(R.string.localizable.exerciseCouldNotBeLoaded())
+                    Text(.exerciseCouldNotBeLoaded)
                         .artemisStyleCard()
                 }
             case .unknown:
@@ -237,7 +236,7 @@ struct BaseLectureUnitCell: View {
             Spacer(minLength: 0)
 
             if !(lectureUnit.baseUnit.visibleToStudents ?? false) {
-                Chip(text: R.string.localizable.notReleased(), backgroundColor: .Artemis.badgeWarningColor)
+                Chip(text: String(localized: .notReleased), backgroundColor: .Artemis.badgeWarningColor)
             } else {
                 if isLoading {
                     ProgressView()
@@ -281,15 +280,15 @@ struct OnlineUnitContent: View {
         ScrollView {
             VStack(alignment: .leading) {
                 if let description = onlineUnit.description {
-                    Text(R.string.localizable.description())
+                    Text(.description)
                         .font(.headline)
                     Text(description)
                 }
                 if let source = onlineUnit.source, let url = URL(string: source) {
-                    Link(R.string.localizable.openLink(), destination: url)
+                    Link(String(localized: .openLink), destination: url)
                         .buttonStyle(ArtemisButton())
                 } else {
-                    Text(R.string.localizable.linkCouldNotBeLoaded())
+                    Text(.linkCouldNotBeLoaded)
                         .foregroundColor(.red)
                 }
             }
@@ -358,7 +357,7 @@ struct LectureUnitContent: View {
         case .text(let text): TextUnitContent(textUnit: text)
         case .online(let online): OnlineUnitContent(onlineUnit: online)
         case .unknown, .exercise:
-            ContentUnavailableView(R.string.localizable.lectureUnitUnavailable(), systemImage: "doc.questionmark")
+            ContentUnavailableView(String(localized: .lectureUnitUnavailable), systemImage: "doc.questionmark")
         }
     }
 }

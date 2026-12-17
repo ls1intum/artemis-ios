@@ -6,7 +6,6 @@
 //
 
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -22,18 +21,18 @@ struct LeaderboardScoreCard: View {
 
     var body: some View {
         if let league {
-            Section(R.string.localizable.league()) {
+            Section(.league) {
                 HStack {
                     Image(league.assetName, bundle: .module)
                         .resizable()
                         .frame(width: .mediumImage, height: .mediumImage)
 
                     VStack {
-                        Text(R.string.localizable.leagueTitle(league.title))
+                        Text(String(localized: .leagueTitle(league.title)))
                         let pointsRange = league.points
-                        Text(R.string.localizable.leaguePoints(
+                        Text(String(localized: .leaguePoints(
                             (entry.score ?? 0).formatted(),
-                            pointsRange.upperBound.formatted()))
+                            pointsRange.upperBound.formatted())))
                         ProgressView(value: Float(Int(entry.score ?? 0) - pointsRange.lowerBound),
                                      total: Float(pointsRange.upperBound - pointsRange.lowerBound))
                     }
@@ -43,7 +42,7 @@ struct LeaderboardScoreCard: View {
                     NavigationLink {
                         LeagueInfoView()
                     } label: {
-                        Label(R.string.localizable.info(), systemImage: "info.circle")
+                        Label(.info, systemImage: "info.circle")
                     }
                     .font(.title)
                     .labelStyle(.iconOnly)

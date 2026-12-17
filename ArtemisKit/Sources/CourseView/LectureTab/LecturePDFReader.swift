@@ -1,4 +1,3 @@
-import RswiftResources
 import SwiftUI
 import PDFKit
 
@@ -18,11 +17,11 @@ struct LecturePDFReader: View {
         Group {
             if restorationError {
                 ContentUnavailableView {
-                    Label(R.string.localizable.pdfPositionNotRestored(), systemImage: "doc.questionmark")
+                    Label(.pdfPositionNotRestored, systemImage: "doc.questionmark")
                 } description: {
-                    Text(R.string.localizable.pdfTryAgainOrExport())
+                    Text(.pdfTryAgainOrExport)
                 } actions: {
-                    Button(R.string.localizable.retry()) { readerGeneration = UUID(); restorationError = false }
+                    Button(.retry) { readerGeneration = UUID(); restorationError = false }
                 }
             } else if let document, document.pageCount > 0 {
                 VStack(spacing: 0) {
@@ -30,11 +29,11 @@ struct LecturePDFReader: View {
                         .id(readerGeneration)
                     Divider()
                     Stepper(value: $page, in: 0...(document.pageCount - 1)) {
-                        Text(R.string.localizable.pdfPageOfCount(page + 1, document.pageCount))
+                        Text(String(localized: .pdfPageOfCount(page + 1, document.pageCount)))
                             .monospacedDigit()
                     }
                     .padding()
-                    .accessibilityLabel(R.string.localizable.pdfPageLabel())
+                    .accessibilityLabel(String(localized: .pdfPageLabel))
                     .accessibilityValue("\(page + 1) of \(document.pageCount)")
                 }
             } else if loaded {
@@ -44,12 +43,12 @@ struct LecturePDFReader: View {
                     : "Export the file to try another app."
                 ContentUnavailableView(title, systemImage: "doc.questionmark", description: Text(message))
             } else {
-                ProgressView(R.string.localizable.pdfOpening())
+                ProgressView(String(localized: .pdfOpening))
             }
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: url) { Label(R.string.localizable.share(), systemImage: "square.and.arrow.up") }
+                ShareLink(item: url) { Label(.share, systemImage: "square.and.arrow.up") }
             }
         }
         .task {
