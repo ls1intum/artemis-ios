@@ -7,7 +7,6 @@
 
 import Common
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -48,7 +47,7 @@ struct ForwardMessageView: View {
                         }
                     } label: {
                         HStack {
-                            Text(R.string.localizable.conversation())
+                            Text(.conversation)
                             Spacer()
                             Text("\(conversationName) \(Image(systemName: "chevron.forward"))")
                                 .foregroundStyle(.secondary)
@@ -66,7 +65,7 @@ struct ForwardMessageView: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(R.string.localizable.forwardMessage())
+            .navigationTitle(.forwardMessage)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -82,11 +81,12 @@ struct ForwardMessageView: View {
         .safeAreaInset(edge: .bottom) {
             if showTextfield {
                 SendMessageView(viewModel: sendViewModel)
+                    .disabled(!viewModel.canForward)
             }
         }
         .fontWeight(.regular)
         .onAppear {
-            viewModel.selectedConversation = viewModel.conversationViewModel.conversation
+            viewModel.preselectCurrentConversation()
         }
         .animation(.default, value: showTextfield)
         .onChange(of: showChannelPicker) { _, newValue in
@@ -124,30 +124,38 @@ private struct PickConversationView: View {
         DataStateView(data: $viewModel.allConversations) {
             await viewModel.loadConversations()
         } content: { conversations in
-            List {
-                let conversations = searchText.isEmpty ? conversations : conversations.filter {
-                    $0.baseConversation.conversationName.localizedStandardContains(searchText)
-                }
-                ForEach(conversations) { conversation in
-                    Button {
-                        viewModel.selectedConversation = conversation
-                        dismiss()
-                    } label: {
-                        ConversationRowLabel(conversation: conversation.baseConversation)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                }
+            if conversations.isEmpty {
+                ContentUnavailableView(.noForwardTargets, systemImage: "bubble.left.and.bubble.right")
+            } else {
+                conversationList(conversations)
             }
-            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always))
         }
-        .navigationTitle(R.string.localizable.conversation())
+        .navigationTitle(.conversation)
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if case .loading = viewModel.allConversations {
                 await viewModel.loadConversations()
             }
         }
+    }
+
+    private func conversationList(_ conversations: [Conversation]) -> some View {
+        List {
+            let conversations = searchText.isEmpty ? conversations : conversations.filter {
+                $0.baseConversation.conversationName.localizedStandardContains(searchText)
+            }
+            ForEach(conversations) { conversation in
+                Button {
+                    viewModel.selectedConversation = conversation
+                    dismiss()
+                } label: {
+                    ConversationRowLabel(conversation: conversation.baseConversation)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always))
     }
 }

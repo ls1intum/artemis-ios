@@ -7,7 +7,6 @@
 
 import Common
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -165,13 +164,13 @@ enum ConversationFilter: FilterPicker {
     var displayName: String {
         return switch self {
         case .all:
-            R.string.localizable.allFilter()
+            String(localized: .allFilter)
         case .unread:
-            R.string.localizable.unreadFilter()
+            String(localized: .unreadFilter)
         case .recent:
-            R.string.localizable.recentFilter()
+            String(localized: .recentFilter)
         case .unresolved:
-            R.string.localizable.unresolvedFilter()
+            String(localized: .unresolvedFilter)
         }
     }
 

@@ -7,7 +7,6 @@
 
 import Common
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 import Navigation
@@ -34,64 +33,64 @@ struct ConversationListView: View {
                 filterBar
 
                 if viewModel.filter == .unresolved && viewModel.allChannelsResolved {
-                    ContentUnavailableView(R.string.localizable.allDone(),
+                    ContentUnavailableView(String(localized: .allDone),
                                            systemImage: "checkmark",
-                                           description: Text(R.string.localizable.allDoneDescription()))
+                                           description: Text(.allDoneDescription))
                 }
 
                 Group {
                     MessageSection(
                         viewModel: viewModel,
                         conversations: viewModel.unreadConversations,
-                        sectionTitle: R.string.localizable.unreadSection(),
+                        sectionTitle: String(localized: .unreadSection),
                         sectionIconName: "message.badge.fill",
                         hidePrefixes: false)
                     MessageSection(
                         viewModel: viewModel,
                         conversations: viewModel.favoriteConversations,
-                        sectionTitle: R.string.localizable.favoritesSection(),
+                        sectionTitle: String(localized: .favoritesSection),
                         sectionIconName: "heart.fill",
                         hidePrefixes: false)
                     .environment(\.showFavoriteIcon, false)
                     MessageSection(
                         viewModel: viewModel,
                         conversations: viewModel.channels,
-                        sectionTitle: R.string.localizable.generalTopics(),
+                        sectionTitle: String(localized: .generalTopics),
                         sectionIconName: "bubble.left.fill")
                     MessageSection(
                         viewModel: viewModel,
                         conversations: viewModel.exercises,
-                        sectionTitle: R.string.localizable.exercises(),
+                        sectionTitle: String(localized: .exercises),
                         sectionIconName: "list.bullet",
                         isExpanded: false)
                     MessageSection(
                         viewModel: viewModel,
                         conversations: viewModel.lectures,
-                        sectionTitle: R.string.localizable.lectures(),
+                        sectionTitle: String(localized: .lectures),
                         sectionIconName: "doc.fill",
                         isExpanded: false)
                     MessageSection(
                         viewModel: viewModel,
                         conversations: viewModel.exams,
-                        sectionTitle: R.string.localizable.exams(),
+                        sectionTitle: String(localized: .exams),
                         sectionIconName: "graduationcap.fill",
                         isExpanded: false)
                     if viewModel.parentViewModel.isDirectMessagingEnabled {
                         MessageSection(
                             viewModel: viewModel,
                             conversations: viewModel.groupChats,
-                            sectionTitle: R.string.localizable.groupChats(),
+                            sectionTitle: String(localized: .groupChats),
                             sectionIconName: "bubble.left.and.bubble.right.fill")
                         MessageSection(
                             viewModel: viewModel,
                             conversations: viewModel.oneToOneChats,
-                            sectionTitle: R.string.localizable.directMessages(),
+                            sectionTitle: String(localized: .directMessages),
                             sectionIconName: "bubble.left.fill")
                     }
                     MessageSection(
                         viewModel: viewModel,
                         conversations: viewModel.hiddenConversations,
-                        sectionTitle: R.string.localizable.archivedSection(),
+                        sectionTitle: String(localized: .archivedSection),
                         sectionIconName: "archivebox.fill",
                         isExpanded: false,
                         hidePrefixes: false)
@@ -103,7 +102,7 @@ struct ConversationListView: View {
                     NavigationLink {
                         SavedMessagesContainerView(course: viewModel.parentViewModel.course)
                     } label: {
-                        Label(R.string.localizable.savedMessages(), systemImage: "bookmark.fill")
+                        Label(.savedMessages, systemImage: "bookmark.fill")
                             .font(.headline)
                             .foregroundStyle(.primary)
                     }
@@ -118,7 +117,7 @@ struct ConversationListView: View {
                     } label: {
                         HStack {
                             Image(systemName: "info.circle")
-                            Text(R.string.localizable.codeOfConduct())
+                            Text(.codeOfConduct)
                         }
                     }
                     Spacer()
@@ -143,7 +142,7 @@ struct ConversationListView: View {
             // A menu with only a disabled item is of no use, so the whole menu waits for something unread.
             if viewModel.parentViewModel.hasUnreadConversations {
                 ToolbarItem(placement: .secondaryAction) {
-                    Button(R.string.localizable.markAllAsRead(), systemImage: "checkmark.message") {
+                    Button(.markAllAsRead, systemImage: "checkmark.message") {
                         Task {
                             await viewModel.parentViewModel.markAllConversationsAsRead()
                         }

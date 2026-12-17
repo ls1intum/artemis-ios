@@ -5,7 +5,6 @@
 //  Created by Anian Schleyer on 04.09.24.
 //
 
-import RswiftResources
 import SwiftUI
 
 public struct SelectDetailView: View {
@@ -45,17 +44,17 @@ public struct SelectDetailView: View {
     var selectionText: String {
         return switch navController.courseTab {
         case .exercise:
-            R.string.localizable.selectExercise()
+            String(localized: .selectExercise)
         case .lecture:
-            R.string.localizable.selectLecture()
+            String(localized: .selectLecture)
         case .communication:
-            R.string.localizable.selectConversation()
+            String(localized: .selectConversation)
         case .faq:
-            R.string.localizable.selectFaq()
+            String(localized: .selectFaq)
         case .search:
             "Search"
         case .iris:
-            R.string.localizable.selectConversation()
+            String(localized: .selectConversation)
         }
     }
 }

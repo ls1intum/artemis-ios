@@ -8,7 +8,6 @@
 import Extensions
 import Foundation
 import Common
-import RswiftResources
 import UserStore
 import SharedModels
 import SwiftUI
@@ -110,7 +109,7 @@ extension ConversationInfoSheetViewModel {
 
         let state: DataState<Conversation> = result.flatMap { conversations in
             guard let conversation = conversations.first(where: { $0.id == conversation.id }) else {
-                return .failure(UserFacingError(title: R.string.localizable.conversationNotLoaded()))
+                return .failure(UserFacingError(title: String(localized: .conversationNotLoaded)))
             }
             return .success(conversation)
         }
@@ -255,7 +254,7 @@ extension ConversationInfoSheetViewModel {
     func sendMessageToUser(with login: String, navigationController: NavigationController, completion: @escaping () -> Void) {
         isLoading = true
         Task {
-            let messageCellModel = MessageCellModel(course: course, conversationPath: nil, isHeaderVisible: false, roundBottomCorners: false, retryButtonAction: {})
+            let messageCellModel = MessageCellModel(course: course, conversationPath: nil)
             if let conversation = await messageCellModel.getOneToOneChatOrCreate(login: login) {
                 navigationController.goToCourseConversation(courseId: course.id, conversation: conversation)
                 completion()

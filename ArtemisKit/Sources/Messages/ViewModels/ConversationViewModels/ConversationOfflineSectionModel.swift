@@ -35,6 +35,8 @@ final class ConversationOfflineSectionModel {
                 } else {
                     self.task = Task {
                         await self.sendMessage()
+                        // The message may fail again, and the user then sends it once more.
+                        self.task = nil
                     }
                 }
             }

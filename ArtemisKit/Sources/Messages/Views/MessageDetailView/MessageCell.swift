@@ -9,7 +9,6 @@ import ArtemisMarkdown
 import Common
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 import Faq
@@ -24,6 +23,12 @@ struct MessageCell: View {
     @Binding var message: DataState<BaseMessage>
 
     @State var viewModel: MessageCellModel
+
+    // The state keeps the model of the first appearance, so what may change while the cell is shown, such as a queued
+    // message whose sending failed, stays outside of it.
+    let isHeaderVisible: Bool
+    let roundBottomCorners: Bool
+    let retryButtonAction: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: .s) {
@@ -63,13 +68,13 @@ struct MessageCell: View {
             actionsMenuIfAvailable
         }
         .padding(.horizontal, .m)
-        .padding(viewModel.isHeaderVisible ? .vertical : .bottom, useFullWidth ? 0 : .m)
+        .padding(isHeaderVisible ? .vertical : .bottom, useFullWidth ? 0 : .m)
         .contentShape(.rect)
         .modifier(SwipeToReply(enabled: viewModel.conversationPath != nil, onSwipe: onSwipePresentMessage))
         .background(backgroundOnPress, in: .rect(cornerRadius: .m))
         .background(messageBackground,
-                    in: .rect(cornerRadii: viewModel.roundedCorners(isSelected: isSelected)))
-        .padding(.top, viewModel.isHeaderVisible ? .m : 0)
+                    in: .rect(cornerRadii: roundedCorners))
+        .padding(.top, isHeaderVisible ? .m : 0)
         .padding(.horizontal, useFullWidth ? 0 : .m)
         .opacity(opacity)
         .id(message.value?.id.description)
@@ -88,12 +93,10 @@ extension MessageCell {
         self.init(
             conversationViewModel: conversationViewModel,
             message: message,
-            viewModel: MessageCellModel(
-                course: conversationViewModel.course,
-                conversationPath: conversationPath,
-                isHeaderVisible: isHeaderVisible,
-                roundBottomCorners: roundBottomCorners,
-                retryButtonAction: retryButtonAction)
+            viewModel: MessageCellModel(course: conversationViewModel.course, conversationPath: conversationPath),
+            isHeaderVisible: isHeaderVisible,
+            roundBottomCorners: roundBottomCorners,
+            retryButtonAction: retryButtonAction
         )
     }
 }
@@ -178,34 +181,34 @@ private extension MessageCell {
 
     @ViewBuilder var savedIndicator: some View {
         if isSaved {
-            Label(R.string.localizable.savedMessage(), systemImage: "bookmark")
+            Label(.savedMessage, systemImage: "bookmark")
                 .font(.caption)
         }
     }
 
     @ViewBuilder var pinnedIndicator: some View {
         if isPinned {
-            Label(R.string.localizable.pinned(), systemImage: "pin")
+            Label(.pinned, systemImage: "pin")
                 .font(.caption)
         }
     }
 
     @ViewBuilder var resolvedIndicator: some View {
         if isResolved && viewModel.conversationPath != nil {
-            Label(R.string.localizable.resolved(), systemImage: "checkmark")
+            Label(.resolved, systemImage: "checkmark")
                 .font(.caption)
         }
     }
 
     @ViewBuilder var resolvesPostIndicator: some View {
         if resolvesPost {
-            Label(R.string.localizable.resolvesPost(), systemImage: "checkmark")
+            Label(.resolvesPost, systemImage: "checkmark")
                 .font(.caption)
         }
     }
 
     @ViewBuilder var headerIfVisible: some View {
-        if viewModel.isHeaderVisible {
+        if isHeaderVisible {
             HStack(alignment: .top, spacing: .m) {
                 if let authorUser {
                     ProfilePictureView(user: authorUser, role: authorRole, course: viewModel.course)
@@ -220,7 +223,7 @@ private extension MessageCell {
                                 .font(.caption)
                             if viewModel.isChipVisible(creationDate: creationDate, authorId: message.value?.author?.id) {
                                 Chip(
-                                    text: R.string.localizable.new(),
+                                    text: String(localized: .new),
                                     backgroundColor: .Artemis.artemisBlue,
                                     padding: .s
                                 )
@@ -238,17 +241,23 @@ private extension MessageCell {
 
     @ViewBuilder var editedLabel: some View {
         if let updatedDate = message.value?.updatedDate {
-            Text("\(R.string.localizable.edited()) (\(Text(updatedDate, formatter: DateFormatter.superShortDateAndTime)))")
+            Text("\(String(localized: .edited)) (\(Text(updatedDate, formatter: DateFormatter.superShortDateAndTime)))")
                 .font(.caption)
                 .foregroundColor(.Artemis.secondaryLabel)
         }
     }
 
+    var roundedCorners: RectangleCornerRadii {
+        let top: CGFloat = isHeaderVisible || isSelected ? .m : 0
+        let bottom: CGFloat = roundBottomCorners || isSelected ? .m : 0
+        return .init(topLeading: top, bottomLeading: bottom, bottomTrailing: bottom, topTrailing: top)
+    }
+
     @ViewBuilder var retryButtonIfAvailable: some View {
-        if let retryButtonAction = viewModel.retryButtonAction {
+        if let retryButtonAction {
             Button(action: retryButtonAction) {
                 Label {
-                    Text(R.string.localizable.failedToSend())
+                    Text(.failedToSend)
                 } icon: {
                     Image(systemName: "arrow.clockwise")
                 }
@@ -265,7 +274,7 @@ private extension MessageCell {
                 openThread(showErrorOnFailure: true)
             } label: {
                 Label {
-                    Text(R.string.localizable.replyCount(answerCount))
+                    Text(String(localized: .replyCount(answerCount)))
                 } icon: {
                     Image(systemName: "arrow.turn.down.right")
                 }
@@ -310,7 +319,7 @@ private extension MessageCell {
         ) {
             navigationController.tabPath.append(messagePath)
         } else if showErrorOnFailure {
-            conversationViewModel.presentError(userFacingError: UserFacingError(title: R.string.localizable.detailViewCantBeOpened()))
+            conversationViewModel.presentError(userFacingError: UserFacingError(title: String(localized: .detailViewCantBeOpened)))
         }
     }
 

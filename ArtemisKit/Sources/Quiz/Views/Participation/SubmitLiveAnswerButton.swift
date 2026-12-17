@@ -6,7 +6,6 @@
 //
 
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -29,7 +28,7 @@ struct SubmitLiveAnswerButton: View {
                             viewModel.saveAnswer(answer)
                             submit()
                         } label: {
-                            Text(R.string.localizable.submit())
+                            Text(.submit)
                         }
                         .buttonStyle(.glassProminent)
                         .disabled(isLoading)
@@ -63,7 +62,7 @@ struct SubmitLiveAnswerButton: View {
                     }
                 }
             }
-            .alert(R.string.localizable.failedToSubmit(), isPresented: .init(
+            .alert(String(localized: .failedToSubmit), isPresented: .init(
                 get: {
                     if let success = viewModel.submissionSuccessful, !success {
                         return true
@@ -76,8 +75,8 @@ struct SubmitLiveAnswerButton: View {
                     }
                 })
             ) {
-                Button(R.string.localizable.ok()) {}
-                Button(R.string.localizable.retry()) {
+                Button(.ok) {}
+                Button(.retry) {
                     submit()
                 }
             }

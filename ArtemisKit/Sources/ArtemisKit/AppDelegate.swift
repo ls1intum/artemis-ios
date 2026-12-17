@@ -7,7 +7,6 @@
 //
 
 import Foundation
-import RswiftResources
 import SwiftyBeaver
 import UIKit
 import UserNotifications
@@ -80,7 +79,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     /// every later attempt, and dropping its key would leave a registration the server still uses without its key.
     /// The system's description of the error is technical, so the user sees our message and the log keeps the error.
     public func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        pushRegistrationSession.notificationSetupError = UserFacingError(title: R.string.localizable.pushNotificationRegistrationFailed())
+        pushRegistrationSession.notificationSetupError = UserFacingError(title: String(localized: .pushNotificationRegistrationFailed))
         log.error("Did Fail To Register For Remote Notifications With Error: \(error)")
     }
 

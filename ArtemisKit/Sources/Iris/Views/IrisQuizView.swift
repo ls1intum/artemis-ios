@@ -1,5 +1,4 @@
 import DesignLibrary
-import RswiftResources
 import SwiftUI
 
 /// A quiz of an answer of Iris, read-only: the questions with their options, but neither
@@ -27,7 +26,7 @@ struct IrisQuizView: View {
                     }
                 }
             }
-            Label(R.string.localizable.quizAnswerInBrowser(), systemImage: "safari")
+            Label(.quizAnswerInBrowser, systemImage: "safari")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

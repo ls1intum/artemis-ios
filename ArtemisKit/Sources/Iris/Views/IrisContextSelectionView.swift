@@ -8,7 +8,6 @@
 import Common
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SharedModels
 import SharedServices
 import SwiftUI
@@ -31,7 +30,7 @@ struct IrisContextSelectionView: View {
             CoursePathView(path: coursePath) { course, tabs in
                 content(for: course, tabs: tabs)
             }
-            .navigationTitle(R.string.localizable.selectTitle())
+            .navigationTitle(.selectTitle)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $viewModel.searchText)
         }
@@ -77,11 +76,11 @@ private struct IrisContextSelectionInnerView: View {
         let lectures = viewModel.lectures(from: lectures)
         let exercises = viewModel.exercises(from: exercises)
         if lectures.isEmpty && exercises.isEmpty {
-            ContentUnavailableView(R.string.localizable.noItems(), systemImage: "tray")
+            ContentUnavailableView(String(localized: .noItems), systemImage: "tray")
         } else {
             List {
                 if !lectures.isEmpty {
-                    Section(R.string.localizable.lecturesSection()) {
+                    Section(.lecturesSection) {
                         ForEach(lectures) { lecture in
                             let context = viewModel.context(for: lecture)
                             ContextRow(title: lecture.title,
@@ -94,7 +93,7 @@ private struct IrisContextSelectionInnerView: View {
                     }
                 }
                 if !exercises.isEmpty {
-                    Section(R.string.localizable.exercisesSection()) {
+                    Section(.exercisesSection) {
                         ForEach(exercises) { exercise in
                             if let context = viewModel.context(for: exercise) {
                                 ContextRow(title: exercise.baseExercise.title,
@@ -132,7 +131,7 @@ private struct ContextRow: View {
                 Image(systemName: icon)
                     .foregroundStyle(.primary)
                     .frame(width: 28)
-                Text(title ?? R.string.localizable.untitled())
+                Text(title ?? String(localized: .untitled))
                     .foregroundStyle(.primary)
                 Spacer()
                 if isSelected {

@@ -7,7 +7,6 @@
 
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SwiftUI
 
 struct IrisContextSwitchDivider: View {
@@ -88,11 +87,11 @@ struct IrisContextSwitchDivider: View {
     private var label: String {
         switch info.transition {
         case .removed:
-            return R.string.localizable.contextRemoved()
+            return String(localized: .contextRemoved)
         case .changed:
-            return R.string.localizable.contextSwitched(info.name ?? "")
+            return String(localized: .contextSwitched(info.name ?? ""))
         case .added, .unknown:
-            return R.string.localizable.contextAdded(info.name ?? "")
+            return String(localized: .contextAdded(info.name ?? ""))
         }
     }
 }
