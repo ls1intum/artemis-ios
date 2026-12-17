@@ -7,7 +7,6 @@
 
 import DesignLibrary
 import Extensions
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -23,7 +22,7 @@ struct LeaderboardView: View {
             CurrentUserEntry(leaderboard: leaderboard)
             LeaderboardVisibilitySection(viewModel: viewModel)
 
-            Section(R.string.localizable.leaderboard()) {
+            Section(.leaderboard) {
                 ForEach(leaderboard.leaderboardEntries, id: \.userId) { entry in
                     LeaderboardEntryView(entry: entry)
                 }
@@ -45,23 +44,23 @@ private struct LeaderboardVisibilitySection: View {
     }
 
     private var section: some View {
-        Section(R.string.localizable.leaderboardPrivacyTitle()) {
+        Section(.leaderboardPrivacyTitle) {
             if viewModel.needsVisibilityChoice {
-                Text(R.string.localizable.leaderboardPrivacyInfo())
+                Text(.leaderboardPrivacyInfo)
                     .foregroundStyle(.secondary)
-                Button(R.string.localizable.leaderboardPrivacyPrivate()) {
+                Button(.leaderboardPrivacyPrivate) {
                     Task { await viewModel.setVisibility(false) }
                 }
-                Button(R.string.localizable.leaderboardPrivacyPublic()) {
+                Button(.leaderboardPrivacyPublic) {
                     Task { await viewModel.setVisibility(true) }
                 }
             } else if let isVisible = viewModel.isVisibleInLeaderboard {
-                Toggle(R.string.localizable.leaderboardPrivacyToggle(), isOn: Binding(
+                Toggle(String(localized: .leaderboardPrivacyToggle), isOn: Binding(
                     get: { isVisible },
                     set: { newValue in Task { await viewModel.setVisibility(newValue) } }))
             }
             if viewModel.visibilityUpdateFailed {
-                Text(R.string.localizable.leaderboardPrivacyError())
+                Text(.leaderboardPrivacyError)
                     .foregroundStyle(.secondary)
             }
         }
@@ -79,7 +78,7 @@ private struct CurrentUserEntry: View {
     }
 
     var body: some View {
-        Section(R.string.localizable.yourRanking()) {
+        Section(.yourRanking) {
             LeaderboardEntryView(entry: entry)
         }
     }
@@ -106,7 +105,7 @@ private struct LeaderboardEntryView: View {
             VStack(alignment: .leading) {
                 Text(entry.userName)
                     .lineLimit(1)
-                Text(R.string.localizable.scoreValue((entry.score ?? 0).formatted()))
+                Text(String(localized: .scoreValue((entry.score ?? 0).formatted())))
             }
         }
     }

@@ -8,7 +8,6 @@
 import Common
 import Extensions
 import Navigation
-import RswiftResources
 import SharedModels
 import SharedServices
 import SwiftUI
@@ -35,7 +34,7 @@ final class ConversationPathViewModel {
             if let conversation = conversations.first(where: { $0.id == path.id }) {
                 return .success(conversation)
             } else {
-                return .failure(UserFacingError(title: R.string.localizable.conversationNotLoaded()))
+                return .failure(UserFacingError(title: String(localized: .conversationNotLoaded)))
             }
         }
     }

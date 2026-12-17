@@ -131,7 +131,7 @@ Keep the table current. When you add a feature here, change its row in the same 
 ## Getting started
 
 1. Install Xcode 27 or newer and open `Artemis.xcodeproj`.
-2. Select the `Artemis` scheme and an iOS 26 simulator, then run. The first build resolves the Swift packages and runs the R.swift build plugin. Xcode asks you to trust the plugins and macros once. From the command line pass `-skipMacroValidation -skipPackagePluginValidation`.
+2. Select the `Artemis` scheme and an iOS 26 simulator, then run. The first build resolves the Swift packages. Xcode asks you to trust the plugins and macros once. From the command line pass `-skipMacroValidation -skipPackagePluginValidation`.
 3. Choose an Artemis instance on the login screen. For a local server pick **custom** and enter its URL. The [Artemis documentation](https://docs.artemis.tum.de) explains how to run a server locally.
 
 Push notifications and the widget need the signing configuration of the team. Everything else runs without it, so use a simulator and `CODE_SIGNING_ALLOWED=NO` for local work.
@@ -211,7 +211,7 @@ The `ArtemisKitHostedTests` scheme runs the tests of the package inside a minima
 
 Lint, the test run and a warnings check run in CI for every push (`build-and-test-ios-app`). CI fails on compiler and tool warnings. A pull request to `develop` must also bump `APP_VERSION_NUMBER`, which `check-version-bump` verifies, and it must not duplicate a pull request to `main`. The checks under `scripts/tests/` cover the scripts of the pipeline and run with `for test in scripts/tests/*_test.sh; do bash "$test"; done`. `scripts/test.sh` runs the tests on a new simulator, as CI does.
 
-Releases go to TestFlight: `scripts/archive.sh` builds and exports the IPA, and `scripts/upload-testflight.sh` uploads it (the `release-ios-app` workflow runs both on every push to `develop`). Xcode signs with an App Store Connect API key (the three `IOS_APP_STORE_CONNECT_API_KEY_*` secrets), so the machine needs Xcode and no other tool. The key needs the Admin role, because Apple lets only Admins use cloud-managed distribution certificates; a key with a lower role fails in the export with "Cloud signing permission error". The App Store screenshots come from `scripts/screenshots.sh` (see [Testing](docs/development/testing.md#app-store-screenshots)); the `take-screenshots` workflow runs it on demand.
+Releases go to TestFlight: `scripts/archive.sh` builds and exports the IPA, and `scripts/upload-testflight.sh` uploads it (the `release-ios-app` workflow runs both on every push to `develop`). Xcode signs with an App Store Connect API key (the three `IOS_APP_STORE_CONNECT_API_KEY_*` secrets), so the machine needs Xcode and no other tool. Xcode does not sign the archive (it would make a new development certificate on every run and fail on the second one), so `scripts/embed-entitlements.sh` signs its bundles ad hoc with the entitlements of the project and the export keeps them; without them the app gets no push token. `scripts/check-ipa-entitlements.sh` compares the exported IPA with the `.entitlements` files of the project and fails the build if one is missing. The key needs the Admin role, because Apple lets only Admins use cloud-managed distribution certificates; a key with a lower role fails in the export with "Cloud signing permission error". The App Store screenshots come from `scripts/screenshots.sh` (see [Testing](docs/development/testing.md#app-store-screenshots)); the `take-screenshots` workflow runs it on demand.
 
 ## Contributing
 

@@ -5,7 +5,6 @@
 //  Created by Anian Schleyer on 21.03.26.
 //
 
-import RswiftResources
 import SwiftUI
 
 enum SearchFilter: CaseIterable, Identifiable, Equatable {
@@ -18,15 +17,15 @@ enum SearchFilter: CaseIterable, Identifiable, Equatable {
     var displayTitle: String {
         switch self {
         case .iris:
-            R.string.localizable.askIris()
+            String(localized: .askIris)
         case .exercises:
-            R.string.localizable.exercises()
+            String(localized: .exercises)
         case .lectures:
-            R.string.localizable.lectures()
+            String(localized: .lectures)
         case .faq:
-            R.string.localizable.faq()
+            String(localized: .faq)
         case .communication:
-            R.string.localizable.communication()
+            String(localized: .communication)
         }
     }
 

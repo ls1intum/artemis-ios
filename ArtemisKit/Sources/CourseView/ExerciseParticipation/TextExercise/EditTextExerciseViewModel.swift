@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import RswiftResources
 
 @MainActor
 @Observable
@@ -62,9 +61,9 @@ final class EditTextExerciseViewModel {
         let sameAccount = isSessionCurrent()
         sessionIsCurrent = sameAccount && store.owns(scope: scope, owner: owner)
         if !sameAccount {
-            errorMessage = R.string.localizable.textExerciseSessionChanged()
+            errorMessage = String(localized: .textExerciseSessionChanged)
         } else if !sessionIsCurrent {
-            errorMessage = R.string.localizable.textExerciseEditorChanged()
+            errorMessage = String(localized: .textExerciseEditorChanged)
         }
     }
 
@@ -85,7 +84,7 @@ final class EditTextExerciseViewModel {
                 }
             } catch {
                 draftReadFailed = true
-                draftError = R.string.localizable.textExerciseDraftReadError()
+                draftError = String(localized: .textExerciseDraftReadError)
             }
         }
         do {
@@ -138,7 +137,7 @@ final class EditTextExerciseViewModel {
                 return
             }
             guard fresh.isSubmissionOpen(at: .now) else {
-                errorMessage = R.string.localizable.textExerciseClosed()
+                errorMessage = String(localized: .textExerciseClosed)
                 return
             }
             let accepted = try await service.submit(exerciseId: exerciseId, submissionId: latest.id, text: snapshot)
@@ -219,7 +218,7 @@ final class EditTextExerciseViewModel {
                 self.isDraftSaved = true
                 self.draftError = nil
             case .failure:
-                self.draftError = R.string.localizable.textExerciseDraftWriteError()
+                self.draftError = String(localized: .textExerciseDraftWriteError)
             }
         }
     }
@@ -228,9 +227,9 @@ final class EditTextExerciseViewModel {
         validateSession()
         guard sessionIsCurrent else { return }
         if case TextExerciseEditingError.http(let status) = error, status == 401 || status == 403 {
-            errorMessage = R.string.localizable.textExerciseAccessError()
+            errorMessage = String(localized: .textExerciseAccessError)
         } else {
-            errorMessage = submitting ? R.string.localizable.textExerciseSubmitError() : R.string.localizable.textExerciseLoadError()
+            errorMessage = submitting ? String(localized: .textExerciseSubmitError) : String(localized: .textExerciseLoadError)
         }
     }
 }

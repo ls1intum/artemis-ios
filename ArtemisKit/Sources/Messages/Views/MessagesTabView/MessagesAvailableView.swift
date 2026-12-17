@@ -10,7 +10,6 @@ import DesignLibrary
 import Faq
 import Navigation
 import Notifications
-import RswiftResources
 import SharedModels
 import SwiftUI
 import Extensions
@@ -58,7 +57,7 @@ public struct MessagesAvailableView: View {
                         CodeOfConductView(course: viewModel.course)
                     }
                     .contentMargins(.l, for: .scrollContent)
-                    .navigationTitle(R.string.localizable.codeOfConduct())
+                    .navigationTitle(.codeOfConduct)
                     .navigationBarTitleDisplayMode(.inline)
                     .handlesContentLinks()
                     .toolbar {
@@ -66,7 +65,7 @@ public struct MessagesAvailableView: View {
                             Button {
                                 viewModel.isCodeOfConductPresented = false
                             } label: {
-                                Text(R.string.localizable.done())
+                                Text(.done)
                             }
                         }
                     }
