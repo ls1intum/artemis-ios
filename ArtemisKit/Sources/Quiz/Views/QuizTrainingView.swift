@@ -7,7 +7,6 @@
 
 import Common
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -32,7 +31,7 @@ public struct QuizTrainingView: View {
                 LeaderboardView(viewModel: viewModel)
             }
             .scrollEdgeEffectStyle(.soft, for: .bottom)
-            .navigationTitle(R.string.localizable.quizTraining())
+            .navigationTitle(.quizTraining)
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -47,8 +46,8 @@ public struct QuizTrainingView: View {
                         HStack(alignment: .center, spacing: .m) {
                             Image(systemName: "dumbbell")
                             Text(session.hasActiveSession
-                                 ? R.string.localizable.resumeTraining()
-                                 : R.string.localizable.startTraining())
+                                 ? String(localized: .resumeTraining)
+                                 : String(localized: .startTraining))
                         }
                         .padding(.trailing, .s)
                     }

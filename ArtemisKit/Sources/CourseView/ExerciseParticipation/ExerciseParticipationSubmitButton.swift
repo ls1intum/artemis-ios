@@ -6,7 +6,6 @@
 //
 
 import DesignLibrary
-import RswiftResources
 import SwiftUI
 
 struct ExerciseParticipationSubmitButton: View {
@@ -22,7 +21,7 @@ struct ExerciseParticipationSubmitButton: View {
             action()
         } label: {
             ZStack {
-                Text(R.string.localizable.submitSubmission())
+                Text(.submitSubmission)
                     .opacity(isSubmitting ? 0 : 1)
                 // Show a Progress View, whilst the submision is being submitted
                 if isSubmitting {

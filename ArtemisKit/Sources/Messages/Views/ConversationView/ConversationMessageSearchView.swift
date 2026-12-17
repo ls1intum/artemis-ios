@@ -1,4 +1,3 @@
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -11,14 +10,14 @@ struct ConversationMessageSearchView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle(R.string.localizable.searchConversationMessages())
+                .navigationTitle(.searchConversationMessages)
                 .navigationBarTitleDisplayMode(.inline)
                 .searchable(text: $viewModel.searchText,
                             placement: .navigationBarDrawer(displayMode: .always),
-                            prompt: R.string.localizable.searchConversationMessagesPrompt())
+                            prompt: String(localized: .searchConversationMessagesPrompt))
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(R.string.localizable.done()) {
+                        Button(.done) {
                             dismiss()
                         }
                     }
@@ -29,9 +28,9 @@ struct ConversationMessageSearchView: View {
     @ViewBuilder private var content: some View {
         switch viewModel.state {
         case .idle:
-            ContentUnavailableView(R.string.localizable.searchConversationMessages(),
+            ContentUnavailableView(String(localized: .searchConversationMessages),
                                    systemImage: "magnifyingglass",
-                                   description: Text(R.string.localizable.searchConversationMessagesHint()))
+                                   description: Text(.searchConversationMessagesHint))
         case .loading:
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -43,11 +42,11 @@ struct ConversationMessageSearchView: View {
             }
         case .failed:
             ContentUnavailableView {
-                Label(R.string.localizable.searchConversationMessages(), systemImage: "exclamationmark.triangle")
+                Label(.searchConversationMessages, systemImage: "exclamationmark.triangle")
             } description: {
-                Text(R.string.localizable.searchConversationMessagesFailed())
+                Text(.searchConversationMessagesFailed)
             } actions: {
-                Button(R.string.localizable.retry()) {
+                Button(.retry) {
                     viewModel.retry()
                 }
             }

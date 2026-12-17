@@ -11,7 +11,6 @@ import Common
 import Extensions
 import Observation
 import PushNotifications
-import RswiftResources
 import SharedModels
 import SharedServices
 import SwiftyBeaver
@@ -38,10 +37,6 @@ class ConversationViewModel: BaseViewModel {
         }
     }
     @ObservationIgnored private var storedConversation: Conversation
-
-    var isAllowedToPost: Bool {
-        conversation.isAllowedToPost
-    }
 
     var messages: Set<IdentifiableMessage> = []
     /// Tracks added and removed messages.
@@ -81,8 +76,14 @@ class ConversationViewModel: BaseViewModel {
     var messageToRevealActionsOf: Int64?
     var isLoadingMessages = true
 
+    var isAllowedToPost: Bool {
+        conversation.isAllowedToPost
+    }
+
     @ObservationIgnored var shouldScrollToId: String?
     @ObservationIgnored var socketTask: Task<Void, Never>?
+    @ObservationIgnored private var socketSubscription: SocketSubscription?
+    @ObservationIgnored private var membershipSubscription: SocketSubscription?
     @ObservationIgnored private(set) var ownMessageTask: Task<Void, Never>?
     @ObservationIgnored var reconnectTask: Task<Void, Never>?
     @ObservationIgnored var membershipTask: Task<Void, Never>?
@@ -204,7 +205,7 @@ extension ConversationViewModel {
         return result.flatMap { messages in
             guard let message = messages.first(where: { $0.answers?.contains(where: { $0.id == answerMessageId }) ?? false }),
                   let answerMessage = message.answers?.first(where: { $0.id == answerMessageId }) else {
-                return .failure(UserFacingError(title: R.string.localizable.messageCouldNotBeLoadedError()))
+                return .failure(UserFacingError(title: String(localized: .messageCouldNotBeLoadedError)))
             }
             return .success(answerMessage)
         }
@@ -235,18 +236,18 @@ private extension ConversationViewModel {
     func subscribeToConversationTopic() {
         let socketConnection = SocketConnectionHandler.shared
         listen(to: socketConnection.messages())
-        listen(toMembershipChanges: socketConnection.conversations())
+        listen(toMembershipChanges: socketConnection.conversations(courseId: course.id))
         if let id = userSession.user?.id {
             // The conversation can be opened from another tab, before the conversation list has subscribed.
-            socketConnection.subscribeToMembershipNotifications(courseId: course.id, userId: id)
+            membershipSubscription = socketConnection.subscribeToMembershipNotifications(courseId: course.id, userId: id)
         }
 
         if conversation.baseConversation.type == .channel,
            let channel = conversation.baseConversation as? Channel,
            channel.isCourseWide == true {
-            socketConnection.subscribeToChannelNotifications(courseId: course.id)
+            socketSubscription = socketConnection.subscribeToChannelNotifications(courseId: course.id)
         } else if let id = userSession.user?.id {
-            socketConnection.subscribeToConversationNotifications(userId: id)
+            socketSubscription = socketConnection.subscribeToConversationNotifications(userId: id)
         }
 
         listenForOwnMessages()

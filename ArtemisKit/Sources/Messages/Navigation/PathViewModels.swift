@@ -8,7 +8,6 @@
 import Common
 import Extensions
 import Navigation
-import RswiftResources
 import SharedModels
 import SharedServices
 import SwiftUI
@@ -35,7 +34,7 @@ final class ConversationPathViewModel {
             if let conversation = conversations.first(where: { $0.id == path.id }) {
                 return .success(conversation)
             } else {
-                return .failure(UserFacingError(title: R.string.localizable.conversationNotLoaded()))
+                return .failure(UserFacingError(title: String(localized: .conversationNotLoaded)))
             }
         }
     }
@@ -61,6 +60,7 @@ final class ThreadPathViewModel {
     var message: DataState<BaseMessage>
 
     @ObservationIgnored private(set) var socketTask: Task<Void, Never>?
+    @ObservationIgnored private var socketSubscription: SocketSubscription?
     private let loader: MessageLoader
     /// Counts deletions of the shown message, so a load that started before a deletion cannot restore it.
     private var deletions = 0
@@ -107,9 +107,9 @@ final class ThreadPathViewModel {
         if path.conversation.baseConversation.type == .channel,
            let channel = path.conversation.baseConversation as? Channel,
            channel.isCourseWide == true {
-            socketConnection.subscribeToChannelNotifications(courseId: path.coursePath.id)
+            socketSubscription = socketConnection.subscribeToChannelNotifications(courseId: path.coursePath.id)
         } else if let id = UserSessionFactory.shared.user?.id {
-            socketConnection.subscribeToConversationNotifications(userId: id)
+            socketSubscription = socketConnection.subscribeToConversationNotifications(userId: id)
         }
     }
 

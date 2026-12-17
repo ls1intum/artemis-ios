@@ -6,7 +6,6 @@
 //
 
 import DesignLibrary
-import RswiftResources
 import SwiftUI
 
 struct EmojiPicker: View {
@@ -26,32 +25,32 @@ struct EmojiPicker: View {
                 DisclosureGroup(isExpanded: $expanded) {
                     emojiCategory(emojis: emojis, reactions: reactions)
                 } label: {
-                    Label(R.string.localizable.emojis(), systemImage: "smiley")
+                    Label(.emojis, systemImage: "smiley")
                 }
                 DisclosureGroup {
                     emojiCategory(emojis: animals, reactions: reactions)
                 } label: {
-                    Label(R.string.localizable.emojiCategoryNature(), systemImage: "tree")
+                    Label(.emojiCategoryNature, systemImage: "tree")
                 }
                 DisclosureGroup {
                     emojiCategory(emojis: fruit, reactions: reactions)
                 } label: {
-                    Label(R.string.localizable.emojiCategoryFood(), systemImage: "takeoutbag.and.cup.and.straw")
+                    Label(.emojiCategoryFood, systemImage: "takeoutbag.and.cup.and.straw")
                 }
                 DisclosureGroup {
                     emojiCategory(emojis: travel, reactions: reactions)
                 } label: {
-                    Label(R.string.localizable.emojiCategoryTravel(), systemImage: "airplane")
+                    Label(.emojiCategoryTravel, systemImage: "airplane")
                 }
                 DisclosureGroup {
                     emojiCategory(emojis: objects, reactions: reactions)
                 } label: {
-                    Label(R.string.localizable.emojiCategoryObjects(), systemImage: "hourglass")
+                    Label(.emojiCategoryObjects, systemImage: "hourglass")
                 }
                 DisclosureGroup {
                     emojiCategory(emojis: symbols, reactions: reactions)
                 } label: {
-                    Label(R.string.localizable.emojiCategorySymbols(), systemImage: "checkmark.circle.fill")
+                    Label(.emojiCategorySymbols, systemImage: "checkmark.circle.fill")
                 }
             }
             .labelStyle(EmojiPickerLabelStyle())
@@ -59,12 +58,12 @@ struct EmojiPicker: View {
         }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button(R.string.localizable.cancel()) {
+                Button(.cancel) {
                     dismiss()
                 }
             }
         }
-        .navigationTitle(R.string.localizable.emojis())
+        .navigationTitle(.emojis)
         .navigationBarTitleDisplayMode(.inline)
     }
 

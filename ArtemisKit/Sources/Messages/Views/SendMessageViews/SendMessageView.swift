@@ -8,7 +8,6 @@
 import Common
 import DesignLibrary
 import PhotosUI
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -159,9 +158,9 @@ private extension SendMessageView {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("message-resize")
-        .accessibilityLabel(resize.extraHeight == 0 ? R.string.localizable.expandMessageInput() : R.string.localizable.collapseMessageInput())
-        .accessibilityValue(resize.extraHeight == 0 ? R.string.localizable.collapsed() : R.string.localizable.expanded())
-        .accessibilityHint(R.string.localizable.resizeMessageInputHint())
+        .accessibilityLabel(resize.extraHeight == 0 ? String(localized: .expandMessageInput) : String(localized: .collapseMessageInput))
+        .accessibilityValue(resize.extraHeight == 0 ? String(localized: .collapsed) : String(localized: .expanded))
+        .accessibilityHint(String(localized: .resizeMessageInputHint))
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: setExpanded(true)
@@ -222,23 +221,23 @@ private extension SendMessageView {
     var placeholder: String {
         switch viewModel.configuration {
         case .answerMessage:
-            R.string.localizable.replyAction()
+            String(localized: .replyAction)
         case .forwardMessage:
-            R.string.localizable.addMessage()
+            String(localized: .addMessage)
         default:
-            R.string.localizable.messageAction(viewModel.conversation.baseConversation.conversationName)
+            String(localized: .messageAction(viewModel.conversation.baseConversation.conversationName))
         }
     }
 
     var textField: some View {
         VStack(alignment: .leading, spacing: .s) {
             if viewModel.editor.hasUnsupportedContent {
-                Text(R.string.localizable.unsupportedMessageFormatting())
+                Text(.unsupportedMessageFormatting)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("unsupported-message-formatting")
                 if viewModel.canDiscardUnsupportedDraft {
-                    Button(R.string.localizable.discardMessageDraft(), role: .destructive, action: viewModel.discardUnsupportedDraft)
+                    Button(.discardMessageDraft, role: .destructive, action: viewModel.discardUnsupportedDraft)
                         .accessibilityIdentifier("discard-unsupported-message-draft")
                 }
             } else {
@@ -283,7 +282,7 @@ private extension SendMessageView {
         }
         .buttonStyle(.plain)
         .keyboardShortcut(.return, modifiers: .command)
-        .accessibilityLabel(R.string.localizable.sendMessage())
+        .accessibilityLabel(String(localized: .sendMessage))
         .accessibilityIdentifier("message-send")
         .disabled(!viewModel.canSend || viewModel.isLoading)
     }

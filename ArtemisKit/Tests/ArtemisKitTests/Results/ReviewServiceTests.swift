@@ -1,6 +1,5 @@
 import APIClient
 import Common
-import RswiftResources
 import XCTest
 @testable import CourseView
 
@@ -48,8 +47,8 @@ final class ReviewServiceTests: XCTestCase {
         problem.status = 403
         XCTAssertEqual(ReviewError(.jhipsterError(error: problem)), .denied)
         XCTAssertNil(ReviewError(.networkError(error: URLError(.notConnectedToInternet))))
-        XCTAssertEqual(ReviewError.message(for: ReviewError.denied), R.string.localizable.reviewDenied())
-        XCTAssertEqual(ReviewError.message(for: ReviewError.http(404)), R.string.localizable.reviewNotFound())
-        XCTAssertEqual(ReviewError.message(for: URLError(.timedOut)), R.string.localizable.reviewLoadError())
+        XCTAssertEqual(ReviewError.message(for: ReviewError.denied), String(localized: .reviewDenied))
+        XCTAssertEqual(ReviewError.message(for: ReviewError.http(404)), String(localized: .reviewNotFound))
+        XCTAssertEqual(ReviewError.message(for: URLError(.timedOut)), String(localized: .reviewLoadError))
     }
 }
