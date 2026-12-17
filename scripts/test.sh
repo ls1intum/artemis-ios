@@ -78,7 +78,7 @@ common=(
     -destination "platform=iOS Simulator,id=$simulator,arch=$architecture"
     -skipMacroValidation -skipPackagePluginValidation
 )
-# Only the architecture of the machine: the plugin tools (R.swift, the OpenAPI generator) would otherwise be built twice.
+# Only the architecture of the machine: the plugin tools (the OpenAPI generator, SwiftLint) would otherwise be built twice.
 # No index store, because nothing reads it in a test run.
 run_xcodebuild build.log build-for-testing "${common[@]}" \
     CODE_SIGNING_ALLOWED=NO ARCHS="$architecture" ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO

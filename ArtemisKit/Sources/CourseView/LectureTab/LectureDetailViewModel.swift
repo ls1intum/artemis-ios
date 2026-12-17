@@ -7,7 +7,6 @@
 
 import Foundation
 import Common
-import RswiftResources
 import SharedModels
 import SharedServices
 import Navigation
@@ -116,21 +115,21 @@ class LectureDetailViewModel: BaseViewModel {
         guard let after = finalResult.value else { return slideFailure(finalResult) }
         guard let projection = lectures.first(where: { $0.lecture.id == lectureId }),
               let access = LectureSlideAccess.resolve(target: target, before: before, projection: projection, after: after) else {
-            return .failure(error: UserFacingError(title: R.string.localizable.lectureReferenceChanged()))
+            return .failure(error: UserFacingError(title: String(localized: .lectureReferenceChanged)))
         }
         return .done(response: access)
     }
 
     private func slideFailure<Value>(_ state: DataState<Value>) -> DataState<LectureSlideAccess> {
         if case .failure(let error) = state { return .failure(error: error) }
-        return .failure(error: UserFacingError(title: R.string.localizable.lectureSlideInfoLoadFailed()))
+        return .failure(error: UserFacingError(title: String(localized: .lectureSlideInfoLoadFailed)))
     }
 
     private func resolvePendingTarget(in details: LectureMediaDetails) {
         guard !targetConsumed, let pendingTarget else { return }
         guard let unit = pendingTarget.resolve(in: details.lecture.lectureUnits ?? []) else {
             targetConsumed = true
-            presentError(userFacingError: UserFacingError(title: R.string.localizable.lectureAttachmentReferenceUnavailable()))
+            presentError(userFacingError: UserFacingError(title: String(localized: .lectureAttachmentReferenceUnavailable)))
             return
         }
         let studentVersion: String?
@@ -223,7 +222,7 @@ class LectureDetailViewModel: BaseViewModel {
             }
 
             guard let newLectureUnit else {
-                presentError(userFacingError: UserFacingError(title: R.string.localizable.lectureUnitUpdateFailed()))
+                presentError(userFacingError: UserFacingError(title: String(localized: .lectureUnitUpdateFailed)))
                 return lectureUnit
             }
 

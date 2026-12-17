@@ -1,6 +1,5 @@
 import Common
 import Foundation
-import RswiftResources
 import SharedModels
 import UserStore
 
@@ -28,7 +27,7 @@ enum TrainingError: Error, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .missingPagingHeader, .contract: R.string.localizable.trainingContractError()
+        case .missingPagingHeader, .contract: String(localized: .trainingContractError)
         }
     }
 }

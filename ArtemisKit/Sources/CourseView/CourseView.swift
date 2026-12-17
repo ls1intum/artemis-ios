@@ -1,5 +1,4 @@
 import Notifications
-import RswiftResources
 import SwiftUI
 import Faq
 import Common
@@ -32,7 +31,7 @@ public struct CourseView: View {
     private var courseTabs: some View {
         TabView(selection: Bindable(navigationController).courseTab) {
             if potentiallyVisibleTabs.contains(.exercise) {
-                Tab(R.string.localizable.exercisesTabLabel(),
+                Tab(String(localized: .exercisesTabLabel),
                     systemImage: "list.bullet.clipboard.fill",
                     value: TabIdentifier.exercise) {
                     TabBarIpad {
@@ -42,7 +41,7 @@ public struct CourseView: View {
             }
 
             if potentiallyVisibleTabs.contains(.lecture) {
-                Tab(R.string.localizable.lectureTabLabel(),
+                Tab(String(localized: .lectureTabLabel),
                     systemImage: "character.book.closed.fill",
                     value: TabIdentifier.lecture) {
                     TabBarIpad {
@@ -53,7 +52,7 @@ public struct CourseView: View {
             }
 
             if viewModel.isMessagesVisible && potentiallyVisibleTabs.contains(.communication) {
-                Tab(R.string.localizable.messagesTabLabel(),
+                Tab(String(localized: .messagesTabLabel),
                     systemImage: "bubble.right.fill",
                     value: TabIdentifier.communication) {
                     TabBarIpad {
@@ -63,7 +62,7 @@ public struct CourseView: View {
             }
 
             if viewModel.availableTabs.faq && potentiallyVisibleTabs.contains(.faq) {
-                Tab(R.string.localizable.faqTabLabel(),
+                Tab(String(localized: .faqTabLabel),
                     systemImage: "questionmark.circle",
                     value: TabIdentifier.faq) {
                     TabBarIpad {
@@ -77,7 +76,7 @@ public struct CourseView: View {
                     SearchTabView(courseId: viewModel.course.id,
                                   irisEnabled: viewModel.availableTabs.iris)
                     // Search tab does not use split view, so always use compact toolbar
-                        .courseToolbar(title: viewModel.course.title ?? R.string.localizable.loading())
+                        .courseToolbar(title: viewModel.course.title ?? String(localized: .loading))
                         .environment(\.horizontalSizeClass, .compact)
                 }
             }
@@ -92,7 +91,7 @@ public struct CourseView: View {
         }
         .environment(\.availableTabs, viewModel.availableTabs)
         .tabViewSearchActivation(.searchTabSelection)
-        .courseToolbar(title: viewModel.course.title ?? R.string.localizable.loading())
+        .courseToolbar(title: viewModel.course.title ?? String(localized: .loading))
         // Add a file and image picker here, inside the navigation it doesn't work sometimes
         .supportsFilePicker()
         .supportsImagePicker()

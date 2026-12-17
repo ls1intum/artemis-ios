@@ -7,7 +7,6 @@
 
 import Common
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -25,11 +24,11 @@ struct StartBatchView: View {
             WaitForQuizStartView(viewModel: viewModel)
         } else {
             VStack(alignment: .center, spacing: .l) {
-                Text(isIndividual ? R.string.localizable.startParticipation() : R.string.localizable.enterPassword())
+                Text(isIndividual ? String(localized: .startParticipation) : String(localized: .enterPassword))
                     .font(.title2)
 
                 if !isIndividual {
-                    TextField(R.string.localizable.password(), text: $password)
+                    TextField(String(localized: .password), text: $password)
                         .textFieldStyle(.roundedBorder)
                         .submitLabel(.go)
                         .keyboardType(.numberPad)
@@ -39,7 +38,7 @@ struct StartBatchView: View {
                         }
                 }
 
-                Button(R.string.localizable.joinQuiz()) {
+                Button(.joinQuiz) {
                     focused = false
                     startBatch()
                 }
@@ -66,8 +65,8 @@ struct StartBatchView: View {
                     viewModel.batchStartError = nil
                 }
             }) {
-                Button(R.string.localizable.ok()) {}
-                Button(R.string.localizable.retry()) {
+                Button(.ok) {}
+                Button(.retry) {
                     startBatch()
                 }
             }

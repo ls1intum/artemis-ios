@@ -1,5 +1,4 @@
 import DesignLibrary
-import RswiftResources
 import SwiftUI
 
 /// The buttons of a solution offer. The first one is the suggested choice.
@@ -58,13 +57,13 @@ private extension IrisSolutionChoice {
     var label: String {
         switch self {
         case .tryMyself:
-            R.string.localizable.solutionChoiceTryMyself()
+            String(localized: .solutionChoiceTryMyself)
         case .showSolution:
-            R.string.localizable.solutionChoiceShowSolution()
+            String(localized: .solutionChoiceShowSolution)
         case .summarize:
-            R.string.localizable.solutionChoiceSummarize()
+            String(localized: .solutionChoiceSummarize)
         case .skipSummary:
-            R.string.localizable.solutionChoiceSkipSummary()
+            String(localized: .solutionChoiceSkipSummary)
         case .unknown:
             // Filtered out by `IrisSolutionOffer.knownChoices`.
             ""

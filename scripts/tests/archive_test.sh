@@ -17,10 +17,21 @@ grep -q '^unlock-keychain ' "$ARTEMIS_TEST_SECURITY_LOG" || fail 'the signing ke
 grep -q '^default-keychain -d user -s .*/artemis-signing.keychain-db$' "$ARTEMIS_TEST_SECURITY_LOG" || fail 'the signing keychain is not the default'
 has() { local argument; for argument in "$@"; do [ "$argument" = "$WANTED" ] && return 0; done; return 1; }
 value_of() { local flag=$1; shift; while [ $# -gt 1 ]; do [ "$1" = "$flag" ] && { printf '%s' "$2"; return; }; shift; done; }
+# Only the export signs, and it needs the API key to get certificates and profiles from Apple.
+check_api_key() {
+    WANTED=-allowProvisioningUpdates has "$@" || fail 'signing updates are not allowed'
+    [ "$(value_of -authenticationKeyID "$@")" = "$API_KEY_ID" ] || fail 'wrong key id'
+    [ "$(value_of -authenticationKeyIssuerID "$@")" = "$API_KEY_ISSUER_ID" ] || fail 'wrong issuer'
+    key_path=$(value_of -authenticationKeyPath "$@")
+    [ "$(basename "$key_path")" = "AuthKey_$API_KEY_ID.p8" ] || fail "key is not named for its id: $key_path"
+    [ "$(cat "$key_path")" = "$ARTEMIS_TEST_KEY" ] || fail 'key content changed'
+    [ "$(stat -f %Lp "$key_path")" = 600 ] || fail 'key is readable by others'
+}
 if [ "$1" = clean ]; then
     [ "$2" = archive ] || fail 'expected a clean archive'
-    # Signing needs profiles that the machine does not have, and Xcode would offer to revoke certificates for them.
-    WANTED=CODE_SIGNING_ALLOWED=NO has "$@" || fail 'the archive is signed'
+    # Xcode would make a development certificate on every run and fail on the second one, so it does not sign the archive;
+    # embed-entitlements.sh gives the bundles their entitlements.
+    WANTED=CODE_SIGNING_ALLOWED=NO has "$@" || fail 'the archive is signed by Xcode'
     WANTED=-allowProvisioningUpdates has "$@" && fail 'the archive asks for provisioning'
     [ "$(value_of -scheme "$@")" = Artemis ] || fail 'wrong scheme'
     [ "$(value_of -configuration "$@")" = Release ] || fail 'wrong configuration'
@@ -40,19 +51,21 @@ if [ "$1" = clean ]; then
         echo 'error: fixture archive failure' >&2
         exit 65
     fi
-    mkdir -p "$(value_of -archivePath "$@")"
+    archived_app="$(value_of -archivePath "$@")/Products/Applications/Artemis.app"
+    mkdir -p "$archived_app/PlugIns/ArtemisNotificationExtension.appex"
+    for bundle in "$archived_app" "$archived_app/PlugIns/ArtemisNotificationExtension.appex"; do
+        plutil -create xml1 "$bundle/Info.plist"
+        plutil -insert CFBundleIdentifier -string "fixture.$(basename "$bundle")" "$bundle/Info.plist"
+    done
     echo '** ARCHIVE SUCCEEDED **'
     exit 0
 fi
 [ "$1" = -exportArchive ] || fail "unexpected action $1"
-WANTED=-allowProvisioningUpdates has "$@" || fail 'signing updates are not allowed'
-[ "$(value_of -authenticationKeyID "$@")" = "$API_KEY_ID" ] || fail 'wrong key id'
-[ "$(value_of -authenticationKeyIssuerID "$@")" = "$API_KEY_ISSUER_ID" ] || fail 'wrong issuer'
-key_path=$(value_of -authenticationKeyPath "$@")
-[ "$(basename "$key_path")" = "AuthKey_$API_KEY_ID.p8" ] || fail "key is not named for its id: $key_path"
-[ "$(cat "$key_path")" = "$ARTEMIS_TEST_KEY" ] || fail 'key content changed'
-[ "$(stat -f %Lp "$key_path")" = 600 ] || fail 'key is readable by others'
+check_api_key "$@"
 [ -d "$(value_of -archivePath "$@")" ] || fail 'the archive is missing'
+# The bundles of the archive carry their entitlements when the export signs them.
+grep -q 'ArtemisNotificationExtension.appex$' "$ARTEMIS_TEST_SIGNED" || fail 'the extension was not signed with its entitlements'
+[ "$(tail -n 1 "$ARTEMIS_TEST_SIGNED")" = "$(value_of -archivePath "$@")/Products/Applications/Artemis.app" ] || fail 'the app was not signed last'
 options=$(value_of -exportOptionsPlist "$@")
 for expectation in method=app-store-connect destination=export signingStyle=automatic teamID=T7PP2KY2B6 manageAppVersionAndBuildNumber=false; do
     [ "$(plutil -extract "${expectation%%=*}" raw -o - "$options")" = "${expectation#*=}" ] || fail "export option ${expectation%%=*} is wrong"
@@ -95,6 +108,18 @@ run_case() {
         cp "$scripts_root/$script" "$repository/scripts/$script"
     done
     write_fake_xcodebuild "$repository/tools/xcodebuild"
+    write_executable "$repository/tools/codesign" <<'SH'
+#!/bin/bash
+# codesign --force --sign - --entitlements FILE --generate-entitlement-der BUNDLE
+[ "$*" = "--force --sign - --entitlements $5 --generate-entitlement-der $7" ] || exit 98
+echo "$7" >> "$ARTEMIS_TEST_SIGNED"
+SH
+    cp "$scripts_root/embed-entitlements.sh" "$scripts_root/entitlements.sh" "$repository/scripts/"
+    for entitlements in Artemis ArtemisNotificationExtension; do
+        plutil -create xml1 "$repository/$entitlements.entitlements"
+        plutil -insert keychain-access-groups -array "$repository/$entitlements.entitlements"
+        plutil -insert keychain-access-groups.0 -string '$(AppIdentifierPrefix)fixture' "$repository/$entitlements.entitlements"
+    done
     write_fake_security "$repository/tools/security"
     security_log="$workspace/$name/security"
     : > "$security_log"
@@ -102,7 +127,7 @@ run_case() {
     calls="$workspace/$name/calls"
     run_captured_in "$repository" env \
         "PATH=$repository/tools:/usr/bin:/bin" "TMPDIR=$workspace/$name/tmp" \
-        "ARTEMIS_MODE=$mode" "ARTEMIS_TEST_CALLS=$calls" "ARTEMIS_TEST_KEY=$key" "ARTEMIS_TEST_SECURITY_LOG=$security_log" \
+        "ARTEMIS_MODE=$mode" "ARTEMIS_TEST_CALLS=$calls" "ARTEMIS_TEST_SIGNED=$workspace/$name/signed" "ARTEMIS_TEST_KEY=$key" "ARTEMIS_TEST_SECURITY_LOG=$security_log" \
         "BUILD_NUMBER=$build_number" API_KEY_ID=ABC123 API_KEY_ISSUER_ID=issuer-uuid "API_KEY_PASSWORD=$key" \
         env "$@" /bin/bash "$repository/scripts/archive.sh"
     # The API key must never stay behind, whatever happened.
@@ -145,6 +170,7 @@ for diagnostic in 'export stdout' 'export stderr'; do
     assert_contains "$(cat "$repository/build/app-logs/export.log")" "$diagnostic diagnostic" "success: $diagnostic missing from the export log"
 done
 assert_equals "$(grep -c . "$calls")" 2 'success: expected one archive and one export'
+assert_equals "$(grep -c . "$workspace/success/signed")" 2 'success: expected the extension and the app to be signed'
 
 # A base64 key, as long as the secret holds one, is decoded to the same file.
 encoded=$(printf '%s' "$key" | base64)

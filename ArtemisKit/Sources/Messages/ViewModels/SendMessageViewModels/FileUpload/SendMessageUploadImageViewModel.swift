@@ -8,7 +8,6 @@
 import Common
 import Foundation
 import PhotosUI
-import RswiftResources
 import SwiftUI
 
 @MainActor
@@ -121,9 +120,9 @@ private enum ImagePreparationError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidImage:
-            R.string.localizable.imageLoadFailed()
+            String(localized: .imageLoadFailed)
         case .tooLarge:
-            R.string.localizable.imageTooLarge()
+            String(localized: .imageTooLarge)
         }
     }
 }

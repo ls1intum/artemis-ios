@@ -6,7 +6,6 @@
 //
 
 import DesignLibrary
-import RswiftResources
 import SwiftUI
 
 struct ForceAppUpdateViewModifier: ViewModifier {
@@ -49,15 +48,15 @@ private struct UpdateAvailableView: View {
                     .foregroundStyle(.blue)
                     .padding(.top)
 
-                Text(R.string.localizable.updateAvailable())
+                Text(.updateAvailable)
                     .font(.title.bold())
 
-                Text(R.string.localizable.updateDescription())
+                Text(.updateDescription)
                     .multilineTextAlignment(.center)
 
                 switch updateRequirement {
                 case let .requiresUpdate(current, min):
-                    Text(R.string.localizable.smallestVersion(current, min))
+                    Text(String(localized: .smallestVersion(current, min)))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 default:
@@ -74,14 +73,14 @@ private struct UpdateAvailableView: View {
                         openURL(url)
                     }
                 } label: {
-                    Text(R.string.localizable.download())
+                    Text(.download)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, .m)
                 }
                 .buttonStyle(.borderedProminent)
 
                 if updateRequirement == .recommendsUpdate {
-                    Button(R.string.localizable.notNow()) {
+                    Button(.notNow) {
                         dismiss()
                     }
                 }

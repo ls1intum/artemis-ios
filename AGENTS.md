@@ -7,7 +7,7 @@ This file is a summary. The binding rules, with reasons and examples, are in [`d
 ## Project facts
 
 - Swift package `ArtemisKit` with feature modules in `ArtemisKit/Sources/<Module>`. The app target is in `Artemis/`. Shared code is in the separate package [`artemis-ios-core-modules`](https://github.com/ls1intum/artemis-ios-core-modules) (`APIClient`, `Common`, `SharedModels`, `DesignLibrary`, `ArtemisMarkdown`, …).
-- iOS 26 minimum, Swift 6 language mode with strict concurrency, SwiftUI, Observation, R.swift for strings.
+- iOS 26 minimum, Swift 6 language mode with strict concurrency, SwiftUI, Observation, String Catalogs with generated symbols for strings.
 - Branch from `develop`. Pull requests target `develop` and are squash-merged.
 
 ## Commands
@@ -55,10 +55,10 @@ scripts/lint.sh        # strict SwiftLint with the pinned version
 - `UI-4` Use `DesignLibrary` spacing tokens, system components and styles, and semantic colors. Do not hard-code materials or radii.
 - `UI-5` Routes and deep links live in `Navigation`.
 - `UI-6/7/8` Small views without logic. Adapt to every iPhone and iPad size. Handle loading, empty and failure states with a retry.
-- `UI-9` Accessibility is part of done: labels from R.swift, Dynamic Type text styles, 44 pt targets, no color-only meaning, checked with VoiceOver, the largest text size and dark mode.
+- `UI-9` Accessibility is part of done: labels from the String Catalog, Dynamic Type text styles, 44 pt targets, no color-only meaning, checked with VoiceOver, the largest text size and dark mode.
 
 **Localization** ([details](docs/development/localization.md))
-- `L10N-1/2` English only. Every user-visible string is a key in the module's `Resources/en.lproj/Localizable.strings`, read as `R.string.localizable.camelCase()`. No `NSLocalizedString`, `String(localized:)`, literals in `Text`, other languages, other tables or lookup helpers.
+- `L10N-1/2` English only. Every user-visible string is a key in the module's `Resources/Localizable.xcstrings`, read through its generated symbol: `Text(.camelCase)` or `String(localized: .camelCase(argument))`. No `NSLocalizedString`, `String(localized: "literal")`, literals in `Text`, other languages, other tables or lookup helpers.
 - `L10N-4` One key per sentence with format arguments. No concatenated fragments.
 - `L10N-6/8` Delete keys with their UI. Format dates and numbers with `FormatStyle`.
 
