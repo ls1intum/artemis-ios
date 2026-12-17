@@ -155,10 +155,10 @@ class ConversationViewModel: BaseViewModel {
     }
 
     deinit {
+        readTask?.cancel()
         socketTask?.cancel()
         ownMessageTask?.cancel()
         reconnectTask?.cancel()
-        readTask?.cancel()
     }
 
     /// Applies the messages of this conversation that arrive on `messages` until the stream ends.
