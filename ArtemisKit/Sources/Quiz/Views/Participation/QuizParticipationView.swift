@@ -6,7 +6,6 @@
 //
 
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -44,8 +43,8 @@ public struct QuizParticipationView: View {
                             dismiss()
                         }
                     }
-                    .confirmationDialog(R.string.localizable.notSubmittedWarning(), isPresented: $showDismissConfirmation, titleVisibility: .visible) {
-                        Button(R.string.localizable.close()) {
+                    .confirmationDialog(String(localized: .notSubmittedWarning), isPresented: $showDismissConfirmation, titleVisibility: .visible) {
+                        Button(.close) {
                             dismiss()
                         }
                     }
