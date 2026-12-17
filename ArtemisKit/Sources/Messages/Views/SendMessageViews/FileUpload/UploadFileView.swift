@@ -5,7 +5,6 @@
 //  Created by Anian Schleyer on 13.12.24.
 //
 
-import RswiftResources
 import SwiftUI
 
 struct UploadFileProgressView: View {
@@ -24,7 +23,7 @@ struct UploadFileProgressView: View {
                     .font(.title)
 
                 if viewModel.isUploading {
-                    Button(R.string.localizable.cancel()) {
+                    Button(.cancel) {
                         viewModel.cancel()
                     }
                     .buttonStyle(.bordered)

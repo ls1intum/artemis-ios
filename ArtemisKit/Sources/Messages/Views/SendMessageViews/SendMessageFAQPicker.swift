@@ -5,7 +5,6 @@
 //  Created by Anian Schleyer on 07.12.24.
 //
 
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -26,13 +25,13 @@ struct SendMessageFAQPicker: View {
                 }
                 .listStyle(.plain)
             } else {
-                ContentUnavailableView(R.string.localizable.faqsUnavailable(), systemImage: "magnifyingglass")
+                ContentUnavailableView(String(localized: .faqsUnavailable), systemImage: "magnifyingglass")
             }
         }
         .task {
             await viewModel.loadFAQs()
         }
-        .navigationTitle(R.string.localizable.faqs())
+        .navigationTitle(.faqs)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

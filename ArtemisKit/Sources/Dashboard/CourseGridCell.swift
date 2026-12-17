@@ -7,7 +7,6 @@
 
 import DesignLibrary
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -120,7 +119,7 @@ private extension CourseGridCell {
 
     var information: some View {
         VStack(alignment: .leading) {
-            Text(R.string.localizable.dashboardScoreTitle())
+            Text(.dashboardScoreTitle)
                 .foregroundStyle(.secondary)
                 .fontWeight(.medium)
             Group {
@@ -128,9 +127,9 @@ private extension CourseGridCell {
                    totalScore.studentScores.absoluteScore > 0 {
                     let achieved = round(totalScore.studentScores.absoluteScore * 10) / 10
                     let possible = round(totalScore.reachablePoints * 10) / 10
-                    Text(R.string.localizable.dashboardScoreLabel(achieved.clean, possible.clean))
+                    Text(String(localized: .dashboardScoreLabel(achieved.clean, possible.clean)))
                 } else {
-                    Text(R.string.localizable.dashboardNoStatisticsAvailable())
+                    Text(.dashboardNoStatisticsAvailable)
                 }
             }
             .fontWeight(.semibold)
@@ -140,7 +139,7 @@ private extension CourseGridCell {
                 .overlay(.gray)
                 .padding(.vertical, .s)
 
-            Text(R.string.localizable.dashboardNextExerciseLabel())
+            Text(.dashboardNextExerciseLabel)
                 .foregroundStyle(.secondary)
                 .fontWeight(.medium)
             Group {
@@ -152,7 +151,7 @@ private extension CourseGridCell {
                             navigationController.goToExercise(courseId: courseForDashboard.id, exerciseId: nextExercise.id)
                         }
                 } else {
-                    Text(R.string.localizable.dashboardNoExercisePlannedLabel())
+                    Text(.dashboardNoExercisePlannedLabel)
                 }
             }
             .fontWeight(.semibold)

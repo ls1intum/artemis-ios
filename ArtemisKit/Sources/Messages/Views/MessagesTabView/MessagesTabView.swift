@@ -8,7 +8,6 @@
 import APIClient
 import Common
 import DesignLibrary
-import RswiftResources
 import SharedModels
 import SwiftUI
 import Extensions
@@ -37,7 +36,7 @@ public struct MessagesTabView: View {
                                 await viewModel.acceptCodeOfConduct()
                             }
                         } label: {
-                            Text(R.string.localizable.acceptCodeOfConductButtonLabel())
+                            Text(.acceptCodeOfConductButtonLabel)
                         }
                         .buttonStyle(ArtemisButton())
                         Spacer()

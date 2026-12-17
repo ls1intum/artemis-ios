@@ -1,4 +1,3 @@
-import RswiftResources
 import SwiftUI
 
 /// Keeps the read-only diagram mounted while the surrounding review changes layout.
@@ -12,9 +11,9 @@ struct ReviewModelPanes<Work: View, Feedback: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             if !wide {
-                Picker(R.string.localizable.reviewSection(), selection: $section) {
-                    Text(R.string.localizable.reviewWork()).tag(0)
-                    Text(R.string.localizable.reviewFeedback()).tag(1)
+                Picker(String(localized: .reviewSection), selection: $section) {
+                    Text(.reviewWork).tag(0)
+                    Text(.reviewFeedback).tag(1)
                 }.pickerStyle(.segmented).padding()
             }
             let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 0)) : AnyLayout(ZStackLayout(alignment: .topLeading))

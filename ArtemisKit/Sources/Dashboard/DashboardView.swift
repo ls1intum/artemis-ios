@@ -5,7 +5,6 @@ import CourseView
 import DesignLibrary
 import Navigation
 import Notifications
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -21,7 +20,7 @@ public struct DashboardView: View {
 
     public var body: some View {
         CourseGrid(namespace: namespace, viewModel: viewModel)
-            .navigationTitle(Text(R.string.localizable.dashboardTitle()))
+            .navigationTitle(Text(.dashboardTitle))
             .navigationBarBackButtonHidden()
             .accountMenu(error: Binding(
                 get: {

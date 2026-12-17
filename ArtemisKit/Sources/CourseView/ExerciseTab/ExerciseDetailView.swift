@@ -9,7 +9,6 @@ import Common
 import DesignLibrary
 import Iris
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 import Quiz
@@ -37,11 +36,11 @@ public struct ExerciseDetailView: View {
                             viewModel.showQuizParticipation = true
                         } label: {
                             if quiz.canStartLiveQuiz {
-                                Label(R.string.localizable.startExercise(), systemImage: "play.fill")
+                                Label(.startExercise, systemImage: "play.fill")
                             } else if quiz.canResumeQuiz {
-                                Label(R.string.localizable.openExercise(), systemImage: "play.fill")
+                                Label(.openExercise, systemImage: "play.fill")
                             } else {
-                                Label(R.string.localizable.startPractice(), systemImage: "memories")
+                                Label(.startPractice, systemImage: "memories")
                             }
                         }
                         .buttonStyle(.borderedProminent)
@@ -53,7 +52,7 @@ public struct ExerciseDetailView: View {
                         Button {
                             viewModel.showTextParticipation = true
                         } label: {
-                            Label(viewModel.participationId == nil ? R.string.localizable.startExercise() : R.string.localizable.openExercise(),
+                            Label(viewModel.participationId == nil ? String(localized: .startExercise) : String(localized: .openExercise),
                                   systemImage: "square.and.pencil")
                         }
                         .buttonStyle(.borderedProminent)
@@ -147,7 +146,7 @@ private extension ExerciseDetailView {
                 NavigationLink {
                     ResultReviewPage(references: references)
                 } label: {
-                    Text(R.string.localizable.reviewTitle())
+                    Text(.reviewTitle)
                 }
                 .buttonStyle(ArtemisButton())
             }
@@ -157,7 +156,7 @@ private extension ExerciseDetailView {
 
     @ViewBuilder var hint: some View {
         if !viewModel.isExerciseParticipationAvailable {
-            ArtemisHintBox(text: R.string.localizable.exerciseParticipationHint(), hintType: .info)
+            ArtemisHintBox(text: String(localized: .exerciseParticipationHint), hintType: .info)
                 .padding(.horizontal, .m)
         }
     }
@@ -168,7 +167,7 @@ private extension ExerciseDetailView {
         // Communication
         if let channel = viewModel.channel.value {
             HStack {
-                Text(R.string.localizable.communication() + ":")
+                Text(String(localized: .communication) + ":")
                     .bold()
                 Spacer()
                 Button {

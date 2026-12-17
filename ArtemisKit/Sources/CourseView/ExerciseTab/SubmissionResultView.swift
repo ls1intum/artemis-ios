@@ -7,7 +7,6 @@
 
 import Common
 import DesignLibrary
-import RswiftResources
 import SwiftUI
 import SharedModels
 
@@ -52,24 +51,24 @@ struct SubmissionResultView: View {
         if [.feedbackPending, .feedbackFailed, .feedbackTimedOut].contains(presentationState) { return presentationState.title }
         switch templateStatus {
         case .isBuilding:
-            return R.string.localizable.building()
+            return String(localized: .building)
         case .missing:
-            return R.string.localizable.programmingFailedSubmissionMesage()
+            return String(localized: .programmingFailedSubmissionMesage)
         case .lateNoFeedback:
-            return R.string.localizable.exerciseLateSubmission()
+            return String(localized: .exerciseLateSubmission)
         case .submitted:
-            return R.string.localizable.exerciseSubmitted()
+            return String(localized: .exerciseSubmitted)
         case .submittedWaitingForGrading:
-            return R.string.localizable.exerciseSubmittedWaitingForGrading()
+            return String(localized: .exerciseSubmittedWaitingForGrading)
         case .late:
             if let score {
-                return "\(score) \(R.string.localizable.exerciseLateFeedback())"
+                return "\(score) \(String(localized: .exerciseLateFeedback))"
             }
-            return R.string.localizable.exerciseLateFeedback()
+            return String(localized: .exerciseLateFeedback)
         case .hasResult:
             return "\(score ?? "") (\(result?.completionDate?.relative ?? ""))"
         default:
-            return showUngradedResult ? R.string.localizable.noResult() : R.string.localizable.noGradedResult()
+            return showUngradedResult ? String(localized: .noResult) : String(localized: .noGradedResult)
         }
     }
 
@@ -86,31 +85,31 @@ struct SubmissionResultView: View {
             var resultString = ""
             if short {
                 if result.testCaseCount ?? 0 > 0 {
-                    resultString = R.string.localizable.short(relativeScore)
+                    resultString = String(localized: .short(relativeScore))
                 } else {
-                    resultString = R.string.localizable.programmingShort(relativeScore, buildAndTestMessage ?? "")
+                    resultString = String(localized: .programmingShort(relativeScore, buildAndTestMessage ?? ""))
                 }
             } else if result.codeIssueCount ?? 0 > 0 {
-                resultString = R.string.localizable.programmingCodeIssues(
+                resultString = String(localized: .programmingCodeIssues(
                     relativeScore,
                     buildAndTestMessage ?? "",
                     result.codeIssueCount ?? 0 >= maxValueProgrammingResultInts ? "\(maxValueProgrammingResultInts)+" : "\(result.codeIssueCount ?? 0)",
-                    points)
+                    points))
             } else {
-                resultString = R.string.localizable.programming(
+                resultString = String(localized: .programming(
                     relativeScore,
                     buildAndTestMessage ?? "",
-                    points)
+                    points))
             }
 
             if presentationState == .preliminary {
-                resultString += " (\(R.string.localizable.preliminary()))"
+                resultString += " (\(String(localized: .preliminary)))"
             }
 
             return resultString
         default:
-            return short ? R.string.localizable.short(relativeScore) :
-                R.string.localizable.nonProgramming(relativeScore, points)
+            return short ? String(localized: .short(relativeScore)) :
+                String(localized: .nonProgramming(relativeScore, points))
         }
     }
 
@@ -122,14 +121,14 @@ struct SubmissionResultView: View {
         switch result.submission {
         case .programming(let submission):
             if submission.buildFailed ?? false {
-                return R.string.localizable.buildFailed()
+                return String(localized: .buildFailed)
             }
             if (result.testCaseCount ?? 0) < 1 {
-                return R.string.localizable.buildSuccessfulNoTests()
+                return String(localized: .buildSuccessfulNoTests)
             }
-            return R.string.localizable.buildSuccessfulTests(
+            return String(localized: .buildSuccessfulTests(
                 result.passedTestCaseCount ?? 0 >= maxValueProgrammingResultInts ? "\(maxValueProgrammingResultInts)+" : "\(result.passedTestCaseCount ?? 0)",
-                result.testCaseCount ?? 0 >= maxValueProgrammingResultInts ? "\(maxValueProgrammingResultInts)+" : "\(result.testCaseCount ?? 0)")
+                result.testCaseCount ?? 0 >= maxValueProgrammingResultInts ? "\(maxValueProgrammingResultInts)+" : "\(result.testCaseCount ?? 0)"))
         default:
             return nil
         }
