@@ -1,4 +1,3 @@
-import RswiftResources
 import SwiftUI
 
 /// Inserts Unicode at the editor's retained selection, using the app's existing emoji catalog.
@@ -42,12 +41,12 @@ struct MessageComposerEmojiPicker: View {
             .overlay {
                 if sections.isEmpty { ContentUnavailableView.search(text: query) }
             }
-            .searchable(text: $query, prompt: R.string.localizable.searchEmojis())
-            .navigationTitle(R.string.localizable.emojis())
+            .searchable(text: $query, prompt: String(localized: .searchEmojis))
+            .navigationTitle(.emojis)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(R.string.localizable.cancel()) { dismiss() }
+                    Button(.cancel) { dismiss() }
                 }
             }
         }

@@ -1,6 +1,5 @@
 import Foundation
 import Messages
-import RswiftResources
 import SwiftUI
 import SharedModels
 import Common
@@ -27,7 +26,7 @@ struct ExerciseListView: View {
                 List(selection: selectedExercise) {
                     if searchText.isEmpty {
                         if exerciseGroups.0.isEmpty {
-                            ContentUnavailableView(R.string.localizable.exercisesUnavailable(), systemImage: "list.bullet.clipboard")
+                            ContentUnavailableView(String(localized: .exercisesUnavailable), systemImage: "list.bullet.clipboard")
                                 .listRowSeparator(.hidden)
                         } else {
                             let groups = exerciseGroups
@@ -53,7 +52,7 @@ struct ExerciseListView: View {
                 .listSectionSpacing(.compact)
                 .scrollContentBackground(.hidden)
                 .listRowSpacing(.m)
-                .searchable(text: $searchText, prompt: R.string.localizable.filterExercises())
+                .searchable(text: $searchText, prompt: String(localized: .filterExercises))
                 .refreshable {
                     await viewModel.refreshExercises()
                 }
@@ -230,7 +229,7 @@ struct ExerciseListSection: View {
 
     var body: some View {
         DisclosureGroup(
-            "\(exerciseGroup.type.description) (^[\(exerciseGroup.exercises.count) \(R.string.localizable.exercise())](inflect:true))",
+            "\(exerciseGroup.type.description) (^[\(exerciseGroup.exercises.count) \(String(localized: .exercise))](inflect:true))",
             isExpanded: $isExpanded
         ) {
             ForEach(exerciseGroup.weeklyExercises) { exercise in
@@ -350,15 +349,15 @@ private struct ExerciseGroup: Identifiable, Hashable, Comparable {
         var description: String {
             return switch self {
             case .noDate:
-                R.string.localizable.noDateAssociated()
+                String(localized: .noDateAssociated)
             case .past:
-                R.string.localizable.past()
+                String(localized: .past)
             case .current:
-                R.string.localizable.current()
+                String(localized: .current)
             case .dueSoon:
-                R.string.localizable.dueSoon()
+                String(localized: .dueSoon)
             case .future:
-                R.string.localizable.future()
+                String(localized: .future)
             }
         }
     }

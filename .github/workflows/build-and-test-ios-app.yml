@@ -87,6 +87,10 @@ jobs:
           API_KEY_ISSUER_ID: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
           API_KEY_PASSWORD: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_PASSWORD }}
 
+      # Neither the build nor Apple's validation notices an IPA without its entitlements, but the app then gets no push token.
+      - name: Check the entitlements of the IPA
+        run: scripts/check-ipa-entitlements.sh build/App.ipa
+
       # Apple checks the IPA the same way as for the upload, so a problem shows up on the pull request and not on develop.
       - name: Validate the IPA with App Store Connect
         run: scripts/upload-testflight.sh --validate build/App.ipa

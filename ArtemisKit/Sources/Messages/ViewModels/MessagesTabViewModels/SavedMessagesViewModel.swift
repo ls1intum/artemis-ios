@@ -7,7 +7,6 @@
 
 import Common
 import Foundation
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -80,7 +79,7 @@ class SavedMessagesViewModel {
                 move(post: post, from: selectedType, to: newStatus)
             }
         case .failure(let error):
-            self.error = .init(title: R.string.localizable.statusUpdateFailed(error.localizedDescription))
+            self.error = .init(title: String(localized: .statusUpdateFailed(error.localizedDescription)))
         default:
             break
         }
@@ -119,7 +118,7 @@ class SavedMessagesViewModel {
                 archivedPosts.value?.removeAll { $0.id == post.id }
             }
         case .failure(let error):
-            self.error = .init(title: R.string.localizable.bookmarkRemoveFailed(error.localizedDescription))
+            self.error = .init(title: String(localized: .bookmarkRemoveFailed(error.localizedDescription)))
         default:
             break
         }

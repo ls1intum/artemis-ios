@@ -9,7 +9,6 @@ import Common
 import Extensions
 import Foundation
 import Navigation
-import RswiftResources
 import SharedModels
 import SwiftUI
 
@@ -177,7 +176,7 @@ class MessageActionsViewModel {
                 }
                 conversationViewModel.selectedMessageId = nil
             case .failure(let error):
-                conversationViewModel.presentError(userFacingError: .init(title: R.string.localizable.bookmarkUpdateFailed(error.localizedDescription)))
+                conversationViewModel.presentError(userFacingError: .init(title: String(localized: .bookmarkUpdateFailed(error.localizedDescription))))
             default:
                 break
             }

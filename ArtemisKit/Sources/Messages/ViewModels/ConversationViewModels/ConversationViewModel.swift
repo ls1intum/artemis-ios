@@ -11,7 +11,6 @@ import Common
 import Extensions
 import Observation
 import PushNotifications
-import RswiftResources
 import SharedModels
 import SharedServices
 import SwiftyBeaver
@@ -183,7 +182,7 @@ extension ConversationViewModel {
         return result.flatMap { messages in
             guard let message = messages.first(where: { $0.answers?.contains(where: { $0.id == answerMessageId }) ?? false }),
                   let answerMessage = message.answers?.first(where: { $0.id == answerMessageId }) else {
-                return .failure(UserFacingError(title: R.string.localizable.messageCouldNotBeLoadedError()))
+                return .failure(UserFacingError(title: String(localized: .messageCouldNotBeLoadedError)))
             }
             return .success(answerMessage)
         }

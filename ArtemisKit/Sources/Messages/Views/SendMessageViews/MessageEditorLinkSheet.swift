@@ -1,4 +1,3 @@
-import RswiftResources
 import SwiftUI
 
 struct MessageEditorLinkSheet: View {
@@ -12,26 +11,26 @@ struct MessageEditorLinkSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField(R.string.localizable.linkLabel(), text: $label)
-                TextField(R.string.localizable.linkAddress(), text: $address)
+                TextField(String(localized: .linkLabel), text: $label)
+                TextField(String(localized: .linkAddress), text: $address)
                     .textContentType(.URL)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 if editor.linkRange != nil {
-                    Button(R.string.localizable.removeLink(), role: .destructive) {
+                    Button(.removeLink, role: .destructive) {
                         editor.unlink()
                         dismiss()
                     }
                 }
             }
-            .navigationTitle(R.string.localizable.link())
+            .navigationTitle(.link)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(R.string.localizable.cancel()) { dismiss() }
+                    Button(.cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(R.string.localizable.saveLink()) {
+                    Button(.saveLink) {
                         editor.setLink(label: label, address: address)
                         dismiss()
                     }
