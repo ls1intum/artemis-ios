@@ -562,6 +562,17 @@
         }
       }
     },
+    "connectionStatusConnecting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting…"
+          }
+        }
+      }
+    },
     "conversation" : {
       "extractionState" : "manual",
       "localizations" : {
