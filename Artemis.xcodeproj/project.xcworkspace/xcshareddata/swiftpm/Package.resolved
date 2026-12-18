@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ls1intum/artemis-ios-core-modules",
       "state" : {
-        "revision" : "6c680ea1f27f1b729502c63a4a63f86ed42845b4",
-        "version" : "26.1.0"
+        "revision" : "ee94b640ebaab9f4ee3818c8b3f743a6250cb904",
+        "version" : "26.2.0"
       }
     },
     {
