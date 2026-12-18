@@ -1,5 +1,6 @@
 import Common
 import SharedModels
+import UserStore
 
 extension MessagesAvailableViewModel {
     func readConversation(id: Int64) async {
@@ -13,7 +14,11 @@ extension MessagesAvailableViewModel {
         guard readRequests[conversationId] == request else {
             return
         }
-        let result = await messagesService.markConversationAsRead(for: courseId, and: conversationId)
+        let service = messagesService
+        let courseId = courseId
+        let result = await UserSession.withRequiredSession(sessionID) {
+            await service.markConversationAsRead(for: courseId, and: conversationId)
+        }
         guard readRequests[conversationId] == request else {
             return
         }
@@ -22,7 +27,10 @@ extension MessagesAvailableViewModel {
             return
         }
         // Only the count of this conversation, and only while no later read or message has changed it.
-        guard case .done(let conversations) = await messagesService.getConversations(for: courseId),
+        let reloaded = await UserSession.withRequiredSession(sessionID) {
+            await service.getConversations(for: courseId)
+        }
+        guard case .done(let conversations) = reloaded,
               readRequests[conversationId] == request,
               let count = conversations.first(where: { $0.id == conversationId })?.baseConversation.unreadMessagesCount else {
             return

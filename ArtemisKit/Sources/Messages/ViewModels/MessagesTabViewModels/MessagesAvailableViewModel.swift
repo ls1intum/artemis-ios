@@ -31,6 +31,9 @@ class MessagesAvailableViewModel: BaseViewModel {
 
     let messagesService: MessagesService
     let userSession: UserSession
+    /// The login session the list was opened in. The reads that it tells the server about are sent only inside it, so
+    /// that one that is still running when the user logs in as another account is not sent with that account.
+    let sessionID: UUID?
     /// Whether the user reads a conversation right now, so that its new messages are not unread.
     let isReading: @MainActor (Int64) -> Bool
     /// The id of the logged-in user, whose own messages are never unread for them.
@@ -49,13 +52,15 @@ class MessagesAvailableViewModel: BaseViewModel {
         messagesService: MessagesService = MessagesServiceFactory.shared,
         userSession: UserSession = UserSessionFactory.shared,
         isReading: @escaping @MainActor (Int64) -> Bool = { DeeplinkHandler.shared.isReading(conversationId: $0) },
-        currentUserId: (@MainActor () -> Int64?)? = nil
+        currentUserId: (@MainActor () -> Int64?)? = nil,
+        loginSession: MessagesLoginSession? = nil
     ) {
         self.course = course
         self.courseId = course.id
 
         self.messagesService = messagesService
         self.userSession = userSession
+        self.sessionID = (loginSession ?? userSession).sessionID
         self.isReading = isReading
         self.currentUserId = currentUserId ?? { userSession.user?.id }
 
@@ -318,8 +323,9 @@ extension MessagesAvailableViewModel {
             if isReading(conversation.id) {
                 // Numbered now, so that a message arriving unseen before the task runs replaces this read.
                 let request = nextReadRequest(for: conversation.id)
-                Task {
-                    await markAsRead(conversationId: conversation.id, request: request)
+                let conversationId = conversation.id
+                Task { [weak self] in
+                    await self?.markAsRead(conversationId: conversationId, request: request)
                 }
             } else {
                 conversation.unreadMessagesCount = (conversation.unreadMessagesCount ?? 0) + 1
