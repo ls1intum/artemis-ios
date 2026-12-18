@@ -1,13 +1,13 @@
 {
-  "originHash" : "f073ed5927235f17081bc0f6c7bdcb11cfec33196ddc5c9ecf541528b045ee9c",
+  "originHash" : "180a6bd4057ffe13a6f9639c33c6414e9feed67087aa03c09f66a0b4a8c0b057",
   "pins" : [
     {
       "identity" : "artemis-ios-core-modules",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ls1intum/artemis-ios-core-modules",
       "state" : {
-        "revision" : "ee94b640ebaab9f4ee3818c8b3f743a6250cb904",
-        "version" : "26.2.0"
+        "revision" : "ae7bd3dd5eabc592f4d0284b3c254b898879d0fb",
+        "version" : "26.2.1"
       }
     },
     {
