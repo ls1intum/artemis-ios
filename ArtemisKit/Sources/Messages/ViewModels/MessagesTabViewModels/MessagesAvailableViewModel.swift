@@ -33,6 +33,8 @@ class MessagesAvailableViewModel: BaseViewModel {
     private let userSession: UserSession
     /// Whether the user reads a conversation right now, so that its new messages are not unread.
     let isReading: @MainActor (Int64) -> Bool
+    /// The id of the logged-in user, whose own messages are never unread for them.
+    private let currentUserId: @MainActor () -> Int64?
     /// Numbers the reads of each conversation. A message arriving unseen takes a number too, so earlier reads lapse.
     @ObservationIgnored var readRequests: [Int64: Int] = [:]
 
@@ -43,7 +45,8 @@ class MessagesAvailableViewModel: BaseViewModel {
         course: CourseForOverviewDTO,
         messagesService: MessagesService = MessagesServiceFactory.shared,
         userSession: UserSession = UserSessionFactory.shared,
-        isReading: @escaping @MainActor (Int64) -> Bool = { DeeplinkHandler.shared.isReading(conversationId: $0) }
+        isReading: @escaping @MainActor (Int64) -> Bool = { DeeplinkHandler.shared.isReading(conversationId: $0) },
+        currentUserId: (@MainActor () -> Int64?)? = nil
     ) {
         self.course = course
         self.courseId = course.id
@@ -51,6 +54,7 @@ class MessagesAvailableViewModel: BaseViewModel {
         self.messagesService = messagesService
         self.userSession = userSession
         self.isReading = isReading
+        self.currentUserId = currentUserId ?? { userSession.user?.id }
 
         super.init()
 
@@ -304,10 +308,13 @@ extension MessagesAvailableViewModel {
         }
     }
 
-    private func onNewSocketMessageReceived(messageWebsocketDTO: MessageWebsocketDTO) {
+    func onNewSocketMessageReceived(messageWebsocketDTO: MessageWebsocketDTO) {
         if case .create = messageWebsocketDTO.action,
            let conversation = messageWebsocketDTO.post.conversation {
-            handleNewMessage(conversationWithNewMessage: conversation)
+            // The server sends a new message to its author as well, but does not count it as unread for them.
+            let ownId = currentUserId()
+            let isOwn = ownId != nil && messageWebsocketDTO.post.author?.id == ownId
+            handleNewMessage(conversationWithNewMessage: conversation, isOwn: isOwn)
         }
     }
 
@@ -338,8 +345,9 @@ extension MessagesAvailableViewModel {
 
     /// Counts a new message as unread unless the conversation is muted: the server does not count messages for muted
     /// participants, so a count here would disagree with the next reload. A message in the conversation the user is
-    /// reading is not unread at all, and the server is told so.
-    func handleNewMessage(conversationWithNewMessage: Conversation) {
+    /// reading is not unread at all, and the server is told so. Neither is a message of the user (`isOwn`), which only
+    /// moves its conversation up.
+    func handleNewMessage(conversationWithNewMessage: Conversation, isOwn: Bool = false) {
         guard var conversations = allConversations.value else {
             // conversations not loaded yet
             return
@@ -351,7 +359,7 @@ extension MessagesAvailableViewModel {
         var conversation = conversations[conversationIndex].baseConversation
 
         conversation.lastMessageDate = conversationWithNewMessage.baseConversation.lastMessageDate
-        if !(conversation.isMuted ?? false) {
+        if !(conversation.isMuted ?? false) && !isOwn {
             if isReading(conversation.id) {
                 // Numbered now, so that a message arriving unseen before the task runs replaces this read.
                 let request = nextReadRequest(for: conversation.id)
