@@ -507,6 +507,17 @@
         }
       }
     },
+    "confirmLeaveMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you sure you want to leave '%@'? You will no longer see its messages."
+          }
+        }
+      }
+    },
     "confirmPrivateChannelMessage" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1343,6 +1354,17 @@
         }
       }
     },
+    "leave" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave"
+          }
+        }
+      }
+    },
     "leaveConversationButtonLabel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1878,6 +1900,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Write the first message to kickstart this conversation."
+          }
+        }
+      }
+    },
+    "noForwardTargets" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No conversations you can post in"
           }
         }
       }
