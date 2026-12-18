@@ -9,6 +9,7 @@ import APIClient
 import Common
 import Foundation
 import Observation
+import Navigation
 import SharedModels
 import SwiftUI
 import SwiftyBeaver
@@ -28,21 +29,40 @@ class MessagesAvailableViewModel: BaseViewModel {
     let course: CourseForOverviewDTO
     let courseId: Int
 
-    private let messagesService: MessagesService
-    private let userSession: UserSession
+    let messagesService: MessagesService
+    let userSession: UserSession
+    /// The login session the list was opened in. The reads that it tells the server about are sent only inside it, so
+    /// that one that is still running when the user logs in as another account is not sent with that account.
+    let sessionID: UUID?
+    /// Whether the user reads a conversation right now, so that its new messages are not unread.
+    let isReading: @MainActor (Int64) -> Bool
+    /// The id of the logged-in user, whose own messages are never unread for them.
+    private let currentUserId: @MainActor () -> Int64?
+    /// Numbers the reads of each conversation. A message arriving unseen takes a number too, so earlier reads lapse.
+    @ObservationIgnored var readRequests: [Int64: Int] = [:]
 
     @ObservationIgnored private var socketTasks: [Task<Void, Never>] = []
+    @ObservationIgnored var reconnectTask: Task<Void, Never>?
+    /// Counts the loads of the conversations, so that only the latest load shows its result.
+    @ObservationIgnored var conversationLoads = 0
+    @ObservationIgnored private var socketSubscriptions: [SocketSubscription] = []
 
     init(
         course: CourseForOverviewDTO,
         messagesService: MessagesService = MessagesServiceFactory.shared,
-        userSession: UserSession = UserSessionFactory.shared
+        userSession: UserSession = UserSessionFactory.shared,
+        isReading: @escaping @MainActor (Int64) -> Bool = { DeeplinkHandler.shared.isReading(conversationId: $0) },
+        currentUserId: (@MainActor () -> Int64?)? = nil,
+        loginSession: MessagesLoginSession? = nil
     ) {
         self.course = course
         self.courseId = course.id
 
         self.messagesService = messagesService
         self.userSession = userSession
+        self.sessionID = (loginSession ?? userSession).sessionID
+        self.isReading = isReading
+        self.currentUserId = currentUserId ?? { userSession.user?.id }
 
         super.init()
 
@@ -50,14 +70,19 @@ class MessagesAvailableViewModel: BaseViewModel {
                                                selector: #selector(updateFavorites(notification:)),
                                                name: .favoriteConversationChanged,
                                                object: nil)
+
+        listen(toConnectionEvents: SocketConnectionHandler.shared.connectionEvents())
     }
 
     // The socket handler belongs to the main actor, so the model leaves on it as well.
     isolated deinit {
-        SocketConnectionHandler.shared.cancelSubscriptions()
+        socketSubscriptions.forEach {
+            $0.cancel()
+        }
         socketTasks.forEach {
             $0.cancel()
         }
+        reconnectTask?.cancel()
     }
 
     func subscribeToWebsocketUpdates() {
@@ -73,7 +98,7 @@ class MessagesAvailableViewModel: BaseViewModel {
 
         let socketConnection = SocketConnectionHandler.shared
 
-        let conversations = socketConnection.conversations()
+        let conversations = socketConnection.conversations(courseId: courseId)
         let messages = socketConnection.messages()
         socketTasks = [
             Task { [weak self] in
@@ -94,13 +119,20 @@ class MessagesAvailableViewModel: BaseViewModel {
             }
         ]
 
-        socketConnection.subscribeToMembershipNotifications(courseId: courseId, userId: userId)
-        socketConnection.subscribeToChannelNotifications(courseId: courseId)
-        socketConnection.subscribeToConversationNotifications(userId: userId)
+        socketSubscriptions = [
+            socketConnection.subscribeToMembershipNotifications(courseId: courseId, userId: userId),
+            socketConnection.subscribeToChannelNotifications(courseId: courseId),
+            socketConnection.subscribeToConversationNotifications(userId: userId)
+        ]
     }
 
     func loadConversations() async {
+        conversationLoads += 1
+        let load = conversationLoads
         let result = await messagesService.getConversations(for: courseId)
+        guard load == conversationLoads else {
+            return
+        }
         allConversations = result
     }
 
@@ -220,62 +252,6 @@ class MessagesAvailableViewModel: BaseViewModel {
         }
         isLoading = false
     }
-
-    /// Whether the conversation can be marked as unread: it has a message and nothing unread, and it is neither archived nor
-    /// muted. Muted conversations never count as unread, so marking one would show nothing.
-    func canMarkAsUnread(_ conversation: BaseConversation) -> Bool {
-        conversation.lastMessageDate != nil
-            && (conversation.unreadMessagesCount ?? 0) == 0
-            && !(conversation.isHidden ?? false)
-            && !(conversation.isMuted ?? false)
-    }
-
-    /// Marks the newest message of someone else in the conversation as unread, because the server marks messages and
-    /// never a conversation as unread, and rejects the messages of the user. Shows what the server says afterwards, so that
-    /// the unread counts never differ from it. Does nothing while another request runs, so that a double tap sends one request.
-    func markConversationAsUnread(conversationId: Int64) async {
-        guard !isLoading else {
-            return
-        }
-        isLoading = true
-        defer { isLoading = false }
-        let messages = await messagesService.getMessages(for: courseId, and: conversationId, filter: MessageRequestFilter(), page: 0)
-        switch messages {
-        case .loading:
-            return
-        case .failure(let error):
-            presentError(userFacingError: error)
-        case .done(let messages):
-            guard let message = newestMessageOfOthers(in: messages) else {
-                presentError(userFacingError: UserFacingError(title: String(localized: .noMessageToMarkAsUnread)))
-                return
-            }
-            await markAsUnread(message, in: conversationId)
-        }
-    }
-
-    private func newestMessageOfOthers(in messages: [Message]) -> Message? {
-        let ownId = userSession.user?.id
-        return messages
-            .filter { $0.author?.id != ownId }
-            .max { ($0.creationDate ?? .distantPast) < ($1.creationDate ?? .distantPast) }
-    }
-
-    private func markAsUnread(_ message: Message, in conversationId: Int64) async {
-        let result = await messagesService.markMessageAsUnread(for: courseId, conversationId: conversationId, messageId: message.id)
-        switch result {
-        case .notStarted, .loading:
-            break
-        case .success:
-            await loadConversations()
-        case .failure(let error):
-            if let apiClientError = error as? APIClientError {
-                presentError(userFacingError: UserFacingError(error: apiClientError))
-            } else {
-                presentError(userFacingError: UserFacingError(title: error.localizedDescription))
-            }
-        }
-    }
 }
 
 // MARK: Functions to handle new conversation received socket
@@ -292,10 +268,13 @@ extension MessagesAvailableViewModel {
         }
     }
 
-    private func onNewSocketMessageReceived(messageWebsocketDTO: MessageWebsocketDTO) {
+    func onNewSocketMessageReceived(messageWebsocketDTO: MessageWebsocketDTO) {
         if case .create = messageWebsocketDTO.action,
            let conversation = messageWebsocketDTO.post.conversation {
-            handleNewMessage(conversationWithNewMessage: conversation)
+            // The server sends a new message to its author as well, but does not count it as unread for them.
+            let ownId = currentUserId()
+            let isOwn = ownId != nil && messageWebsocketDTO.post.author?.id == ownId
+            handleNewMessage(conversationWithNewMessage: conversation, isOwn: isOwn)
         }
     }
 
@@ -325,8 +304,10 @@ extension MessagesAvailableViewModel {
     }
 
     /// Counts a new message as unread unless the conversation is muted: the server does not count messages for muted
-    /// participants, so a count here would disagree with the next reload.
-    func handleNewMessage(conversationWithNewMessage: Conversation) {
+    /// participants, so a count here would disagree with the next reload. A message in the conversation the user is
+    /// reading is not unread at all, and the server is told so. Neither is a message of the user (`isOwn`), which only
+    /// moves its conversation up.
+    func handleNewMessage(conversationWithNewMessage: Conversation, isOwn: Bool = false) {
         guard var conversations = allConversations.value else {
             // conversations not loaded yet
             return
@@ -338,8 +319,18 @@ extension MessagesAvailableViewModel {
         var conversation = conversations[conversationIndex].baseConversation
 
         conversation.lastMessageDate = conversationWithNewMessage.baseConversation.lastMessageDate
-        if !(conversation.isMuted ?? false) {
-            conversation.unreadMessagesCount = (conversation.unreadMessagesCount ?? 0) + 1
+        if !(conversation.isMuted ?? false) && !isOwn {
+            if isReading(conversation.id) {
+                // Numbered now, so that a message arriving unseen before the task runs replaces this read.
+                let request = nextReadRequest(for: conversation.id)
+                let conversationId = conversation.id
+                Task { [weak self] in
+                    await self?.markAsRead(conversationId: conversationId, request: request)
+                }
+            } else {
+                conversation.unreadMessagesCount = (conversation.unreadMessagesCount ?? 0) + 1
+                nextReadRequest(for: conversation.id)
+            }
         }
 
         guard let updatedConversation = Conversation(conversation: conversation) else {

@@ -8,115 +8,119 @@
 import APIClient
 import Foundation
 
+/// Keeps one stomp subscription per topic for as long as anyone holds it.
+///
+/// Every view model that needs a topic holds a `SocketSubscription` for it. The topic is subscribed with the first holder
+/// and ends with the last one, so leaving one screen never ends a topic that another screen still needs.
 @MainActor
 final class SocketConnectionHandler {
-    private let stompClient = ArtemisStompClient.shared
+    typealias Subscribe = @MainActor (_ topic: String) -> AsyncStream<(any Sendable)?>
+
+    private struct Entry {
+        var holders: Int
+        let task: Task<Void, Never>
+    }
+
+    private let subscribe: Subscribe
     private let messageBroadcast = SocketBroadcast<MessageWebsocketDTO>()
-    private let conversationBroadcast = SocketBroadcast<ConversationWebsocketDTO>()
+    private var membershipBroadcasts: [Int: SocketBroadcast<ConversationWebsocketDTO>] = [:]
+    private var entries: [String: Entry] = [:]
 
-    private var channelSubscription: Task<(), Never>?
-    private var conversationSubscription: Task<(), Never>?
-    private var membershipSubscription: Task<(), Never>?
+    static let shared = SocketConnectionHandler { ArtemisStompClient.shared.subscribe(to: $0) }
 
-    static let shared = SocketConnectionHandler()
+    init(subscribe: @escaping Subscribe) {
+        self.subscribe = subscribe
+    }
 
-    private init() {}
+    isolated deinit {
+        entries.values.forEach { $0.task.cancel() }
+    }
 
     /// Messages of the channel and conversation topics. Every call returns a stream of its own.
+    ///
+    /// Messages of every course arrive here; listeners match them by the conversation id, which is unique across courses.
     func messages() -> AsyncStream<MessageWebsocketDTO> {
         messageBroadcast.stream()
     }
 
-    /// Changes of the membership in conversations. Every call returns a stream of its own.
-    func conversations() -> AsyncStream<ConversationWebsocketDTO> {
-        conversationBroadcast.stream()
+    /// Changes of the membership in conversations of the course. Every call returns a stream of its own.
+    func conversations(courseId: Int) -> AsyncStream<ConversationWebsocketDTO> {
+        membershipBroadcast(courseId: courseId).stream()
     }
 
     /// Changes of the websocket connection. Every call returns a stream of its own.
     func connectionEvents() -> AsyncStream<ArtemisStompConnectionEvent> {
-        stompClient.connectionEvents()
+        ArtemisStompClient.shared.connectionEvents()
     }
 
     /// The state of the websocket connection: the current one first, then every change. Every call returns a stream of its own.
     func connectionStates() -> AsyncStream<ArtemisStompConnectionState> {
-        stompClient.connectionStates()
+        ArtemisStompClient.shared.connectionStates()
     }
 
-    func cancelSubscriptions() {
-        channelSubscription?.cancel()
-        conversationSubscription?.cancel()
-        membershipSubscription?.cancel()
-
-        channelSubscription = nil
-        conversationSubscription = nil
-        membershipSubscription = nil
+    func subscribeToChannelNotifications(courseId: Int) -> SocketSubscription {
+        hold(WebSocketTopic.makeChannelNotifications(courseId: courseId), deliver: messageDelivery())
     }
 
-    func subscribeToChannelNotifications(courseId: Int) {
-        guard channelSubscription == nil else {
+    func subscribeToConversationNotifications(userId: Int64) -> SocketSubscription {
+        hold(WebSocketTopic.makeConversationNotifications(userId: userId), deliver: messageDelivery())
+    }
+
+    func subscribeToMembershipNotifications(courseId: Int, userId: Int64) -> SocketSubscription {
+        let broadcast = membershipBroadcast(courseId: courseId)
+        return hold(WebSocketTopic.makeConversationMembershipNotifications(courseId: courseId, userId: userId)) { message in
+            if let conversationWebsocketDTO = JSONDecoder.getTypeFromSocketMessage(type: ConversationWebsocketDTO.self, message: message) {
+                broadcast.send(conversationWebsocketDTO)
+            }
+        }
+    }
+
+    /// Ends the hold of one subscription, and the topic with the last one.
+    func release(_ topic: String) {
+        guard var entry = entries[topic] else {
             return
         }
+        entry.holders -= 1
+        if entry.holders > 0 {
+            entries[topic] = entry
+        } else {
+            entries[topic] = nil
+            // Ending the reading task ends its stream, and with it this one stomp subscription.
+            entry.task.cancel()
+        }
+    }
 
-        let topic = WebSocketTopic.makeChannelNotifications(courseId: courseId)
-
-        channelSubscription = Task { [weak self] in
-            guard let self else {
-                return
-            }
-
-            let stream = stompClient.subscribe(to: topic)
-
-            for await message in stream {
-                guard let messageWebsocketDTO = JSONDecoder.getTypeFromSocketMessage(type: MessageWebsocketDTO.self, message: message) else {
-                    continue
+    private func hold(_ topic: String, deliver: @escaping @MainActor ((any Sendable)?) -> Void) -> SocketSubscription {
+        if var entry = entries[topic] {
+            entry.holders += 1
+            entries[topic] = entry
+        } else {
+            let stream = subscribe(topic)
+            // The task captures only what it delivers to, so it does not keep the handler alive.
+            let task = Task {
+                for await message in stream {
+                    deliver(message)
                 }
+            }
+            entries[topic] = Entry(holders: 1, task: task)
+        }
+        return SocketSubscription(handler: self, topic: topic)
+    }
+
+    private func messageDelivery() -> @MainActor ((any Sendable)?) -> Void {
+        { [messageBroadcast] message in
+            if let messageWebsocketDTO = JSONDecoder.getTypeFromSocketMessage(type: MessageWebsocketDTO.self, message: message) {
                 messageBroadcast.send(messageWebsocketDTO)
             }
         }
     }
 
-    func subscribeToConversationNotifications(userId: Int64) {
-        guard conversationSubscription == nil else {
-            return
+    private func membershipBroadcast(courseId: Int) -> SocketBroadcast<ConversationWebsocketDTO> {
+        if let broadcast = membershipBroadcasts[courseId] {
+            return broadcast
         }
-
-        let topic = WebSocketTopic.makeConversationNotifications(userId: userId)
-
-        conversationSubscription = Task { [weak self] in
-            guard let self else {
-                return
-            }
-
-            let stream = stompClient.subscribe(to: topic)
-
-            for await message in stream {
-                guard let messageWebsocketDTO = JSONDecoder.getTypeFromSocketMessage(type: MessageWebsocketDTO.self, message: message) else {
-                    continue
-                }
-                messageBroadcast.send(messageWebsocketDTO)
-            }
-        }
-    }
-
-    func subscribeToMembershipNotifications(courseId: Int, userId: Int64) {
-        guard membershipSubscription == nil else {
-            return
-        }
-
-        let topic = WebSocketTopic.makeConversationMembershipNotifications(courseId: courseId, userId: userId)
-        membershipSubscription = Task { [weak self] in
-            guard let self else {
-                return
-            }
-
-            let stream = stompClient.subscribe(to: topic)
-
-            for await message in stream {
-                guard let conversationWebsocketDTO = JSONDecoder.getTypeFromSocketMessage(type: ConversationWebsocketDTO.self, message: message) else {
-                    continue
-                }
-                conversationBroadcast.send(conversationWebsocketDTO)
-            }
-        }
+        let broadcast = SocketBroadcast<ConversationWebsocketDTO>()
+        membershipBroadcasts[courseId] = broadcast
+        return broadcast
     }
 }

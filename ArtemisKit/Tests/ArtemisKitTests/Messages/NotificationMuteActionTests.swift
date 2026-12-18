@@ -133,6 +133,7 @@ final class NotificationMuteActionTests: XCTestCase {
         XCTAssertEqual(result.requests, 1)
         XCTAssertEqual(notifications.removed, ["tapped", "same channel"])
         XCTAssertTrue(notifications.added.isEmpty)
+        XCTAssertEqual(notifications.badges, [1])
     }
 
     func testRejectedMuteKeepsTheNotificationsAndRestoresTheTappedOneQuietly() async throws {
@@ -148,6 +149,8 @@ final class NotificationMuteActionTests: XCTestCase {
         XCTAssertNil(notifications.added.first?.content.sound)
         XCTAssertEqual(notifications.added.first?.content.interruptionLevel, .passive)
         XCTAssertEqual(notifications.added.first?.content.title, "C")
+        // The tapped notification is still listed, so it counts once with the other two.
+        XCTAssertEqual(notifications.added.first?.content.badge, 3)
     }
 
     func testNetworkFailureIsTriedOnceMore() async throws {

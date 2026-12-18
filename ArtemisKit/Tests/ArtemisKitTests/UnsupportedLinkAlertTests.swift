@@ -54,7 +54,8 @@ final class UnsupportedLinkAlertTests: XCTestCase {
         let levels = PresentationLevels(isCourseOpen: true, isSheetOpen: true)
         let (window, host) = try show(levels)
         defer { window.isHidden = true }
-        try await waitUntil { levels.sheet.open != nil }
+        // The content of the sheet is mounted before UIKit has set the sheet as the presented controller of the course.
+        try await waitUntil { levels.sheet.open != nil && host.presentedViewController?.presentedViewController != nil }
         let course = try XCTUnwrap(host.presentedViewController)
         let sheet = try XCTUnwrap(course.presentedViewController, "The sheet must be open before the link arrives")
         try await waitUntilPresented(course)
@@ -100,10 +101,13 @@ final class UnsupportedLinkAlertTests: XCTestCase {
         return "Presented: \(chain.joined(separator: " > ")). Window visible: \(!window.isHidden), scene state: \(scene)."
     }
 
-    private func waitUntil(_ condition: () -> Bool) async throws {
+    /// Waits up to ten seconds and fails when the condition does not hold by then, so that a presentation that never
+    /// happens is reported as that and not as a missing controller further down.
+    private func waitUntil(_ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async throws {
         for _ in 0..<1000 where !condition() {
             try await Task.sleep(for: .milliseconds(10))
         }
+        XCTAssertTrue(condition(), "Timed out waiting for the presentation", file: file, line: line)
     }
 }
 
