@@ -49,6 +49,9 @@ public struct MessagesAvailableView: View {
             .onAppear {
                 viewModel.subscribeToWebsocketUpdates()
             }
+            .modifier(ForegroundRefreshModifier {
+                await viewModel.refreshConversationsSilently()
+            })
             .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
             .loadingIndicator(isLoading: $viewModel.isLoading)
             .sheet(isPresented: $viewModel.isCodeOfConductPresented) {
