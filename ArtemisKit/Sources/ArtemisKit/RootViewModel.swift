@@ -151,6 +151,8 @@ private extension RootViewModel {
         let center = UNUserNotificationCenter.current()
         center.removeAllDeliveredNotifications()
         center.removeAllPendingNotificationRequests()
+        // No message notification remains to be counted.
+        center.setBadgeCount(0)
     }
 
     func updateDeviceToken() {

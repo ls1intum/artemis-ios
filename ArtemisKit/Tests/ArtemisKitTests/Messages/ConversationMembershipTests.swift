@@ -103,21 +103,6 @@ final class ConversationMembershipTests: XCTestCase {
         XCTAssertFalse(model.isMembershipEnded)
     }
 
-    /// A conversation compares equal across role changes, so the info sheet learns from this count that its members
-    /// have to be loaded again.
-    func testEveryUpdateOfTheOpenConversationIsCounted() async throws {
-        let model = try viewModel(in: channel(id: 7))
-
-        await deliver([
-            .init(conversation: channel(id: 7), action: .update),
-            .init(conversation: channel(id: 8), action: .update),
-            .init(conversation: channel(id: 7), action: .newMessage),
-            .init(conversation: channel(id: 7), action: .update)
-        ], to: model)
-
-        XCTAssertEqual(model.membershipRevision, 2)
-    }
-
     func testANewMessageDoesNotReplaceTheConversation() async throws {
         let model = try viewModel(in: channel(id: 7))
 

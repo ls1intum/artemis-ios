@@ -9,7 +9,14 @@ public class NavigationController {
 
     public var outerPath: NavigationPath
     public var selectedCourse: CoursePath?
-    public var lectureMediaPath: [LectureMediaPath] = []
+    public var lectureMediaPath: [LectureMediaPath] = [] {
+        didSet {
+            // Closing lecture media uncovers the conversation below it, which then is on screen again.
+            if lectureMediaPath.isEmpty && !oldValue.isEmpty {
+                visibilityRevision += 1
+            }
+        }
+    }
     public var tabPath: NavigationPath
     public var selectedPath: (any Hashable)?
 
@@ -25,6 +32,9 @@ public class NavigationController {
     /// The conversations and threads on screen in an active scene, keyed by the view that reports them. Views report
     /// themselves because `selectedPath` stays set while its conversation is covered, on another tab or in the background.
     @ObservationIgnored private(set) var visibleCommunications: [UUID: VisibleCommunication] = [:]
+    /// Changes whenever a conversation or thread comes into view, also when the user returns to the app or closes
+    /// lecture media, so that its messages can be marked as read.
+    public private(set) var visibilityRevision = 0
 
     public init() {
         self.outerPath = NavigationPath()
@@ -196,11 +206,17 @@ extension NavigationController {
     func show(_ communication: VisibleCommunication) async {
         let token = UUID()
         visibleCommunications[token] = communication
+        visibilityRevision += 1
         // A stream that never yields ends only when the task is cancelled, which `.task` does when the view disappears.
         let (untilCancelled, continuation) = AsyncStream<Never>.makeStream()
         for await _ in untilCancelled {}
         continuation.finish()
         visibleCommunications[token] = nil
+    }
+
+    /// Whether the user reads the conversation: it or one of its threads is on screen, as in the web client.
+    public func isReading(conversationId: Int64) -> Bool {
+        lectureMediaPath.isEmpty && visibleCommunications.values.contains { $0.conversationId == conversationId }
     }
 
     func isShowing(_ communication: VisibleCommunication) -> Bool {

@@ -40,10 +40,7 @@ public struct ConversationView: View {
                     ContentUnavailableView(
                         String(localized: .noMessages),
                         systemImage: "bubble.right",
-                        description:
-                            viewModel.filter.selectedFilter == "all" ?
-                                Text(.noMessagesDescription) :
-                                Text(.noMatchingMessages)
+                        description: viewModel.emptyStateDescription.map { Text($0) }
                     )
                 }
                 .defaultScrollAnchor(.center)
@@ -82,11 +79,19 @@ public struct ConversationView: View {
                         }
                     }
                     .animation(.default, value: viewModel.selectedMessageId)
-                    .onChange(of: viewModel.selectedMessageId) { _, newValue in
-                        if let newValue {
-                            // Make sure context menu is on screen
-                            withAnimation {
-                                value.scrollTo(newValue)
+                    .onChange(of: viewModel.messageToRevealActionsOf) { _, messageId in
+                        if let messageId {
+                            viewModel.messageToRevealActionsOf = nil
+                            Task {
+                                // A scroll while the menu is still being inserted is dropped, so wait for the insertion
+                                // animation (0.35 s by default) to finish. The sleep only throws when the task is
+                                // cancelled, and then there is nothing to scroll to anyway.
+                                try? await Task.sleep(for: .milliseconds(450))
+                                guard viewModel.selectedMessageId == messageId else { return }
+                                // Make sure context menu is on screen
+                                withAnimation {
+                                    value.scrollTo(MessageActionsScrollTarget(messageId: messageId), anchor: .bottom)
+                                }
                             }
                         }
                     }

@@ -16,13 +16,17 @@ final class MemberSearchCalls {
     var queries: [Query] = []
     var results: [Query: [ConversationUser]] = [:]
     var gates: [String: NotificationMuteActionTests.Gate] = [:]
-    /// Holds back the answer to one page of one search, before any gate for the search as a whole.
-    var pageGates: [Query: NotificationMuteActionTests.Gate] = [:]
     /// The conversations the user asked to be removed from, and the server's answer to it.
     var removals: [Int64] = []
     var removalResult: NetworkResponse = .success
     /// Runs when the server has removed the user, before the answer arrives.
     var onRemoval: (() -> Void)?
+
+    func remove(from conversationId: Int64) -> NetworkResponse {
+        removals.append(conversationId)
+        onRemoval?()
+        return removalResult
+    }
 
     func remove(from conversationId: Int64) -> NetworkResponse {
         removals.append(conversationId)
