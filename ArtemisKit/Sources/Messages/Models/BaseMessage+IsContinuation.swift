@@ -56,3 +56,20 @@ extension Collection {
         return indices.contains(index) ? self[index] : nil
     }
 }
+
+extension BaseMessage {
+    /// Whether this message continues the group of `message` in a conversation the user last read at `lastReadDate`.
+    /// The first message the user has not read yet starts a group of its own, so its header shows the New chip.
+    func isContinuation(of message: BaseMessage?, lastReadDate: Date?, userId: Int64?) -> Bool {
+        guard isContinuation(of: message) else {
+            return false
+        }
+        guard let lastReadDate,
+              let lhs = creationDate,
+              let rhs = message?.creationDate,
+              author?.id != userId else {
+            return true
+        }
+        return !(rhs <= lastReadDate && lastReadDate < lhs)
+    }
+}

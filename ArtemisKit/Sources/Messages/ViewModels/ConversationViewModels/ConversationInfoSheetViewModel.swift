@@ -124,7 +124,23 @@ extension ConversationInfoSheetViewModel {
         }
     }
 
-    func leaveConversation() async -> Bool {
+    /// Leaves the conversation and closes it. The server's removal event may close the conversation before the request
+    /// returns, and the user may dismiss the sheet and open another screen meanwhile, so it closes only if the
+    /// selected and the pushed screens are still those of the start.
+    func leave(closing navigation: NavigationController) async {
+        let selected = navigation.selectedPath.map { AnyHashable($0) }
+        let pushed = navigation.tabPath
+        isLoading = true
+        guard await leaveConversation() else {
+            isLoading = false
+            return
+        }
+        if navigation.selectedPath.map({ AnyHashable($0) }) == selected && navigation.tabPath == pushed {
+            navigation.closeConversation()
+        }
+    }
+
+    private func leaveConversation() async -> Bool {
         let result: NetworkResponse
         switch conversation {
         case .channel(let conversation):
@@ -254,7 +270,7 @@ extension ConversationInfoSheetViewModel {
     func sendMessageToUser(with login: String, navigationController: NavigationController, completion: @escaping () -> Void) {
         isLoading = true
         Task {
-            let messageCellModel = MessageCellModel(course: course, conversationPath: nil, isHeaderVisible: false, roundBottomCorners: false, retryButtonAction: {})
+            let messageCellModel = MessageCellModel(course: course, conversationPath: nil)
             if let conversation = await messageCellModel.getOneToOneChatOrCreate(login: login) {
                 navigationController.goToCourseConversation(courseId: course.id, conversation: conversation)
                 completion()

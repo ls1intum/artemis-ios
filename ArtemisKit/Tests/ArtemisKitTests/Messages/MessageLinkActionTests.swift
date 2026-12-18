@@ -20,9 +20,6 @@ final class MessageLinkActionTests: XCTestCase {
             skipLoadingData: true)
         let cellViewModel = MessageCellModel(course: MessagesServiceStub.course,
                                              conversationPath: nil,
-                                             isHeaderVisible: false,
-                                             roundBottomCorners: false,
-                                             retryButtonAction: nil,
                                              messagesService: MessagesServiceStub())
         return MessageURLAction(conversationViewModel: conversationViewModel,
                                 cellViewModel: cellViewModel,
@@ -68,5 +65,19 @@ final class MessageLinkActionTests: XCTestCase {
         XCTAssertEqual(OpenURLResultKind(try action(navigation: navigation).handle(url: try XCTUnwrap(URL(string: "mention://channel/5")))), .handled)
         XCTAssertEqual(reported, [])
         XCTAssertFalse(navigation.tabPath.isEmpty, "The mentioned channel is pushed")
+    }
+
+    func testExerciseMentionOpensTheExerciseInTheOpenCourse() throws {
+        let navigation = NavigationController()
+        let courseId = MessagesServiceStub.course.id
+        navigation.goToCourseConversation(courseId: courseId, conversationId: MessagesServiceStub.conversation.id)
+
+        let mention = try XCTUnwrap(URL(string: "mention://exercise/9"))
+        XCTAssertEqual(OpenURLResultKind(try action(navigation: navigation).handle(url: mention)), .handled)
+
+        XCTAssertTrue(navigation.outerPath.isEmpty, "The stack below the open course is hidden, so the exercise must not go there")
+        XCTAssertEqual(navigation.selectedCourse?.id, courseId)
+        XCTAssertEqual(navigation.courseTab, .exercise)
+        XCTAssertEqual((navigation.selectedPath as? ExercisePath)?.id, 9)
     }
 }

@@ -37,6 +37,7 @@ class MessagesAvailableViewModel: BaseViewModel {
     @ObservationIgnored var readRequests: [Int64: Int] = [:]
 
     @ObservationIgnored private var socketTasks: [Task<Void, Never>] = []
+    @ObservationIgnored private var socketSubscriptions: [SocketSubscription] = []
 
     init(
         course: CourseForOverviewDTO,
@@ -61,7 +62,9 @@ class MessagesAvailableViewModel: BaseViewModel {
 
     // The socket handler belongs to the main actor, so the model leaves on it as well.
     isolated deinit {
-        SocketConnectionHandler.shared.cancelSubscriptions()
+        socketSubscriptions.forEach {
+            $0.cancel()
+        }
         socketTasks.forEach {
             $0.cancel()
         }
@@ -80,7 +83,7 @@ class MessagesAvailableViewModel: BaseViewModel {
 
         let socketConnection = SocketConnectionHandler.shared
 
-        let conversations = socketConnection.conversations()
+        let conversations = socketConnection.conversations(courseId: courseId)
         let messages = socketConnection.messages()
         socketTasks = [
             Task { [weak self] in
@@ -101,9 +104,11 @@ class MessagesAvailableViewModel: BaseViewModel {
             }
         ]
 
-        socketConnection.subscribeToMembershipNotifications(courseId: courseId, userId: userId)
-        socketConnection.subscribeToChannelNotifications(courseId: courseId)
-        socketConnection.subscribeToConversationNotifications(userId: userId)
+        socketSubscriptions = [
+            socketConnection.subscribeToMembershipNotifications(courseId: courseId, userId: userId),
+            socketConnection.subscribeToChannelNotifications(courseId: courseId),
+            socketConnection.subscribeToConversationNotifications(userId: userId)
+        ]
     }
 
     func loadConversations() async {

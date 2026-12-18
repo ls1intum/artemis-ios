@@ -26,6 +26,7 @@ struct ConversationInfoSheetView: View {
     // Triggers view update
     @Binding private var conversation: Conversation
     @State private var showDeleteConfirmation = false
+    @State private var showLeaveConfirmation = false
     @State private var showTogglePrivacyAlert = false
     @State private var togglePrivacyTargetIsPublic = true
     @State private var moderatorRoleChange: ModeratorRoleConfirmation.Change?
@@ -74,6 +75,9 @@ struct ConversationInfoSheetView: View {
             }
             .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
             .loadingIndicator(isLoading: $viewModel.isLoading)
+            // The close button is disabled while a request runs. Swiping the sheet away would let the user open
+            // other screens, which leaving the conversation then could not tell apart from its own.
+            .interactiveDismissDisabled(viewModel.isLoading)
             .moderatorRoleConfirmation(change: $moderatorRoleChange) { change in
                 Task {
                     await viewModel.setModeratorRole(change.isModerator, for: change.member)
@@ -187,17 +191,19 @@ private extension ConversationInfoSheetView {
             }
             if viewModel.canLeaveConversation {
                 Button(.leaveConversationButtonLabel, systemImage: "rectangle.portrait.and.arrow.forward") {
-                    viewModel.isLoading = true
-                    Task {
-                        let success = await viewModel.leaveConversation()
-                        if success {
-                            navigationController.goToCourseConversations(courseId: viewModel.course.id)
-                        } else {
-                            viewModel.isLoading = false
-                        }
-                    }
+                    showLeaveConfirmation = true
                 }
                 .foregroundColor(.Artemis.badgeDangerColor)
+                .confirmationDialog(.leaveConversationButtonLabel, isPresented: $showLeaveConfirmation, titleVisibility: .visible) {
+                    Button(.leave, role: .destructive) {
+                        Task {
+                            await viewModel.leave(closing: navigationController)
+                        }
+                    }
+                    Button(.cancel, role: .cancel) {}
+                } message: {
+                    Text(String(localized: .confirmLeaveMessage(conversation.baseConversation.conversationName)))
+                }
             }
         }
     }

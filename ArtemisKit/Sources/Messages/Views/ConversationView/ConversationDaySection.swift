@@ -30,14 +30,16 @@ struct ConversationDaySection: View {
             Divider()
                 .padding(.horizontal, .l)
                 .padding(.bottom, .s)
+            let lastReadDate = conversationPath.conversation?.baseConversation.lastReadDate
+            let userId = viewModel.userSession.user?.id
             ForEach(Array(messages.enumerated()), id: \.1.id) { index, message in
-                let needsRoundedCorners = !(messages[safe: index + 1]?.isContinuation(of: message) ?? false)
+                let needsRoundedCorners = !(messages[safe: index + 1]?.isContinuation(of: message, lastReadDate: lastReadDate, userId: userId) ?? false)
                 MessageCellWrapper(
                     viewModel: viewModel,
                     day: day,
                     message: message,
                     conversationPath: conversationPath,
-                    isHeaderVisible: !message.isContinuation(of: messages[safe: index - 1]),
+                    isHeaderVisible: !message.isContinuation(of: messages[safe: index - 1], lastReadDate: lastReadDate, userId: userId),
                     roundBottomCorners: needsRoundedCorners)
                 .id(message.id)
             }
