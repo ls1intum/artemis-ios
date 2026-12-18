@@ -1,5 +1,6 @@
 import APIClient
 import Common
+import Notifications
 import UserNotifications
 @testable import Messages
 
@@ -33,6 +34,7 @@ extension NotificationMuteActionTests {
         var delivered: [UNNotificationRequest]
         var removed: [String] = []
         var added: [UNNotificationRequest] = []
+        var badges: [Int] = []
         var gate: Gate?
 
         init(delivered: [UNNotificationRequest]) {
@@ -47,6 +49,10 @@ extension NotificationMuteActionTests {
         func removeDeliveredNotifications(withIdentifiers identifiers: [String]) {
             removed += identifiers
             delivered.removeAll { identifiers.contains($0.identifier) }
+        }
+
+        func setBadgeCount(_ newBadgeCount: Int) async throws {
+            badges.append(newBadgeCount)
         }
 
         func add(_ request: UNNotificationRequest) async throws {
