@@ -114,6 +114,10 @@ public class DeeplinkHandler {
         navigationController?.isShowing(communication) ?? false
     }
 
+    public func isReading(conversationId: Int64) -> Bool {
+        navigationController?.isReading(conversationId: conversationId) ?? false
+    }
+
     private func buildHandler(from url: URL) -> Deeplink? {
         // Attention: the order of the array matters; ordered from deepest to shallowest.
         let builders: [(URL) -> Deeplink?] = [

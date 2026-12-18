@@ -28,9 +28,14 @@ class NotificationService: UNNotificationServiceExtension {
             return
         }
 
+        let identifier = request.identifier
         Task {
             let content = await PushNotificationHandler
                 .extractNotification(from: payloadString, iv: initVector) ?? bestAttemptContent
+            completion.update(content)
+
+            // iOS sets the app badge from the content of a delivered notification.
+            await NotificationBadge().setBadge(of: content, identifier: identifier)
             completion.update(content)
 
             // Add communication notification info. This also changes `content` in place, so publish it again.

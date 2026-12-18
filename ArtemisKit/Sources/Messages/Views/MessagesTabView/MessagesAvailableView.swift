@@ -91,5 +91,11 @@ public struct MessagesAvailableView: View {
                 }
             }
         }
+        // On the split view itself rather than on the list, which is not on screen while an iPhone shows a conversation.
+        .onChange(of: navController.visibilityRevision) {
+            Task {
+                await viewModel.readVisibleConversations()
+            }
+        }
     }
 }

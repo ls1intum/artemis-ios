@@ -63,6 +63,7 @@ final class ThreadPathViewModel {
 
     @ObservationIgnored private(set) var socketTask: Task<Void, Never>?
     @ObservationIgnored private(set) var reconnectTask: Task<Void, Never>?
+    @ObservationIgnored private var socketSubscription: SocketSubscription?
     private let loader: MessageLoader
     /// Increases when a load starts or the shown message is deleted, so that only the latest load shows its result and
     /// a load that started before a deletion cannot restore the message.
@@ -149,9 +150,9 @@ final class ThreadPathViewModel {
         if path.conversation.baseConversation.type == .channel,
            let channel = path.conversation.baseConversation as? Channel,
            channel.isCourseWide == true {
-            socketConnection.subscribeToChannelNotifications(courseId: path.coursePath.id)
+            socketSubscription = socketConnection.subscribeToChannelNotifications(courseId: path.coursePath.id)
         } else if let id = UserSessionFactory.shared.user?.id {
-            socketConnection.subscribeToConversationNotifications(userId: id)
+            socketSubscription = socketConnection.subscribeToConversationNotifications(userId: id)
         }
     }
 

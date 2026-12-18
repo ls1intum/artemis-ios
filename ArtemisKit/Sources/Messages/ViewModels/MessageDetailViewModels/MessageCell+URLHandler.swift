@@ -48,7 +48,7 @@ struct MessageURLAction {
             case let .channel(id):
                 navigationController.tabPath.append(ConversationPath(id: id, coursePath: coursePath))
             case let .exercise(id):
-                navigationController.outerPath.append(ExercisePath(id: id, coursePath: coursePath))
+                navigationController.goToExercise(courseId: coursePath.id, exerciseId: id)
             case let .lecture(id):
                 Self.lectureNavigation(using: navigationController)(LecturePath(id: id, coursePath: coursePath))
             case let .lectureUnit(id, attachmentUnit):

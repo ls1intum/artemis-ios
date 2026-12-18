@@ -15,8 +15,6 @@ import Extensions
 
 public struct ConversationView: View {
 
-    @Environment(NavigationController.self) var navigationController
-
     @LazyViewModel var viewModel: ConversationViewModel
     @State private var scrollPosition: Int64?
     @State private var isMessageSearchPresented = false
@@ -42,10 +40,7 @@ public struct ConversationView: View {
                     ContentUnavailableView(
                         String(localized: .noMessages),
                         systemImage: "bubble.right",
-                        description:
-                            viewModel.filter.selectedFilter == "all" ?
-                                Text(.noMessagesDescription) :
-                                Text(.noMatchingMessages)
+                        description: viewModel.emptyStateDescription.map { Text($0) }
                     )
                 }
                 .defaultScrollAnchor(.center)
@@ -84,11 +79,19 @@ public struct ConversationView: View {
                         }
                     }
                     .animation(.default, value: viewModel.selectedMessageId)
-                    .onChange(of: viewModel.selectedMessageId) { _, newValue in
-                        if let newValue {
-                            // Make sure context menu is on screen
-                            withAnimation {
-                                value.scrollTo(newValue)
+                    .onChange(of: viewModel.messageToRevealActionsOf) { _, messageId in
+                        if let messageId {
+                            viewModel.messageToRevealActionsOf = nil
+                            Task {
+                                // A scroll while the menu is still being inserted is dropped, so wait for the insertion
+                                // animation (0.35 s by default) to finish. The sleep only throws when the task is
+                                // cancelled, and then there is nothing to scroll to anyway.
+                                try? await Task.sleep(for: .milliseconds(450))
+                                guard viewModel.selectedMessageId == messageId else { return }
+                                // Make sure context menu is on screen
+                                withAnimation {
+                                    value.scrollTo(MessageActionsScrollTarget(messageId: messageId), anchor: .bottom)
+                                }
                             }
                         }
                     }
@@ -174,16 +177,13 @@ public struct ConversationView: View {
                 viewModel: ConversationMessageSearchViewModel(course: viewModel.course, conversation: viewModel.conversation))
         }
         .onDisappear {
-            if navigationController.courseTab != .communication && navigationController.tabPath.isEmpty {
-                // only cancel task if we leave communication
-                SocketConnectionHandler.shared.cancelSubscriptions()
-            }
             viewModel.saveContext()
             Task {
                 await viewModel.removeAssociatedNotifications()
             }
         }
         .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
+        .closesWhenMembershipEnds(of: viewModel)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
