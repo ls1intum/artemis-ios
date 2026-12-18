@@ -90,6 +90,7 @@ struct MessageDetailView: View {
             }
         }
         .reportsVisibleCommunication(message.value.map { .thread(conversationId: viewModel.conversation.id, postId: $0.id) })
+        .closesWhenMembershipEnds(of: viewModel)
         .onChange(of: navController.courseTab) { _, newValue in
             if newValue != .communication {
                 navController.tabPath = .init()

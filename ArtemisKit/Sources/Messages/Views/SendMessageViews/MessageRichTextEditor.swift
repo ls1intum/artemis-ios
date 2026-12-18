@@ -65,10 +65,8 @@ struct MessageRichTextEditor: UIViewRepresentable {
         view.typingAttributes = document.typingAttributes
         view.updateTypingTraits(for: document)
         view.accessibilityLabel = placeholder
-        if isFocused && !document.hasUnsupportedContent && !view.isFirstResponder {
-            view.becomeFirstResponder()
-        } else if (!isFocused || document.hasUnsupportedContent) && view.isFirstResponder {
-            view.resignFirstResponder()
+        if (isFocused && !document.hasUnsupportedContent) != view.isFirstResponder {
+            context.coordinator.scheduleFocusSync()
         }
     }
 
@@ -85,6 +83,9 @@ struct MessageRichTextEditor: UIViewRepresentable {
 
     static func dismantleUIView(_ uiView: MessageComposerTextView, coordinator: Coordinator) {
         uiView.delegate = nil
+        // A focus change that is still queued must not reach an editor that SwiftUI has removed.
+        coordinator.focusSync?.cancel()
+        coordinator.textView = nil
         uiView.document?.applyEdit = nil
         uiView.document?.applyTypingAttributes = nil
         uiView.document?.applyLoad = nil
@@ -96,8 +97,36 @@ struct MessageRichTextEditor: UIViewRepresentable {
         var parent: MessageRichTextEditor
         weak var textView: MessageComposerTextView?
         var applying = false
+        /// The queued focus change, so that several updates before it runs cause a single change.
+        private(set) var focusSync: Task<Void, Never>?
 
         init(_ parent: MessageRichTextEditor) { self.parent = parent }
+
+        /// Changing the first responder inside `updateUIView` makes the hosting view read its responder
+        /// node from the SwiftUI graph that is still running this update. AttributeGraph treats that as a
+        /// cycle and never finishes, so the change waits for the update to end.
+        func scheduleFocusSync() {
+            guard focusSync == nil else { return }
+            focusSync = Task { [weak self] in
+                guard let self else { return }
+                focusSync = nil
+                guard !Task.isCancelled else { return }
+                syncFocus()
+            }
+        }
+
+        private func syncFocus() {
+            guard let view = textView else { return }
+            let wasApplying = applying
+            applying = true
+            defer { applying = wasApplying }
+            let wantsFocus = parent.isFocused && !parent.document.hasUnsupportedContent
+            if wantsFocus && !view.isFirstResponder {
+                view.becomeFirstResponder()
+            } else if !wantsFocus && view.isFirstResponder {
+                view.resignFirstResponder()
+            }
+        }
 
         func refreshTypingAttributes() {
             guard let view = textView, view.markedTextRange == nil else { return }
