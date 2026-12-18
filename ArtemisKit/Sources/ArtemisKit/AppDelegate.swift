@@ -14,6 +14,7 @@ import UserStore
 import PushNotifications
 import Messages
 import Navigation
+import Notifications
 import Common
 
 public class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -27,9 +28,14 @@ public class AppDelegate: UIResponder, UIApplicationDelegate {
     lazy var registerForNotifications: () -> Void = { [weak self] in self?.registerForPushNotifications() }
     /// The login session that notifications are checked against. Replaceable so that tests use a session of their own.
     var notificationSession: NotificationGateSession = UserSessionFactory.shared
+    /// The app icon badge. Replaceable so that tests use notifications of their own.
+    var notificationBadge = NotificationBadge()
     /// Removes delivered notifications by identifier. Replaceable so that tests see what is removed.
-    var removeDeliveredNotifications: ([String]) -> Void = {
-        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: $0)
+    lazy var removeDeliveredNotifications: ([String]) -> Void = { [weak self] identifiers in
+        guard let badge = self?.notificationBadge else {
+            return
+        }
+        Task { await badge.remove(identifiers) }
     }
 
     public func application(
@@ -44,7 +50,9 @@ public class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     public func applicationDidEnterBackground(_ application: UIApplication) {
-        UNUserNotificationCenter.current().setBadgeCount(0)
+        // The user may have cleared notifications in Notification Center, which the badge would still count.
+        let badge = notificationBadge
+        Task { await badge.update() }
         // Save JWT Token to keychain for usage in app extensions
         let userSession = UserSessionFactory.shared
         let domain = userSession.institution?.baseURL?.absoluteString ?? ""

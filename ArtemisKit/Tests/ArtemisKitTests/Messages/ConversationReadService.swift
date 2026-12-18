@@ -12,6 +12,10 @@ final class ConversationReadCalls {
     var unreadMarks: [UnreadMark] = []
     var messages: DataState<[Message]> = .loading
     var gate: NotificationMuteActionTests.Gate?
+    /// Holds back the answer when the conversations are loaded; the answer is what the server knew when asked.
+    var listGate: NotificationMuteActionTests.Gate?
+    /// Holds back the answer when the messages of a conversation are loaded.
+    var messagesGate: NotificationMuteActionTests.Gate?
 
     let before: [Conversation]
     let after: [Conversation]
@@ -39,6 +43,24 @@ final class ConversationReadCalls {
         return isOffline ? .failure(error: UserFacingError(title: "Offline")) : .success
     }
 
+    /// The conversations marked as read, in the order of the requests, and the server's answer to each request. A
+    /// request without an answer of its own succeeds; one with a gate waits until the test opens it.
+    var readConversations: [Int64] = []
+    var readAnswers: [(gate: NotificationMuteActionTests.Gate?, result: NetworkResponse)] = []
+    /// Runs inside each read request, for example to see which login session the request belongs to.
+    var onRead: (@MainActor () async -> Void)?
+
+    func read(_ conversationId: Int64) async -> NetworkResponse {
+        let index = readConversations.count
+        readConversations.append(conversationId)
+        await onRead?()
+        guard index < readAnswers.count else {
+            return .success
+        }
+        await readAnswers[index].gate?.pass()
+        return readAnswers[index].result
+    }
+
     var conversations: DataState<[Conversation]> {
         let isChanged = !markedCourses.isEmpty || !unreadMarks.isEmpty
         return .done(response: isChanged && !isOffline ? after : before)
@@ -54,18 +76,25 @@ struct ConversationReadService: MessagesService {
         return await calls.mark(course: courseId)
     }
 
-    func getConversations(for courseId: Int) async -> DataState<[Conversation]> { await calls.conversations }
+    func getConversations(for courseId: Int) async -> DataState<[Conversation]> {
+        let conversations = await calls.conversations
+        await calls.listGate?.pass()
+        return conversations
+    }
     func updateIsConversationFavorite(for courseId: Int, and conversationId: Int64, isFavorite: Bool) async -> NetworkResponse { .loading }
     func updateIsConversationMuted(for courseId: Int, and conversationId: Int64, isMuted: Bool) async -> NetworkResponse { .loading }
     func updateIsConversationHidden(for courseId: Int, and conversationId: Int64, isHidden: Bool) async -> NetworkResponse { .loading }
-    func markConversationAsRead(for courseId: Int, and conversationId: Int64) async -> NetworkResponse { .loading }
+    func markConversationAsRead(for courseId: Int, and conversationId: Int64) async -> NetworkResponse {
+        await calls.read(conversationId)
+    }
     func markMessageAsUnread(for courseId: Int, conversationId: Int64, messageId: Int64) async -> NetworkResponse {
         await calls.mark(.init(courseId: courseId, conversationId: conversationId, messageId: messageId))
     }
     func grantChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
     func revokeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
     func getMessages(for courseId: Int, and conversationId: Int64, filter: MessageRequestFilter, page: Int) async -> DataState<[Message]> {
-        await calls.messages
+        await calls.messagesGate?.pass()
+        return await calls.messages
     }
     func searchMessages(for courseId: Int, channelIds: [Int64], searchTerm: String) async -> DataState<[Message]> { .loading }
     func getMessage(with messageId: Int64, for courseId: Int, and conversationId: Int64) async -> DataState<Message> { .loading }
