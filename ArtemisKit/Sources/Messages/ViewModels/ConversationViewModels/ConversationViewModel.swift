@@ -92,6 +92,9 @@ class ConversationViewModel: BaseViewModel {
     /// Whether the user no longer belongs to the conversation, because they were removed from it, it was deleted or
     /// it became hidden from them.
     var isMembershipEnded = false
+    /// How many changes of this conversation the server has announced. A conversation compares equal across role
+    /// changes and new or removed members, so the info sheet loads its members again when this count changes.
+    var membershipRevision = 0
     /// The websocket messages that arrived while a reconcile is loading. `nil` while none is running.
     @ObservationIgnored var missedEventsDuringReconcile: [MessageWebsocketDTO]?
     /// The read of a new message that the user saw while reading this conversation, until it is sent.
