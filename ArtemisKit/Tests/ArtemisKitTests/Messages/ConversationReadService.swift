@@ -14,6 +14,8 @@ final class ConversationReadCalls {
     var gate: NotificationMuteActionTests.Gate?
     /// Holds back the answer when the conversations are loaded; the answer is what the server knew when asked.
     var listGate: NotificationMuteActionTests.Gate?
+    /// Holds back the answer when the messages of a conversation are loaded.
+    var messagesGate: NotificationMuteActionTests.Gate?
 
     let before: [Conversation]
     let after: [Conversation]
@@ -45,10 +47,13 @@ final class ConversationReadCalls {
     /// request without an answer of its own succeeds; one with a gate waits until the test opens it.
     var readConversations: [Int64] = []
     var readAnswers: [(gate: NotificationMuteActionTests.Gate?, result: NetworkResponse)] = []
+    /// Runs inside each read request, for example to see which login session the request belongs to.
+    var onRead: (@MainActor () async -> Void)?
 
     func read(_ conversationId: Int64) async -> NetworkResponse {
         let index = readConversations.count
         readConversations.append(conversationId)
+        await onRead?()
         guard index < readAnswers.count else {
             return .success
         }
@@ -88,7 +93,8 @@ struct ConversationReadService: MessagesService {
     func grantChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
     func revokeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
     func getMessages(for courseId: Int, and conversationId: Int64, filter: MessageRequestFilter, page: Int) async -> DataState<[Message]> {
-        await calls.messages
+        await calls.messagesGate?.pass()
+        return await calls.messages
     }
     func searchMessages(for courseId: Int, channelIds: [Int64], searchTerm: String) async -> DataState<[Message]> { .loading }
     func getMessage(with messageId: Int64, for courseId: Int, and conversationId: Int64) async -> DataState<Message> { .loading }
