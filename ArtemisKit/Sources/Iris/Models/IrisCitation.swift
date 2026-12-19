@@ -59,7 +59,8 @@ struct IrisCitation {
             markdown += source[start..<group.range.lowerBound]
             citations[url] = group.citations
             let title = first.title.isEmpty ? fallback(first.kind) : first.title
-            let escaped = title.replacing(#/[[:punct:]]/#) { "\\\($0.output)" }
+            // CommonMark only accepts backslash escapes before ASCII punctuation.
+            let escaped = title.replacing(#/[!-\/:-@\[-`{-~]/#) { "\\\($0.output)" }
             markdown += "[\(escaped)](\(url.absoluteString))"
             start = group.range.upperBound
         }

@@ -16,9 +16,9 @@ final class IrisChatViewModel {
     let sessionPath: IrisSessionPath
     private let httpService: IrisChatHttpService
 
-    private var historyRequest: UUID?
-    private var citationRequest: UUID?
-    private var messageRevision = 0
+    @ObservationIgnored private var historyRequest: UUID?
+    @ObservationIgnored private var citationRequest: UUID?
+    @ObservationIgnored private var messageRevision = 0
 
     private(set) var citations: [Int: IrisCitationMetaDTO] = [:]
     var messages: DataState<[IrisMessageResponseDTO]> = .loading
@@ -91,16 +91,9 @@ final class IrisChatViewModel {
         self.pendingContext = sessionPath.contextSource.map(SessionContext.init(source:))
     }
 
+    /// Also catches up after returning from the background, because the websocket does not replay missed replies.
+    /// A failure is shown only while no conversation is visible, so a flaky network on resume never wipes the chat.
     func loadMessages() async {
-        await loadHistory(showFailure: true)
-    }
-
-    /// Keep the conversation visible when a background catch-up fails.
-    func refreshMessages() async {
-        await loadHistory(showFailure: false)
-    }
-
-    private func loadHistory(showFailure: Bool) async {
         let request = UUID()
         let revision = messageRevision
         historyRequest = request
@@ -117,15 +110,19 @@ final class IrisChatViewModel {
         guard historyRequest == request, !Task.isCancelled else { return }
         if case .done(let response) = fallback {
             applyHistory(response, revision: revision)
-        } else if showFailure, revision == messageRevision, messages.value == nil {
+        } else if revision == messageRevision, messages.value == nil {
             messages = fallback
         }
     }
 
     private func applyHistory(_ response: [IrisMessageResponseDTO], revision: Int) {
+        // The server is authoritative for every message it returned. Keep only replies that arrived while the request ran.
         let liveMessages = revision == messageRevision ? [] : messages.value ?? []
+        let returnedIds = Set(response.compactMap(\.id))
         messages = .done(response: response)
-        for message in liveMessages { upsert(message: message) }
+        for message in liveMessages where message.id.map({ !returnedIds.contains($0) }) ?? true {
+            upsert(message: message)
+        }
     }
 
     private func mergeCitations(_ incoming: [IrisCitationMetaDTO]?, preferExisting: Bool = false) {

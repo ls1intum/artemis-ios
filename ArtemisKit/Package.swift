@@ -130,6 +130,7 @@ let package = Package(
                 .product(name: "DesignLibrary", package: "artemis-ios-core-modules"),
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
                 .product(name: "ProfileInfo", package: "artemis-ios-core-modules"),
+                "Faq",
                 "Navigation",
                 "Notifications",
                 .product(name: "RswiftLibrary", package: "R.swift")

@@ -74,10 +74,11 @@
 "contextSwitched" = "Switched to %@";
 "contextRemoved" = "Topic cleared";
 
+// MARK: IrisCitedText
 "citationFaq" = "FAQ";
 "citationSource" = "Source";
 "citationShowSummary" = "Show source summary";
-"citationAdditionalCount" = "+%lld";
+"citationAdditionalCount" = "+%d";
 "citationPrevious" = "Previous source";
 "citationNext" = "Next source";
 "citationOpenSource" = "Open source";

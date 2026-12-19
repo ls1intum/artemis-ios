@@ -5,7 +5,6 @@
 //  Created by Anian Schleyer on 24.10.24.
 //
 
-import Navigation
 import DesignLibrary
 import SwiftUI
 

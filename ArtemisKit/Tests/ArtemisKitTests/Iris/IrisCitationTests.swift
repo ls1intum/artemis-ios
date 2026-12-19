@@ -57,6 +57,12 @@ final class IrisCitationTests: XCTestCase {
         XCTAssertTrue(result.markdown.hasSuffix("[cite:L:43"))
     }
 
+    func testEscapesOnlyAsciiPunctuationInTitles() {
+        let result = IrisCitation.render("[cite:L:42:1:::Week 1 – *Intro*:Summary]") { _ in "Source" }
+
+        XCTAssertEqual(result.markdown, "[Week 1 – \\*Intro\\*](iris-source://reference/0)")
+    }
+
     func testKeepsCitationSyntaxInCodeExamples() {
         let marker = "[cite:L:42:3:::Project:Intro]"
         let source = "Read `\(marker)`, then \(marker).\n\n```\n\(marker)\n```"
