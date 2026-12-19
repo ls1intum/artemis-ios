@@ -9,15 +9,28 @@ struct IrisCitedText: View {
 
     var body: some View {
         let rendered = IrisCitation.render(text, fallback: fallbackTitle)
-        ArtemisMarkdownView(string: rendered.markdown, inlineActions: rendered.citations.mapValues(inlineAction))
+        ArtemisMarkdownView(string: rendered.markdown, inlineActions: rendered.citations.compactMapValues(inlineActionGroup))
     }
 
-    private func inlineAction(_ citation: IrisCitation) -> MarkdownInlineAction {
+    private func inlineActionGroup(_ citations: [IrisCitation]) -> MarkdownInlineAction? {
+        guard let first = citations.first else { return nil }
+        let additional = citations.dropFirst().map { inlineAction($0) }
+        let group: MarkdownInlineAction.Group? = additional.isEmpty ? nil : .init(
+            additionalActions: additional,
+            badge: R.string.localizable.citationAdditionalCount(additional.count),
+            previousTitle: R.string.localizable.citationPrevious(),
+            nextTitle: R.string.localizable.citationNext(),
+            openTitle: R.string.localizable.citationOpenSource()
+        )
+        return inlineAction(first, group: group)
+    }
+
+    private func inlineAction(_ citation: IrisCitation, group: MarkdownInlineAction.Group? = nil) -> MarkdownInlineAction {
         let metadata = viewModel.citations[citation.entityId]
         let title = citation.title.isEmpty ? fallbackTitle(citation.kind) : citation.title
         return MarkdownInlineAction(title: title, systemImage: citation.kind.symbol, summary: citation.summary,
                                     summaryActionTitle: R.string.localizable.citationShowSummary(),
-                                    open: openAction(citation, metadata: metadata))
+                                    open: openAction(citation, metadata: metadata), group: group)
     }
 
     private func openAction(_ citation: IrisCitation, metadata: IrisCitationMetaDTO?) -> (@MainActor () -> Void)? {

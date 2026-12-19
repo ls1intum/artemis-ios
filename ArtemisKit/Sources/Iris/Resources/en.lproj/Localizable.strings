@@ -77,3 +77,7 @@
 "citationFaq" = "FAQ";
 "citationSource" = "Source";
 "citationShowSummary" = "Show source summary";
+"citationAdditionalCount" = "+%lld";
+"citationPrevious" = "Previous source";
+"citationNext" = "Next source";
+"citationOpenSource" = "Open source";

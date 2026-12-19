@@ -7,8 +7,8 @@ struct IrisCitation {
 
         var symbol: String {
             switch self {
-            case .slide: "doc.richtext"
-            case .video: "play.rectangle"
+            case .slide: "doc.text"
+            case .video: "play.fill"
             case .faq: "questionmark.circle"
             case .source: "link"
             }
@@ -48,23 +48,47 @@ struct IrisCitation {
             : !fields[0].isEmpty ? .slide : .source
     }
 
-    static func render(_ source: String, fallback: (Kind) -> String) -> (markdown: String, citations: [URL: Self]) {
-        let marker = #/\[cite:(?<type>[LF]):(?<id>[0-9]+):(?<body>[^\[\]\r\n]*)\]/#
+    static func render(_ source: String, fallback: (Kind) -> String) -> (markdown: String, citations: [URL: [Self]]) {
         guard source.contains("[cite:") else { return (source, [:]) }
+        var citations: [URL: [Self]] = [:]
+        var markdown = ""
+        var start = source.startIndex
+        for group in groups(in: source) {
+            guard let first = group.citations.first,
+                  let url = URL(string: "iris-source://reference/\(citations.count)") else { continue }
+            markdown += source[start..<group.range.lowerBound]
+            citations[url] = group.citations
+            let title = first.title.isEmpty ? fallback(first.kind) : first.title
+            let escaped = title.replacing(#/[[:punct:]]/#) { "\\\($0.output)" }
+            markdown += "[\(escaped)](\(url.absoluteString))"
+            start = group.range.upperBound
+        }
+        markdown += source[start...]
+        return (markdown, citations)
+    }
+
+    private static func groups(in source: String) -> [(range: Range<String.Index>, citations: [Self])] {
+        let marker = #/\[cite:(?<type>[LF]):(?<id>[0-9]+):(?<body>[^\[\]\r\n]*)\]/#
         let protected = literalRanges(in: source)
-        var citations: [URL: Self] = [:]
-        let markdown = source.replacing(marker) { match in
+        var groups: [(range: Range<String.Index>, citations: [Self])] = []
+        for match in source.matches(of: marker) {
             let offset = source.utf8.distance(from: source.utf8.startIndex, to: match.range.lowerBound)
             let escapes = source[..<match.range.lowerBound].reversed().prefix { $0 == "\\" }.count
             guard !protected.contains(where: { $0.contains(offset) }), escapes.isMultiple(of: 2),
-                  let citation = Self(type: match.type, id: match.id, body: match.body),
-                  let url = URL(string: "iris-source://reference/\(citations.count)") else { return String(match.output.0) }
-            citations[url] = citation
-            let title = citation.title.isEmpty ? fallback(citation.kind) : citation.title
-            let escaped = title.replacing(#/[[:punct:]]/#) { "\\\($0.output)" }
-            return "[\(escaped)](\(url.absoluteString))"
+                  let citation = Self(type: match.type, id: match.id, body: match.body) else { continue }
+
+            if let index = groups.indices.last {
+                let previous = groups[index].range
+                let gap = source[previous.upperBound..<match.range.lowerBound]
+                if gap.allSatisfy(\.isWhitespace), gap.filter(\.isNewline).count < 2 {
+                    groups[index].range = previous.lowerBound..<match.range.upperBound
+                    groups[index].citations.append(citation)
+                    continue
+                }
+            }
+            groups.append((match.range, [citation]))
         }
-        return (markdown, citations)
+        return groups
     }
 
     private static func literalRanges(in source: String) -> [Range<Int>] {
