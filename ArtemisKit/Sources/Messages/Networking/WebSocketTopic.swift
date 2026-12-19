@@ -28,4 +28,9 @@ enum WebSocketTopic {
     static func makeConversationMembershipNotifications(courseId: Int, userId: Int64) -> String {
         "/user/topic/communication/courses/\(courseId)/conversations/user/\(userId)"
     }
+
+    /// Makes a topic for the conversations of a course that the user read, on this device or another one.
+    static func makeConversationReadNotifications(courseId: Int, userId: Int64) -> String {
+        "/user/topic/communication/courses/\(courseId)/conversations/user/\(userId)/read"
+    }
 }
