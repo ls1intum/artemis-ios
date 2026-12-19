@@ -15,6 +15,7 @@ import Observation
 import PushNotifications
 import SharedModels
 import SharedServices
+import SwiftUI
 import SwiftyBeaver
 import UserStore
 import UserNotifications
@@ -51,6 +52,17 @@ class ConversationViewModel: BaseViewModel {
     @ObservationIgnored var loadGeneration = 0
 
     var forwardedSourcePosts: [ForwardedMessagesGroupDTO] = []
+
+    /// Whether the reload after the last reconnect succeeded. The connection status bar offers a retry when it failed.
+    var dataStatus = ConversationDataStatus.upToDate {
+        didSet {
+            // Announced here rather than by the bars, so that a conversation and its open thread, which share this
+            // view model, announce it once, and a bar that returns after "Connecting…" does not announce it again.
+            if dataStatus == .outdated, oldValue != .outdated {
+                AccessibilityNotification.Announcement(String(localized: .connectionStatusOutdated)).post()
+            }
+        }
+    }
 
     var offlineMessages: [ConversationOfflineMessageModel] = []
 
@@ -95,6 +107,10 @@ class ConversationViewModel: BaseViewModel {
     /// How many changes of this conversation the server has announced. A conversation compares equal across role
     /// changes and new or removed members, so the info sheet loads its members again when this count changes.
     var membershipRevision = 0
+    /// The running reconcile of `requestReconcile`. `nil` while none runs.
+    @ObservationIgnored var reconcileTask: Task<Void, Never>?
+    /// Whether another reconcile has to run, because the websocket reconnected or the user retried meanwhile.
+    @ObservationIgnored var isReconcileRequested = false
     /// The websocket messages that arrived while a reconcile is loading. `nil` while none is running.
     @ObservationIgnored var missedEventsDuringReconcile: [MessageWebsocketDTO]?
     /// The read of a new message that the user saw while reading this conversation, until it is sent.
@@ -172,6 +188,7 @@ class ConversationViewModel: BaseViewModel {
         ownMessageTask?.cancel()
         reconnectTask?.cancel()
         membershipTask?.cancel()
+        reconcileTask?.cancel()
     }
 
     /// Applies the messages of this conversation that arrive on `messages` until the stream ends.
@@ -305,78 +322,6 @@ private extension ConversationViewModel {
             }
         } else {
             log.verbose("Host is nil")
-        }
-    }
-
-    // MARK: Receive message
-
-    func onMessageReceived(messageWebsocketDTO: MessageWebsocketDTO, loadingForwardedMessages: Bool = true) {
-        // Guard message corresponds to conversation
-        guard messageWebsocketDTO.post.conversation?.id == conversation.id else {
-            return
-        }
-        missedEventsDuringReconcile?.append(messageWebsocketDTO)
-        switch messageWebsocketDTO.action {
-        case .create:
-            handle(new: messageWebsocketDTO.post, loadingForwardedMessages: loadingForwardedMessages)
-        case .update:
-            handle(update: messageWebsocketDTO.post)
-        case .delete:
-            handle(delete: messageWebsocketDTO.post)
-        default:
-            return
-        }
-    }
-
-    func handle(new message: Message, loadingForwardedMessages: Bool = true) {
-        // Only insert message if it matches current filter
-        guard filter.messageMatchesSelectedFilter(message) else {
-            return
-        }
-        shouldScrollToId = message.id.description
-        let (inserted, _) = messages.insert(.message(message))
-        if inserted {
-            diff += 1
-        }
-        guard loadingForwardedMessages else {
-            return
-        }
-        Task {
-            await loadForwardedMessages()
-        }
-    }
-
-    func handle(update message: Message) {
-        shouldScrollToId = nil
-        if messages.contains(.of(id: message.id)) {
-            let oldMessage = messages.first { $0.id == message.id }
-
-            // We do not get `authorRole` via websockets, thus we need to manually keep it
-            var newMessage = message
-            newMessage.authorRole = newMessage.authorRole ?? oldMessage?.rawValue.authorRole
-            // Same for answers
-            newMessage.answers = newMessage.answers?.map { answer in
-                var newAnswer = answer
-                let oldAnswer = oldMessage?.rawValue.answers?.first { $0.id == answer.id }
-                newAnswer.authorRole = newAnswer.authorRole ?? oldAnswer?.authorRole
-                return newAnswer
-            }
-
-            // If message no longer matches filter, remove it
-            if !filter.messageMatchesSelectedFilter(newMessage) {
-                handle(delete: message)
-                return
-            }
-
-            messages.update(with: .message(newMessage))
-        }
-    }
-
-    func handle(delete message: Message) {
-        shouldScrollToId = nil
-        let equal = messages.remove(.message(message))
-        if equal != nil {
-            diff -= 1
         }
     }
 

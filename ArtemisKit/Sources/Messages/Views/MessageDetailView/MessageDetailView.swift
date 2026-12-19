@@ -60,6 +60,7 @@ struct MessageDetailView: View {
                 }
             }
         }
+        .connectionStatusBar(dataStatus: viewModel.dataStatus, retry: viewModel.retryReconcile)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 VStack(alignment: .leading, spacing: 0) {
