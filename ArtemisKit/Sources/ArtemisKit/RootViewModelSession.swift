@@ -1,5 +1,4 @@
 import Common
-import SharedModels
 import UserStore
 
 /// The parts of the login session that `RootViewModel` reads and changes.
@@ -8,7 +7,6 @@ import UserStore
 /// reaction to a logout with a session of their own.
 protocol RootViewModelSession: AnyObject {
     var isLoggedIn: Bool { get }
-    var user: Account? { get set }
     var notificationSetupError: UserFacingError? { get set }
 
     func setTokenExpired(expired: Bool)
