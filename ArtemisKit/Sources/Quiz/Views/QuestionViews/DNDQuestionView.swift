@@ -49,7 +49,7 @@ struct DNDQuestionView: View {
         }
 
         ArtemisAsyncImage(imageURL: backgroundImage) {
-            Text(R.string.localizable.failedToLoadImage())
+            Text(.failedToLoadImage)
         }
         .scaledToFit()
         .modifier(TrainingQuestionImageWidth(training: viewModel is QuizTrainingViewModel))
@@ -64,8 +64,8 @@ struct DNDQuestionView: View {
 
         if !viewModel.hasSubmitted {
             Text(viewModel is QuizTrainingViewModel
-                 ? R.string.localizable.trainingDndInfo()
-                 : R.string.localizable.dndInfo())
+                 ? String(localized: .trainingDndInfo)
+                 : String(localized: .dndInfo))
                 .font(.caption)
                 .padding(.horizontal)
         }

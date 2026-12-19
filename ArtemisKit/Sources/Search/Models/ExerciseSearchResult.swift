@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 22.03.26.
 //
 
+import Common
 import Foundation
 import Navigation
 import SwiftUI
@@ -23,12 +24,12 @@ struct ExerciseSearchResult: SearchResultDetails {
 
         if let dueDate {
             let image = Image(systemName: "calendar")
-            info.append(Text("\(image)\u{00A0}\(R.string.localizable.due()):\u{00A0}\(dueDate.mediumDateShortTime)"))
+            info.append(Text("\(image)\u{00A0}\(String(localized: .due)):\u{00A0}\(dueDate.mediumDateShortTime)"))
         }
 
         if let points {
             let image = Image(systemName: "trophy")
-            info.append(Text("\(image)\u{00A0}\(points.clean)\u{00A0}\(R.string.localizable.pointsLabel())"))
+            info.append(Text("\(image)\u{00A0}\(points.clean)\u{00A0}\(String(localized: .pointsLabel))"))
         }
 
         return info

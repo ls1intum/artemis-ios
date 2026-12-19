@@ -10,8 +10,8 @@
 | `ArtemisKit/Tests/ArtemisKitTests/` | Unit and hosted integration tests of all modules |
 | `ArtemisKitTestHost/` | Minimal app host with a real window scene for scene-dependent tests |
 | `ArtemisNotificationExtension/`, `ArtemisWidgetExtension/` | App extensions |
-| `ArtemisUITests/` | UI tests and screenshots |
-| `fastlane/`, `scripts/` | Build, test, lint and release automation |
+| `ArtemisUITests/` | UI tests that take the App Store screenshots |
+| `scripts/` | Build, test, lint and release automation (shell scripts) |
 | `docs/` | Documentation, including these guidelines |
 
 A feature module follows this shape. Create only the folders that you need.
@@ -24,7 +24,7 @@ Sources/<Module>/
 │   └── <Name>ServiceImpl.swift   APIClient implementation
 ├── ViewModels/
 ├── Views/
-└── Resources/en.lproj/Localizable.strings
+└── Resources/Localizable.xcstrings
 ```
 
 ## Core modules

@@ -42,9 +42,9 @@ struct ThreadPathView: View {
         Group {
             if viewModel.message.isMessageUnavailable {
                 // Retrying cannot bring back a deleted message, so this offers no retry.
-                ContentUnavailableView(R.string.localizable.messageUnavailableTitle(),
+                ContentUnavailableView(String(localized: .messageUnavailableTitle),
                                        systemImage: "trash",
-                                       description: Text(R.string.localizable.messageUnavailableDescription()))
+                                       description: Text(.messageUnavailableDescription))
             } else {
                 DataStateView(data: $viewModel.message) {
                     await viewModel.loadMessage()

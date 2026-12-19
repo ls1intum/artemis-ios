@@ -16,7 +16,7 @@ struct SendMessageImagePickerView: View {
     }
 
     var body: some View {
-        Button(R.string.localizable.uploadImage(), systemImage: "photo.fill") {
+        Button(.uploadImage, systemImage: "photo.fill") {
             viewModel.isImagePickerPresented = true
         }
     }

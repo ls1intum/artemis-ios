@@ -20,15 +20,18 @@ struct MessageURLAction {
     private let cellViewModel: MessageCellModel
     private let navigationController: NavigationController
     private let tabs: CourseAvailableTabsDTO
+    private let externalLinkOpener: ExternalLinkOpener
 
     init(conversationViewModel: ConversationViewModel,
          cellViewModel: MessageCellModel,
          navigationController: NavigationController,
-         tabs: CourseAvailableTabsDTO) {
+         tabs: CourseAvailableTabsDTO,
+         externalLinkOpener: ExternalLinkOpener) {
         self.conversationViewModel = conversationViewModel
         self.cellViewModel = cellViewModel
         self.navigationController = navigationController
         self.tabs = tabs
+        self.externalLinkOpener = externalLinkOpener
     }
 
     static func lectureNavigation(using navigation: NavigationController) -> (LecturePath) -> Void {
@@ -45,7 +48,7 @@ struct MessageURLAction {
             case let .channel(id):
                 navigationController.tabPath.append(ConversationPath(id: id, coursePath: coursePath))
             case let .exercise(id):
-                navigationController.outerPath.append(ExercisePath(id: id, coursePath: coursePath))
+                navigationController.goToExercise(courseId: coursePath.id, exerciseId: id)
             case let .lecture(id):
                 Self.lectureNavigation(using: navigationController)(LecturePath(id: id, coursePath: coursePath))
             case let .lectureUnit(id, attachmentUnit):
@@ -67,7 +70,7 @@ struct MessageURLAction {
             cellViewModel.presentingAttachmentURL = url
             return .handled
         }
-        return .systemAction
+        return externalLinkOpener.open(url)
     }
 }
 
@@ -145,6 +148,7 @@ extension OpenURLAction {
 
 private struct MessageURLHandlerViewModifier: ViewModifier {
     @Environment(\.availableTabs) private var tabs
+    @Environment(\.externalLinkOpener) private var externalLinkOpener
     @Environment(NavigationController.self) var navigationController
     let conversationViewModel: ConversationViewModel
     let cellViewModel: MessageCellModel
@@ -160,22 +164,23 @@ private struct MessageURLHandlerViewModifier: ViewModifier {
             .environment(\.openURL, .init(.init(conversationViewModel: conversationViewModel,
                                                 cellViewModel: cellViewModel,
                                                 navigationController: navigationController,
-                                                tabs: tabs)))
+                                                tabs: tabs,
+                                                externalLinkOpener: externalLinkOpener)))
             .overlay(alignment: .topTrailing) {
                 if cellViewModel.lectureReferenceLookup?.loading == true {
-                    ProgressView().accessibilityLabel(R.string.localizable.openingLecture())
+                    ProgressView().accessibilityLabel(String(localized: .openingLecture))
                 }
             }
             .onDisappear { cellViewModel.lectureReferenceLookup?.cancel() }
-            .alert(R.string.localizable.lectureCouldNotBeOpened(), isPresented: Binding(
+            .alert(String(localized: .lectureCouldNotBeOpened), isPresented: Binding(
                 get: { cellViewModel.lectureReferenceLookup?.failure != nil },
                 set: { if !$0 { cellViewModel.lectureReferenceLookup?.failure = nil } }
             )) {
-                Button(R.string.localizable.retry()) {
+                Button(.retry) {
                     if let lookup = cellViewModel.lectureReferenceLookup { Task { await lookup.retry() } }
                 }
-                Button(R.string.localizable.openLectures()) { cellViewModel.lectureReferenceLookup?.showLectures() }
-                Button(R.string.localizable.cancel(), role: .cancel) { cellViewModel.lectureReferenceLookup?.failure = nil }
+                Button(.openLectures) { cellViewModel.lectureReferenceLookup?.showLectures() }
+                Button(.cancel, role: .cancel) { cellViewModel.lectureReferenceLookup?.failure = nil }
             } message: {
                 Text(cellViewModel.lectureReferenceLookup?.failure?.message ?? "")
             }

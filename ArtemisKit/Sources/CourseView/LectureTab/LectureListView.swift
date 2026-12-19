@@ -5,6 +5,7 @@
 //  Created by Sven Andabaka on 27.04.23.
 //
 
+import Common
 import DesignLibrary
 import Faq
 import Navigation
@@ -34,7 +35,7 @@ struct LectureListView: View {
                 List(selection: selectedLecture) {
                     if searchText.isEmpty {
                         if lectureGroups.0.isEmpty {
-                            ContentUnavailableView(R.string.localizable.lecturesUnavailable(), systemImage: "character.book.closed")
+                            ContentUnavailableView(String(localized: .lecturesUnavailable), systemImage: "character.book.closed")
                                 .listRowSeparator(.hidden)
                         } else {
                             let groups = lectureGroups
@@ -57,7 +58,7 @@ struct LectureListView: View {
                 .listRowSpacing(.m)
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
-                .searchable(text: $searchText, prompt: R.string.localizable.filterLectures())
+                .searchable(text: $searchText, prompt: String(localized: .filterLectures))
                 .refreshable {
                     await viewModel.refreshLectures()
                 }
@@ -90,6 +91,7 @@ struct LectureListView: View {
                 .sheet(isPresented: $showFaq) {
                     FaqListView(course: viewModel.course, showToolbar: false)
                         .presentationBackground(Color(uiColor: .systemBackground))
+                        .handlesContentLinks()
                 }
             }
             .courseToolbar()
@@ -215,7 +217,7 @@ private struct LectureListSectionView: View {
 
     var body: some View {
         DisclosureGroup(
-            "\(lectureGroup.type.description) (^[\(lectureGroup.lectures.count) \(R.string.localizable.lecture())](inflect:true))",
+            "\(lectureGroup.type.description) (^[\(lectureGroup.lectures.count) \(String(localized: .lecture))](inflect:true))",
             isExpanded: $isExpanded
         ) {
             ForEach(lectureGroup.weeklyLectures, id: \.id) { weeklyLecture in
@@ -274,7 +276,7 @@ private struct LectureListCellView: View {
                 if let startDate = lecture.startDate {
                     Text("\(startDate.dateOnly) (\(startDate.relative ?? "?"))")
                 } else {
-                    Text(R.string.localizable.noDateAssociated())
+                    Text(.noDateAssociated)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -308,7 +310,7 @@ private struct WeeklyLectureId: Hashable, Identifiable {
 
     var description: String {
         guard let startOfWeek, let endOfWeek else {
-            return R.string.localizable.noDateAssociated()
+            return String(localized: .noDateAssociated)
         }
         return "\(startOfWeek.dateOnly) - \(endOfWeek.dateOnly)"
     }
@@ -378,13 +380,13 @@ private struct LectureGroup: Identifiable, Hashable, Comparable {
         var description: String {
             return switch self {
             case .noDate:
-                R.string.localizable.noDateAssociated()
+                String(localized: .noDateAssociated)
             case .past:
-                R.string.localizable.past()
+                String(localized: .past)
             case .current:
-                R.string.localizable.current()
+                String(localized: .current)
             case .future:
-                R.string.localizable.future()
+                String(localized: .future)
             }
         }
     }

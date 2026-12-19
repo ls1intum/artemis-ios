@@ -10,18 +10,34 @@ final class FaqAnswerPreviewTests: XCTestCase {
         )
     }
 
-    func testParagraphsAreSeparatedBySpace() {
+    func testHtmlLineBreaksBecomeLineBreaks() {
+        XCTAssertEqual(
+            FaqAnswerPreview.text(from: "Already answered.<br>Same question.<br/>Answer found.<BR />Done."),
+            "Already answered.\nSame question.\nAnswer found.\nDone."
+        )
+    }
+
+    func testHtmlLineBreakAtEndOfLineDoesNotLeaveEmptyLines() {
+        XCTAssertEqual(FaqAnswerPreview.text(from: "**First**<br>\n*Second*<br>\n\nThird"), "First\nSecond\nThird")
+    }
+
+    func testParagraphsAreSeparatedByLineBreak() {
         XCTAssertEqual(FaqAnswerPreview.text(from: "First paragraph.\n\nSecond paragraph."),
-                       "First paragraph. Second paragraph.")
+                       "First paragraph.\nSecond paragraph.")
     }
 
-    func testListItemsAreSeparatedBySpace() {
-        XCTAssertEqual(FaqAnswerPreview.text(from: "- one\n- two\n- three"), "one two three")
+    func testListItemsKeepTheirBullets() {
+        XCTAssertEqual(FaqAnswerPreview.text(from: "- one\n- two\n- three"), "• one\n• two\n• three")
     }
 
-    func testImagesAreLeftOut() {
+    func testArtemisReferencesShowTheirLabel() {
+        XCTAssertEqual(FaqAnswerPreview.text(from: "Ask in [channel]general(1)[/channel] first."),
+                       "Ask in #general first.")
+    }
+
+    func testImagesBecomeAPlaceholder() {
         XCTAssertEqual(FaqAnswerPreview.text(from: "Before ![diagram](https://example.com/a.png) after"),
-                       "Before after")
+                       "Before [image 🏞️] after")
     }
 
     func testEmptyAnswerGivesEmptyPreview() {

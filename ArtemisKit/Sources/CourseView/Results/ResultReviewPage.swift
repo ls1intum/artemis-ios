@@ -61,24 +61,24 @@ struct ResultReviewPage: View {
                     } else if document.quiz != nil {
                         work(document)
                     } else {
-                        Picker(R.string.localizable.reviewSection(), selection: $section) {
-                            Text(R.string.localizable.reviewWork()).tag(0)
-                            Text(R.string.localizable.reviewFeedback()).tag(1)
+                        Picker(String(localized: .reviewSection), selection: $section) {
+                            Text(.reviewWork).tag(0)
+                            Text(.reviewFeedback).tag(1)
                         }.pickerStyle(.segmented).padding()
                         if section == 0 { work(document) } else { feedback(document) }
                     }
                 } else if loading {
-                    ProgressView(R.string.localizable.reviewLoading()).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ProgressView(String(localized: .reviewLoading)).frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ContentUnavailableView {
-                        Label(R.string.localizable.reviewUnavailable(), systemImage: "doc.text.magnifyingglass")
-                    } description: { Text(error ?? R.string.localizable.reviewEmpty()) } actions: {
-                        Button(R.string.localizable.reviewRetry()) { Task { await load() } }.buttonStyle(.bordered)
+                        Label(.reviewUnavailable, systemImage: "doc.text.magnifyingglass")
+                    } description: { Text(error ?? String(localized: .reviewEmpty)) } actions: {
+                        Button(.reviewRetry) { Task { await load() } }.buttonStyle(.bordered)
                     }
                 }
             }
         }
-        .navigationTitle(R.string.localizable.reviewTitle())
+        .navigationTitle(.reviewTitle)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: reference) { await load() }
         .onUserSessionChange { if !session.isLoggedIn { clear() } }
@@ -93,27 +93,27 @@ struct ResultReviewPage: View {
                     let precision = min(10, max(0, document.exercise.course?.accuracyOfScores ?? 1))
                     VStack(alignment: .leading, spacing: 2) {
                         if let points = ReviewScore.points(score: score, maximum: document.exercise.maxPoints, precision: precision), let maximum = document.exercise.maxPoints {
-                            Text("\(points.formatted()) / \(maximum.formatted()) \(R.string.localizable.reviewPoints())").font(.title3.bold())
+                            Text("\(points.formatted()) / \(maximum.formatted()) \(String(localized: .reviewPoints))").font(.title3.bold())
                         }
                         Text("\(ReviewScore.rounded(score, precision: precision).formatted(.number.precision(.fractionLength(0...precision)))) %").font(.subheadline)
                     }.monospacedDigit()
-                } else { Text(R.string.localizable.reviewScoreUnknown()).font(.headline) }
+                } else { Text(.reviewScoreUnknown).font(.headline) }
                 Spacer(minLength: 12)
                 VStack(alignment: .trailing, spacing: 2) {
-                    if document.result.rated == false { Text(R.string.localizable.reviewPractice()) }
+                    if document.result.rated == false { Text(.reviewPractice) }
                     Text(document.assessmentState.title)
-                    if document.isLate == true { Text(R.string.localizable.reviewLate()) }
-                    if document.submission.buildFailed == true { Text(R.string.localizable.reviewBuildFailed()) }
+                    if document.isLate == true { Text(.reviewLate) }
+                    if document.submission.buildFailed == true { Text(.reviewBuildFailed) }
                 }.font(.subheadline).foregroundStyle(.secondary)
             }
             if let passed = document.result.passedTestCaseCount, let total = document.result.testCaseCount, total > 0 {
-                Text("\(passed) / \(total) \(R.string.localizable.reviewTests())").font(.subheadline).monospacedDigit()
+                Text("\(passed) / \(total) \(String(localized: .reviewTests))").font(.subheadline).monospacedDigit()
             }
             if let issues = document.result.codeIssueCount, issues > 0 {
-                Text("\(issues >= 255 ? "255+" : String(issues)) \(R.string.localizable.reviewCodeIssues())").font(.subheadline)
+                Text("\(issues >= 255 ? "255+" : String(issues)) \(String(localized: .reviewCodeIssues))").font(.subheadline)
             }
             if references.count > 1 {
-                Picker(R.string.localizable.reviewAttempt(), selection: $reference) {
+                Picker(String(localized: .reviewAttempt), selection: $reference) {
                     ForEach(references) { reference in Text(attemptTitle(reference)).tag(reference) }
                 }.pickerStyle(.menu)
             } else { Text(attemptTitle(reference)).font(.subheadline).foregroundStyle(.secondary) }
@@ -126,7 +126,7 @@ struct ResultReviewPage: View {
         let date = reference.submissionDate ?? reference.completionDate
         if let date { return date.formatted(date: .abbreviated, time: .shortened) }
         let ordinal = references.firstIndex(of: reference).map { $0 + 1 } ?? 1
-        return "\(R.string.localizable.reviewAttemptNumber()) \(ordinal)"
+        return "\(String(localized: .reviewAttemptNumber)) \(ordinal)"
     }
 
     @ViewBuilder
@@ -158,7 +158,7 @@ struct ResultReviewPage: View {
                         AssessedTextView(text: text, blocks: document.submission.blocks ?? [], feedback: document.feedback,
                                          selected: selectedFeedback) { index in selectedFeedback = index; section = 1 }
                             .frame(minHeight: 280)
-                    } else { unavailable(R.string.localizable.reviewSourceUnavailable()) }
+                    } else { unavailable(String(localized: .reviewSourceUnavailable)) }
                 case "file-upload":
                     fileWork(document)
                 case "programming":
@@ -170,13 +170,13 @@ struct ResultReviewPage: View {
                                           selectedReference: selectedReference(document)) { reference in
                             selectedFeedback = document.feedback.firstIndex(where: { $0.reference == reference }); section = 1
                         }.frame(minHeight: 460)
-                    } else { unavailable(R.string.localizable.reviewSourceUnavailable()) }
+                    } else { unavailable(String(localized: .reviewSourceUnavailable)) }
                     if let explanation = document.submission.explanationText, !explanation.isEmpty {
                         ArtemisMarkdownView(string: explanation).textSelection(.enabled)
                     }
                 case "quiz":
                     quizWork(document)
-                default: unavailable(R.string.localizable.reviewSourceUnavailable())
+                default: unavailable(String(localized: .reviewSourceUnavailable))
                 }
     }
 
@@ -184,7 +184,7 @@ struct ResultReviewPage: View {
     private func exampleSolution(_ document: ReviewDocument) -> some View {
                 if document.exercise.type != "quiz", document.exercise.exampleSolutionPublicationDate != nil {
                     Divider()
-                    DisclosureGroup(R.string.localizable.reviewSolution(), isExpanded: $showSolution) {
+                    DisclosureGroup(String(localized: .reviewSolution), isExpanded: $showSolution) {
                         if let solution {
                             if let model = solution.exampleSolutionModel {
                                 ModelReviewCanvas(model: model, diagramType: solution.diagramType, feedback: [], selectedReference: nil) { _ in }.frame(minHeight: 400)
@@ -195,14 +195,14 @@ struct ResultReviewPage: View {
                             }
                             if solution.type == "programming",
                                let url = session.institution?.baseURL?.appending(path: "courses/\(reference.courseID)/exercises/\(reference.exerciseID)") {
-                                Link(R.string.localizable.reviewOpenSolutionWeb(), destination: url)
-                                Text(R.string.localizable.reviewBrowserSignIn()).font(.caption).foregroundStyle(.secondary)
+                                Link(String(localized: .reviewOpenSolutionWeb), destination: url)
+                                Text(.reviewBrowserSignIn).font(.caption).foregroundStyle(.secondary)
                             } else if solution.exampleSolution == nil && solution.exampleSolutionModel == nil {
-                                unavailable(R.string.localizable.reviewSolutionUnavailable())
+                                unavailable(String(localized: .reviewSolutionUnavailable))
                             }
                         } else {
                             if let solutionError { Text(solutionError).foregroundStyle(.secondary) }
-                            Button(R.string.localizable.reviewLoadSolution()) { Task { await loadSolution() } }.disabled(solutionLoading)
+                            Button(.reviewLoadSolution) { Task { await loadSolution() } }.disabled(solutionLoading)
                             if solutionLoading { ProgressView() }
                         }
                     }
@@ -213,7 +213,7 @@ struct ResultReviewPage: View {
         ScrollViewReader { proxy in
             List {
                 if document.feedback.isEmpty {
-                    Text(R.string.localizable.reviewEmpty()).foregroundStyle(.secondary)
+                    Text(.reviewEmpty).foregroundStyle(.secondary)
                 }
                 ForEach(StudentFeedback.Group.allCases, id: \.self) { group in
                     let indices = document.feedback.indices.filter { document.feedback[$0].group == group }
@@ -243,9 +243,9 @@ struct ResultReviewPage: View {
         switch document.exercise.type {
         case "text":
             guard ReviewTextAnchor.resolve(reference: feedback.reference, blocks: document.submission.blocks ?? [], text: document.submission.text ?? "") != nil else { return nil }
-            return R.string.localizable.reviewShowPassage()
+            return String(localized: .reviewShowPassage)
         case "modeling":
-            return feedback.reference == nil ? nil : R.string.localizable.reviewShowElement()
+            return feedback.reference == nil ? nil : String(localized: .reviewShowElement)
         case "programming":
             guard let reference = feedback.sourceReference, let location = ReviewCodeLocation(reference: reference) else { return nil }
             return "\(location.file):\(location.firstLine + 1)–\(location.lastLine + 1)"
@@ -303,7 +303,7 @@ struct ResultReviewPage: View {
         document = nil; sourceSelection.clear(); logs = nil; solution = nil; selectedFeedback = nil
         cleanupFile()
         loading = false
-        error = R.string.localizable.reviewSessionChanged()
+        error = String(localized: .reviewSessionChanged)
     }
     func cleanupFile() {
         if let previewURL { try? FileManager.default.removeItem(at: previewURL.deletingLastPathComponent()) }

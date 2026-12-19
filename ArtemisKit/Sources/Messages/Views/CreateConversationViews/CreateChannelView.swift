@@ -23,11 +23,11 @@ struct CreateChannelView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(R.string.localizable.channelNameLabel()) {
+                Section(.channelNameLabel) {
                     VStack {
                         HStack {
                             Text("#")
-                            TextField(R.string.localizable.channelNameLabel(), text: $viewModel.name)
+                            TextField(String(localized: .channelNameLabel), text: $viewModel.name)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled(true)
                         }
@@ -40,13 +40,13 @@ struct CreateChannelView: View {
                     }
                 }
 
-                Section(R.string.localizable.descriptionOptional()) {
-                    TextField(R.string.localizable.description(), text: $viewModel.description)
+                Section(.descriptionOptional) {
+                    TextField(String(localized: .description), text: $viewModel.description)
                 }
 
                 Section {
                     VStack(alignment: .leading) {
-                        Picker(R.string.localizable.channelType(), selection: $viewModel.channelType) {
+                        Picker(String(localized: .channelType), selection: $viewModel.channelType) {
                             ForEach(ChannelType.allCases, id: \.self) { type in
                                 Text(type.title)
                             }
@@ -57,14 +57,14 @@ struct CreateChannelView: View {
                     }
 
                     VStack(alignment: .leading) {
-                        Toggle(R.string.localizable.announcementChannelLabel(), isOn: $viewModel.isAnnouncement)
-                        Text(R.string.localizable.announcementChannelDescription())
+                        Toggle(String(localized: .announcementChannelLabel), isOn: $viewModel.isAnnouncement)
+                        Text(.announcementChannelDescription)
                             .font(.caption2)
                             .foregroundColor(.Artemis.secondaryLabel)
                     }
                 }
 
-                Button(R.string.localizable.createChannelButtonLabel()) {
+                Button(.createChannelButtonLabel) {
                     Task(priority: .userInitiated) {
                         let newChannelId = await viewModel.createChannel(for: courseId)
 
@@ -79,7 +79,7 @@ struct CreateChannelView: View {
                 .listRowBackground(Color.clear)
             }
             .listRowSpacing(0)
-            .navigationTitle(R.string.localizable.createChannelNavTitel())
+            .navigationTitle(.createChannelNavTitel)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button(role: .cancel) {

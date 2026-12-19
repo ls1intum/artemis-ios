@@ -15,10 +15,15 @@ jobs:
   tests:
     permissions:
       contents: read
-    runs-on: xcode-27
-    timeout-minutes: 40
+    # The Mac agent builds a lot faster than a hosted runner, and it keeps the build products between runs, so most runs
+    # only compile what changed. It runs only code of this repository: a pull request from a fork would build its own
+    # code there and could change the build products that later runs use, so it is tested only after someone with
+    # write access pushes it to a branch here.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 30
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
 
@@ -26,31 +31,18 @@ jobs:
         run: |
           test -d "$DEVELOPER_DIR"
           scripts/select-ci-xcode.sh iphonesimulator
-
-      - uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-
-      - name: Cache Swift package dependencies
-        uses: actions/cache@v6
-        with:
-          path: build/test-derived-data/SourcePackages
-          key: spm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ArtemisKit/Package.swift', 'Artemis.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          # The checkout removes the build folder, so the build products live in the cache folder of the user.
+          echo "ARTEMIS_DERIVED_DATA=$HOME/Library/Caches/artemis-ios-ci/test-derived-data" >> "$GITHUB_ENV"
 
       - name: Test CI verification helpers
         run: |
-          ruby scripts/tests/check_build_warnings_test.rb
-          ruby scripts/tests/setup_ci_ruby_test.rb
-          ruby scripts/tests/select_ci_xcode_test.rb
-          ruby scripts/tests/xcodebuild_diagnostics_test.rb
-          ruby scripts/tests/lint_test.rb
-          bundle exec ruby scripts/tests/archive_export_test.rb
+          for test in scripts/tests/*_test.sh; do bash "$test"; done
 
       - name: Run ArtemisKit tests
-        run: bundle exec fastlane test
+        run: scripts/test.sh
 
       - name: Require warning-free static code quality
-        run: bundle exec fastlane swift_lint
+        run: BUILD_DIR="$ARTEMIS_DERIVED_DATA/Build/Products" scripts/lint.sh
 
       - name: Upload test results
         if: ${{ always() }}
@@ -61,29 +53,25 @@ jobs:
           retention-days: 14
 
   build:
-    if: ${{ always() }}
+    if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     outputs:
       build_success: ${{ steps.status.outputs.success }}
     permissions:
       contents: read
     runs-on: [self-hosted, macOS]
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
 
       - name: Select compatible Xcode and print versions
         run: scripts/select-ci-xcode.sh iphoneos
 
-      - name: Install required Ruby and gems
-        run: scripts/setup-ci-ruby.sh
-
-      - name: Print versions
-        run: ruby -v
-
       - name: Resolve build dependencies
         run: xcodebuild -resolvePackageDependencies -project Artemis.xcodeproj -scheme Artemis -clonedSourcePackagesDirPath .SwiftPackages -skipMacroValidation -skipPackagePluginValidation
 
       - name: Check static code quality of iOS App
-        run: bundle exec fastlane swift_lint
+        run: scripts/lint.sh
 
       - name: Generate build number
         run: |
@@ -92,12 +80,21 @@ jobs:
           echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
           echo "Build is $(date +'%Y%m%d%H%M')"
         
-      - name: Build iOS App 
-        run: bundle exec fastlane build
-        env: 
-          MATCH_GITLAB_AUTH: ${{ secrets.IOS_MATCH_GITLAB_AUTH }}
-          MATCH_PASSWORD: ${{ secrets.IOS_MATCH_PASSWORD }}
-          MATCH_GIT_URL: ${{ vars.IOS_MATCH_GIT_URL }}
+      - name: Build iOS App
+        run: scripts/archive.sh
+        env:
+          API_KEY_ID: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_KEY_ID }}
+          API_KEY_ISSUER_ID: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+          API_KEY_PASSWORD: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_PASSWORD }}
+
+      # Neither the build nor Apple's validation notices an IPA without its entitlements, but the app then gets no push token.
+      - name: Check the entitlements of the IPA
+        run: scripts/check-ipa-entitlements.sh build/App.ipa
+
+      # Apple checks the IPA the same way as for the upload, so a problem shows up on the pull request and not on develop.
+      - name: Validate the IPA with App Store Connect
+        run: scripts/upload-testflight.sh --validate build/App.ipa
+        env:
           API_KEY_ID: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_KEY_ID }}
           API_KEY_ISSUER_ID: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
           API_KEY_PASSWORD: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_PASSWORD }}

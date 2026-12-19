@@ -31,7 +31,7 @@ struct SendMessageKeyboardToolbar<SendButton: View>: View {
                         .frame(width: 44, height: 44)
                         .contentShape(.rect)
                 }
-                .accessibilityLabel(R.string.localizable.hideFormatting())
+                .accessibilityLabel(String(localized: .hideFormatting))
                 .accessibilityIdentifier("message-close-formatting")
             } else {
                 addMenu
@@ -60,25 +60,25 @@ struct SendMessageKeyboardToolbar<SendButton: View>: View {
     private var compositionControls: some View {
         Group {
             Button(action: toggleFormatting) {
-                toolbarLabel(R.string.localizable.textFormatting(), icon: "textformat")
+                toolbarLabel(String(localized: .textFormatting), icon: "textformat")
             }
             .accessibilityIdentifier("message-show-formatting")
             Button(action: showEmojiPicker) {
-                toolbarLabel(R.string.localizable.emojis(), icon: "face.smiling")
+                toolbarLabel(String(localized: .emojis), icon: "face.smiling")
             }
             .disabled(!viewModel.editor.canFormatInline)
             Button {
                 focusEditor()
                 viewModel.didTapAtButton()
             } label: {
-                toolbarLabel(R.string.localizable.members(), icon: "at")
+                toolbarLabel(String(localized: .members), icon: "at")
             }
             .disabled(!viewModel.editor.canFormatInline)
             Button {
                 focusEditor()
                 viewModel.didTapNumberButton()
             } label: {
-                toolbarLabel(R.string.localizable.channels(), icon: "number")
+                toolbarLabel(String(localized: .channels), icon: "number")
             }
             .disabled(!viewModel.editor.canFormatInline)
         }
@@ -86,20 +86,20 @@ struct SendMessageKeyboardToolbar<SendButton: View>: View {
 
     private var formattingControls: some View {
         Group {
-            formatButton(R.string.localizable.bold(), icon: "bold", style: .bold)
-            formatButton(R.string.localizable.italic(), icon: "italic", style: .italic)
-            formatButton(R.string.localizable.underline(), icon: "underline", style: .underline)
-            formatButton(R.string.localizable.strikethrough(), icon: "strikethrough", style: .strikethrough)
+            formatButton(String(localized: .bold), icon: "bold", style: .bold)
+            formatButton(String(localized: .italic), icon: "italic", style: .italic)
+            formatButton(String(localized: .underline), icon: "underline", style: .underline)
+            formatButton(String(localized: .strikethrough), icon: "strikethrough", style: .strikethrough)
             Button(action: viewModel.didTapLinkButton) {
-                toolbarLabel(R.string.localizable.link(), icon: "link", selected: viewModel.editor.linkRange != nil)
+                toolbarLabel(String(localized: .link), icon: "link", selected: viewModel.editor.linkRange != nil)
             }
             .disabled(!viewModel.editor.canSetLink)
             .accessibilityAddTraits(viewModel.editor.linkRange != nil ? .isSelected : [])
-            blockButton(R.string.localizable.orderedList(), icon: "list.number", style: .numberedList)
-            blockButton(R.string.localizable.unorderedList(), icon: "list.bullet", style: .bulletList)
-            blockButton(R.string.localizable.quote(), icon: "text.quote", style: .quote)
-            formatButton(R.string.localizable.inlineCode(), icon: "curlybraces", style: .code)
-            blockButton(R.string.localizable.codeBlock(), icon: "chevron.left.forwardslash.chevron.right", style: .codeBlock)
+            blockButton(String(localized: .orderedList), icon: "list.number", style: .numberedList)
+            blockButton(String(localized: .unorderedList), icon: "list.bullet", style: .bulletList)
+            blockButton(String(localized: .quote), icon: "text.quote", style: .quote)
+            formatButton(String(localized: .inlineCode), icon: "curlybraces", style: .code)
+            blockButton(String(localized: .codeBlock), icon: "chevron.left.forwardslash.chevron.right", style: .codeBlock)
         }
     }
 
@@ -110,14 +110,14 @@ struct SendMessageKeyboardToolbar<SendButton: View>: View {
                 SendMessageFilePickerView(viewModel: uploadFileViewModel)
             }
             Section {
-                Button(R.string.localizable.exercises(), systemImage: "list.bullet.clipboard") {
+                Button(.exercises, systemImage: "list.bullet.clipboard") {
                     viewModel.wantsToAddMessageMentionContentType = .exercise
                 }
-                Button(R.string.localizable.lectures(), systemImage: "character.book.closed") {
+                Button(.lectures, systemImage: "character.book.closed") {
                     viewModel.wantsToAddMessageMentionContentType = .lecture
                 }
                 if tabs.faq {
-                    Button(R.string.localizable.faqs(), systemImage: "questionmark.circle") {
+                    Button(.faqs, systemImage: "questionmark.circle") {
                         viewModel.wantsToAddMessageMentionContentType = .faq
                     }
                 }
@@ -129,7 +129,7 @@ struct SendMessageKeyboardToolbar<SendButton: View>: View {
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
-        .accessibilityLabel(R.string.localizable.addAttachmentOrReference())
+        .accessibilityLabel(String(localized: .addAttachmentOrReference))
         .accessibilityIdentifier("message-add-attachment")
         .disabled(!viewModel.editor.canFormatInline)
     }

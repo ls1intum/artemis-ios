@@ -25,7 +25,10 @@ struct ConversationInfoSheetView: View {
 
     // Triggers view update
     @Binding private var conversation: Conversation
+    /// Changes whenever the server announces a change of the conversation, which the members may have to show.
+    private let membershipRevision: Int
     @State private var showDeleteConfirmation = false
+    @State private var showLeaveConfirmation = false
     @State private var showTogglePrivacyAlert = false
     @State private var togglePrivacyTargetIsPublic = true
     @State private var moderatorRoleChange: ModeratorRoleConfirmation.Change?
@@ -52,7 +55,7 @@ struct ConversationInfoSheetView: View {
                     }
                 }
             }
-            .searchable(text: $viewModel.searchText, prompt: R.string.localizable.searchMembersPrompt())
+            .searchable(text: $viewModel.searchText, prompt: String(localized: .searchMembersPrompt))
             .task(id: viewModel.searchText) {
                 // The next keystroke cancels this task and starts a new one, so only the text the user stopped at is searched.
                 // The cancellation ends the sleep with an error that needs no handling, the guard below returns.
@@ -64,6 +67,11 @@ struct ConversationInfoSheetView: View {
                 }
                 await viewModel.searchMembers()
             }
+            .onChange(of: membershipRevision) {
+                Task {
+                    await viewModel.reloadMembers()
+                }
+            }
             .navigationTitle(conversation.baseConversation.conversationName)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -74,6 +82,9 @@ struct ConversationInfoSheetView: View {
             }
             .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
             .loadingIndicator(isLoading: $viewModel.isLoading)
+            // The close button is disabled while a request runs. Swiping the sheet away would let the user open
+            // other screens, which leaving the conversation then could not tell apart from its own.
+            .interactiveDismissDisabled(viewModel.isLoading)
             .moderatorRoleConfirmation(change: $moderatorRoleChange) { change in
                 Task {
                     await viewModel.setModeratorRole(change.isModerator, for: change.member)
@@ -90,12 +101,11 @@ struct ConversationInfoSheetView: View {
                 CreateOrAddToChatView(courseId: viewModel.course.id, configuration: .addToChat(conversation))
             }
             .alert(isPresented: $showTogglePrivacyAlert) {
-                let loc = R.string.localizable
                 return Alert(
-                    title: Text(togglePrivacyTargetIsPublic ? loc.confirmPublicChannelTitle() : loc.confirmPrivateChannelTitle()),
-                    message: Text(togglePrivacyTargetIsPublic ? loc.confirmPublicChannelMessage() : loc.confirmPrivateChannelMessage()),
+                    title: Text(togglePrivacyTargetIsPublic ? String(localized: .confirmPublicChannelTitle) : String(localized: .confirmPrivateChannelTitle)),
+                    message: Text(togglePrivacyTargetIsPublic ? String(localized: .confirmPublicChannelMessage) : String(localized: .confirmPrivateChannelMessage)),
                     primaryButton:
-                        .default(Text(togglePrivacyTargetIsPublic ? loc.toggleToPublicButton() : loc.toggleToPrivateButton())) {
+                        .default(Text(togglePrivacyTargetIsPublic ? String(localized: .toggleToPublicButton) : String(localized: .toggleToPrivateButton))) {
                             viewModel.isLoading = true
                             Task {
                                 await viewModel.toggleChannelPrivacy()
@@ -110,22 +120,24 @@ struct ConversationInfoSheetView: View {
 }
 
 extension ConversationInfoSheetView {
-    init(course: CourseForOverviewDTO, conversation: Binding<Conversation>) {
-        self.init(viewModel: ConversationInfoSheetViewModel(course: course, conversation: conversation), conversation: conversation)
+    init(course: CourseForOverviewDTO, conversation: Binding<Conversation>, membershipRevision: Int) {
+        self.init(viewModel: ConversationInfoSheetViewModel(course: course, conversation: conversation),
+                  conversation: conversation,
+                  membershipRevision: membershipRevision)
     }
 }
 
 private extension ConversationInfoSheetView {
     var actionsSection: some View {
-        Section(R.string.localizable.settings()) {
+        Section(.settings) {
             if viewModel.canAddUsers {
-                Button(R.string.localizable.addUsers(), systemImage: "person.fill.badge.plus") {
+                Button(.addUsers, systemImage: "person.fill.badge.plus") {
                     viewModel.isAddMemberSheetPresented = true
                 }
             }
 
             let isFavorite = conversation.baseConversation.isFavorite ?? false
-            Button(isFavorite ? R.string.localizable.removeFavorite() : R.string.localizable.addFavorite(), systemImage: "heart") {
+            Button(isFavorite ? String(localized: .removeFavorite) : String(localized: .addFavorite), systemImage: "heart") {
                 Task {
                     await viewModel.setIsConversationFavorite(isFavorite: !isFavorite)
                 }
@@ -136,7 +148,7 @@ private extension ConversationInfoSheetView {
             if let channel = conversation.baseConversation as? Channel,
                channel.hasChannelModerationRights ?? false {
                 let isPublic = channel.isPublic == true
-                Button(isPublic ? R.string.localizable.toggleToPrivateChannel() : R.string.localizable.toggleToPublicChannel(),
+                Button(isPublic ? String(localized: .toggleToPrivateChannel) : String(localized: .toggleToPublicChannel),
                        systemImage: isPublic ? "lock.fill" : "number") {
                     togglePrivacyTargetIsPublic = !isPublic
                     showTogglePrivacyAlert = true
@@ -144,7 +156,7 @@ private extension ConversationInfoSheetView {
                 .foregroundColor(.Artemis.artemisBlue)
 
                 if channel.isArchived ?? false {
-                    Button(R.string.localizable.unarchiveChannelButtonLabel(), systemImage: "archivebox.fill") {
+                    Button(.unarchiveChannelButtonLabel, systemImage: "archivebox.fill") {
                         viewModel.isLoading = true
                         Task {
                             await viewModel.unarchiveChannel()
@@ -153,7 +165,7 @@ private extension ConversationInfoSheetView {
                     }
                     .foregroundColor(.Artemis.artemisBlue)
                 } else {
-                    Button(R.string.localizable.archiveChannelButtonLabel(), systemImage: "archivebox.fill") {
+                    Button(.archiveChannelButtonLabel, systemImage: "archivebox.fill") {
                         viewModel.isLoading = true
                         Task {
                             await viewModel.archiveChannel()
@@ -163,12 +175,12 @@ private extension ConversationInfoSheetView {
                     .foregroundColor(.Artemis.artemisBlue)
                 }
                 if viewModel.canDeleteChannel {
-                    Button(R.string.localizable.deleteChannel(), systemImage: "trash.fill", role: .destructive) {
+                    Button(.deleteChannel, systemImage: "trash.fill", role: .destructive) {
                         showDeleteConfirmation = true
                     }
                     .foregroundColor(.Artemis.badgeDangerColor)
-                    .confirmationDialog(R.string.localizable.deleteChannel(), isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
-                        Button(R.string.localizable.delete(), role: .destructive) {
+                    .confirmationDialog(String(localized: .deleteChannel), isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
+                        Button(.delete, role: .destructive) {
                             viewModel.isLoading = true
                             Task {
                                 let success = await viewModel.deleteChannel()
@@ -180,25 +192,27 @@ private extension ConversationInfoSheetView {
                             }
                         }
 
-                        Button(R.string.localizable.cancel()) {}
+                        Button(.cancel) {}
                     } message: {
-                        Text(R.string.localizable.confirmDeleteMessage(conversation.baseConversation.conversationName))
+                        Text(String(localized: .confirmDeleteMessage(conversation.baseConversation.conversationName)))
                     }
                 }
             }
             if viewModel.canLeaveConversation {
-                Button(R.string.localizable.leaveConversationButtonLabel(), systemImage: "rectangle.portrait.and.arrow.forward") {
-                    viewModel.isLoading = true
-                    Task {
-                        let success = await viewModel.leaveConversation()
-                        if success {
-                            navigationController.goToCourseConversations(courseId: viewModel.course.id)
-                        } else {
-                            viewModel.isLoading = false
-                        }
-                    }
+                Button(.leaveConversationButtonLabel, systemImage: "rectangle.portrait.and.arrow.forward") {
+                    showLeaveConfirmation = true
                 }
                 .foregroundColor(.Artemis.badgeDangerColor)
+                .confirmationDialog(.leaveConversationButtonLabel, isPresented: $showLeaveConfirmation, titleVisibility: .visible) {
+                    Button(.leave, role: .destructive) {
+                        Task {
+                            await viewModel.leave(closing: navigationController)
+                        }
+                    }
+                    Button(.cancel, role: .cancel) {}
+                } message: {
+                    Text(String(localized: .confirmLeaveMessage(conversation.baseConversation.conversationName)))
+                }
             }
         }
     }
@@ -209,7 +223,7 @@ private extension ConversationInfoSheetView {
                 await viewModel.loadMembers()
             } content: { members in
                 if members.isEmpty {
-                    Text(R.string.localizable.noMembersFound())
+                    Text(.noMembersFound)
                         .foregroundStyle(.secondary)
                 }
                 ForEach(members, id: \.id) { member in
@@ -223,7 +237,7 @@ private extension ConversationInfoSheetView {
                                 actions: [
                                     moderatorRoleAction(member: member),
                                     ProfileInfoSheetAction(
-                                        title: R.string.localizable.removeUserButtonLabel(),
+                                        title: String(localized: .removeUserButtonLabel),
                                         iconName: "person.badge.minus",
                                         isDestructive: true,
                                         isEnabled: UserSessionFactory.shared.user?.login != member.login && viewModel.canRemoveUsers,
@@ -234,10 +248,10 @@ private extension ConversationInfoSheetView {
                             Text(name)
                             Spacer()
                             if member.isChannelModerator == true {
-                                Chip(text: R.string.localizable.moderatorLabel(), backgroundColor: .Artemis.badgeSuccessColor)
+                                Chip(text: String(localized: .moderatorLabel), backgroundColor: .Artemis.badgeSuccessColor)
                             }
                             if UserSessionFactory.shared.user?.login == member.login {
-                                Chip(text: R.string.localizable.youLabel(), backgroundColor: .Artemis.artemisBlue)
+                                Chip(text: String(localized: .youLabel), backgroundColor: .Artemis.artemisBlue)
                             }
                         }
                         .swipeActions(edge: .trailing) {
@@ -248,7 +262,7 @@ private extension ConversationInfoSheetView {
                 }
             }
         } header: {
-            Text(R.string.localizable.membersLabel(conversation.baseConversation.numberOfMembers ?? 0))
+            Text(String(localized: .membersLabel(conversation.baseConversation.numberOfMembers ?? 0)))
                 .id(MembersSection.id)
         } footer: {
             pageActions
@@ -259,7 +273,7 @@ private extension ConversationInfoSheetView {
     func removeUserButton(member: ConversationUser) -> some View {
         if UserSessionFactory.shared.user?.login != member.login,
            viewModel.canRemoveUsers {
-            Button(R.string.localizable.removeUserButtonLabel(), systemImage: "person.badge.minus", role: .destructive) {
+            Button(.removeUserButtonLabel, systemImage: "person.badge.minus", role: .destructive) {
                 removeFromConversation(user: member)
             }
             .foregroundStyle(.red)
@@ -270,12 +284,12 @@ private extension ConversationInfoSheetView {
     @ViewBuilder
     func moderatorRoleButton(member: ConversationUser) -> some View {
         if viewModel.canGrantModeratorRole(to: member) {
-            Button(R.string.localizable.makeModeratorButtonLabel(), systemImage: "shield.lefthalf.filled") {
+            Button(.makeModeratorButtonLabel, systemImage: "shield.lefthalf.filled") {
                 moderatorRoleChange = .init(member: member, isModerator: true)
             }
             .tint(.Artemis.artemisBlue)
         } else if viewModel.canRevokeModeratorRole(from: member) {
-            Button(R.string.localizable.revokeModeratorButtonLabel(), systemImage: "shield.slash") {
+            Button(.revokeModeratorButtonLabel, systemImage: "shield.slash") {
                 moderatorRoleChange = .init(member: member, isModerator: false)
             }
             .tint(.orange)
@@ -285,7 +299,7 @@ private extension ConversationInfoSheetView {
     private func moderatorRoleAction(member: ConversationUser) -> ProfileInfoSheetAction {
         let isGrant = viewModel.canGrantModeratorRole(to: member)
         return ProfileInfoSheetAction(
-            title: isGrant ? R.string.localizable.makeModeratorButtonLabel() : R.string.localizable.revokeModeratorButtonLabel(),
+            title: isGrant ? String(localized: .makeModeratorButtonLabel) : String(localized: .revokeModeratorButtonLabel),
             iconName: isGrant ? "shield.lefthalf.filled" : "shield.slash",
             isDestructive: false,
             isEnabled: isGrant || viewModel.canRevokeModeratorRole(from: member),
@@ -306,7 +320,7 @@ private extension ConversationInfoSheetView {
         if viewModel.showsMemberPageControls {
             HStack(spacing: .l) {
                 Spacer()
-                Text("\(Image(systemName: "chevron.backward")) \(R.string.localizable.previous())")
+                Text("\(Image(systemName: "chevron.backward")) \(String(localized: .previous))")
                     .onTapGesture {
                         Task {
                             await viewModel.loadPreviousMemberPage()
@@ -315,7 +329,7 @@ private extension ConversationInfoSheetView {
                     .disabled(viewModel.page == 0)
                     .foregroundColor(viewModel.page == 0 ? .Artemis.buttonDisabledColor : .Artemis.artemisBlue)
                 Text("\(viewModel.page + 1)")
-                Text("\(R.string.localizable.next()) \(Image(systemName: "chevron.forward"))")
+                Text("\(String(localized: .next)) \(Image(systemName: "chevron.forward"))")
                     .onTapGesture {
                         Task {
                             await viewModel.loadNextMemberPage()
@@ -350,9 +364,9 @@ private struct InfoSection: View {
         Group {
             channelSections
             if let groupChat = conversation.baseConversation as? GroupChat {
-                Section(R.string.localizable.nameLabel()) {
+                Section(.nameLabel) {
                     HStack {
-                        Text(groupChat.name ?? R.string.localizable.noNameSet())
+                        Text(groupChat.name ?? String(localized: .noNameSet))
                         if groupChat.isMember ?? false {
                             Spacer()
                             Button(action: { showChangeNameAlert = true }, label: {
@@ -363,13 +377,13 @@ private struct InfoSection: View {
                 }
             }
             if conversation.baseConversation.creator?.name != nil || conversation.baseConversation.creationDate != nil {
-                Section(R.string.localizable.moreInfoLabel()) {
+                Section(.moreInfoLabel) {
                     if let creator = conversation.baseConversation.creator?.name {
-                        Text(R.string.localizable.createdByLabel())
+                        Text(.createdByLabel)
                             .badge(creator)
                     }
                     if let creationDate = conversation.baseConversation.creationDate {
-                        Text(R.string.localizable.createdOnLabel())
+                        Text(.createdOnLabel)
                             .badge(creationDate.mediumDateShortTime)
                     }
                 }
@@ -378,15 +392,15 @@ private struct InfoSection: View {
         .onAppear {
             newName = conversation.baseConversation.conversationName
         }
-        .alert(R.string.localizable.editNameTitle(), isPresented: $showChangeNameAlert) {
-            TextField(R.string.localizable.newNameLabel(), text: $newName)
-            Button(R.string.localizable.ok()) {
+        .alert(String(localized: .editNameTitle), isPresented: $showChangeNameAlert) {
+            TextField(String(localized: .newNameLabel), text: $newName)
+            Button(.ok) {
                 viewModel.isLoading = true
                 Task {
                     await viewModel.editName(newName: newName)
                 }
             }
-            Button(R.string.localizable.cancel(), role: .cancel) { }
+            Button(.cancel, role: .cancel) { }
         }
         .textCase(nil)
     }
@@ -395,9 +409,9 @@ private struct InfoSection: View {
 private extension InfoSection {
     @ViewBuilder var channelSections: some View {
         if let channel = conversation.baseConversation as? Channel {
-            Section(R.string.localizable.nameLabel()) {
+            Section(.nameLabel) {
                 HStack {
-                    Text(channel.name ?? R.string.localizable.noNameSet())
+                    Text(channel.name ?? String(localized: .noNameSet))
                     if channel.hasChannelModerationRights ?? false {
                         Spacer()
                         Button {
@@ -408,9 +422,9 @@ private extension InfoSection {
                     }
                 }
             }
-            Section(R.string.localizable.topicLabel()) {
+            Section(.topicLabel) {
                 HStack {
-                    Text(channel.topic ?? R.string.localizable.noTopicSet())
+                    Text(channel.topic ?? String(localized: .noTopicSet))
                     if channel.hasChannelModerationRights ?? false {
                         Spacer()
                         Button {
@@ -418,23 +432,23 @@ private extension InfoSection {
                         } label: {
                             Image(systemName: "pencil")
                         }
-                        .alert(R.string.localizable.editTopicTitle(), isPresented: $showChangeTopicAlert) {
-                            TextField(R.string.localizable.newTopicLabel(), text: $newTopic)
-                            Button(R.string.localizable.ok()) {
+                        .alert(String(localized: .editTopicTitle), isPresented: $showChangeTopicAlert) {
+                            TextField(String(localized: .newTopicLabel), text: $newTopic)
+                            Button(.ok) {
                                 viewModel.isLoading = true
                                 Task {
                                     await viewModel.editTopic(newTopic: newTopic)
                                 }
                             }
-                            Button(R.string.localizable.cancel(), role: .cancel) { }
+                            Button(.cancel, role: .cancel) { }
                         }
                         .textCase(nil)
                     }
                 }
             }
-            Section(R.string.localizable.description()) {
+            Section(.description) {
                 HStack {
-                    Text(channel.description ?? R.string.localizable.noDescriptionSet())
+                    Text(channel.description ?? String(localized: .noDescriptionSet))
                     if channel.hasChannelModerationRights ?? false {
                         Spacer()
                         Button {
@@ -442,15 +456,15 @@ private extension InfoSection {
                         } label: {
                             Image(systemName: "pencil")
                         }
-                        .alert(R.string.localizable.editDescriptionLabel(), isPresented: $showChangeDescriptionAlert) {
-                            TextField(R.string.localizable.newDescriptionLabel(), text: $newDescription)
-                            Button(R.string.localizable.ok()) {
+                        .alert(String(localized: .editDescriptionLabel), isPresented: $showChangeDescriptionAlert) {
+                            TextField(String(localized: .newDescriptionLabel), text: $newDescription)
+                            Button(.ok) {
                                 viewModel.isLoading = true
                                 Task {
                                     await viewModel.editDescription(newDescription: newDescription)
                                 }
                             }
-                            Button(R.string.localizable.cancel(), role: .cancel) {}
+                            Button(.cancel, role: .cancel) {}
                         }
                         .textCase(nil)
                     }

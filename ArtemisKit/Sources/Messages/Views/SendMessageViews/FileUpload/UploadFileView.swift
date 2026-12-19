@@ -23,7 +23,7 @@ struct UploadFileProgressView: View {
                     .font(.title)
 
                 if viewModel.isUploading {
-                    Button(R.string.localizable.cancel()) {
+                    Button(.cancel) {
                         viewModel.cancel()
                     }
                     .buttonStyle(.bordered)

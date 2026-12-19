@@ -24,7 +24,7 @@ struct SavedMessagesView: View {
         } content: { posts in
             if posts.isEmpty {
                 Section {
-                    ContentUnavailableView(R.string.localizable.noMessages(), systemImage: viewModel.selectedType.iconName)
+                    ContentUnavailableView(String(localized: .noMessages), systemImage: viewModel.selectedType.iconName)
                         .frame(minHeight: 150)
                 }
             }

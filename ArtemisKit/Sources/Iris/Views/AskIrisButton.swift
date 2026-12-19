@@ -52,7 +52,7 @@ public struct AskIrisButton: View {
                             Image(systemName: "eyes")
                         }
                     }
-                    Text(R.string.localizable.askIris())
+                    Text(.askIris)
                 }
                 .frame(maxWidth: .infinity)
             }

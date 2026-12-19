@@ -13,7 +13,13 @@ xcodebuild test -project Artemis.xcodeproj -scheme ArtemisKitHostedTests \
 ```
 
 To run one test class, add `-only-testing:ArtemisKitHostedTests/<ClassName>`. The target is `ArtemisKitHostedTests`, not `ArtemisKitTests`.
-Run lint with `scripts/lint.sh`. The Ruby tests of the automation scripts live in `scripts/tests/` and run with `ruby scripts/tests/<name>_test.rb`.
+Run lint with `scripts/lint.sh`. `scripts/test.sh` runs the whole suite on a new simulator and checks the log for warnings, as CI does. The tests of the automation scripts live in `scripts/tests/` and run with `bash scripts/tests/<name>_test.sh`.
+
+## App Store screenshots
+
+`scripts/screenshots.sh [OUTPUT_DIRECTORY]` takes the screenshots of the App Store listing with the UI test `ArtemisUITests.testTakeScreenshots`. It creates a simulator of the largest iPhone and of the largest iPad, sets a clean status bar (9:41, full battery and signal), runs the test on each and exports the screenshots that the test attaches to its results to `build/screenshots/<DISPLAY_TYPE>/<NAME>.png`. `DISPLAY_TYPE` is the name that App Store Connect gives to the size (`APP_IPHONE_69` and `APP_IPAD_PRO_3GEN_129`). Apple scales these two sizes to all smaller devices. The app is started with `-ARTEMIS_SCREENSHOTS YES`, so it shows the demo data of the core modules instead of a server and needs no login. The `take-screenshots` workflow runs the script on the Mac agent when someone starts it, and keeps the images as the artifact `app-store-screenshots`.
+
+To add a screenshot, navigate to the screen in `testTakeScreenshots` and call `snapshot("NN<Name>")`. The number sorts the screenshots in the listing. The demo data decides what a screen shows: a screen that sends a request to the real server shows an error, because the demo has no login.
 
 ## Rules
 
@@ -39,6 +45,6 @@ Run lint with `scripts/lint.sh`. The Ruby tests of the automation scripts live i
 
 **TEST-7 Do not merge failing, flaky or skipped tests.** The full suite MUST pass locally and in CI. Do not mark a test as skipped or expected to fail to get green. A flaky test is a bug. Find the race, remove it, or delete the test and say why. If a test fails only in your environment, prove that it fails the same way on the unchanged code (for example with the previous implementation) and state that in the pull request, so that reviewers know to look at CI.
 
-**TEST-8 Test warnings are build warnings.** Compiler and tool warnings in the test build fail CI the same as in the app build (`scripts/check-build-warnings.rb`). Unused variables, deprecated API and unhandled results in tests MUST be fixed.
+**TEST-8 Test warnings are build warnings.** Compiler and tool warnings in the test build fail CI the same as in the app build (`scripts/check-build-warnings.sh`). Unused variables, deprecated API and unhandled results in tests MUST be fixed.
 
 **TEST-9 Keep tests fast and isolated.** The whole suite runs in well under a minute on a warm machine. A test creates what it needs and cleans up (`addTeardownBlock`, `defer`). A test MUST NOT rely on state left by another test, on global singletons that it did not reset, or on the production account session.

@@ -83,7 +83,7 @@ struct LectureAttachmentSheet: View {
                 ? URL(string: normalized).flatMap(LectureMediaSource.studentAttachmentURL(from:))?.relativeString : nil
             result = await loadFile(studentLink ?? normalized, selection.attachment?.name)
         } else {
-            result = .failure(error: UserFacingError(title: R.string.localizable.lectureAttachmentNoDownloadLink()))
+            result = .failure(error: UserFacingError(title: String(localized: .lectureAttachmentNoDownloadLink)))
         }
         if selection.studentVersion != nil, case .done(let file) = result {
             result = .done(response: LectureAttachmentFile(url: file.url, studentVersion: true))
@@ -101,7 +101,7 @@ struct LectureAttachmentSheet: View {
         if let original = selection.originalSlideNumber, case .done(let file) = result {
             guard let page = LectureMediaSlidePage.page(original: original, visibleNumbers: selection.visibleSlideNumbers ?? [], studentVersion: file.studentVersion) else {
                 removeTemporaryFile(result.value)
-                previewState = .failure(error: UserFacingError(title: R.string.localizable.lectureSlideUnavailable()))
+                previewState = .failure(error: UserFacingError(title: String(localized: .lectureSlideUnavailable)))
                 return
             }
             resolvedPage = page
@@ -113,7 +113,7 @@ struct LectureAttachmentSheet: View {
             previewState = .done(response: LectureAttachmentPreview(file: file, page: resolvedPage, identity: loadedIdentity))
         case .failure(let error): previewState = .failure(error: error)
         case .loading:
-            previewState = .failure(error: UserFacingError(title: R.string.localizable.lectureAttachmentLoadFailed()))
+            previewState = .failure(error: UserFacingError(title: String(localized: .lectureAttachmentLoadFailed)))
         }
     }
     private func selection(for request: UUID, snapshot: LectureMediaSession) async -> LectureAttachmentSelection? {
@@ -134,7 +134,7 @@ struct LectureAttachmentSheet: View {
                                               originalSlideNumber: access.originalSlideNumber, visibleSlideNumbers: access.visibleSlideNumbers)
         case .failure(let error): previewState = .failure(error: error)
         case .loading:
-            previewState = .failure(error: UserFacingError(title: R.string.localizable.lectureSlideInfoLoadFailed()))
+            previewState = .failure(error: UserFacingError(title: String(localized: .lectureSlideInfoLoadFailed)))
         }
         return nil
     }
@@ -173,7 +173,9 @@ struct AttachmentUnitContent: View {
                 refreshSlide: refreshSlide
             )
         } else if let unit = attachmentUnit {
-            if let attachment = unit.attachment, preferredMedia == .slides || unit.videoSource == nil || explicitPage != nil || originalSlideNumber != nil || refreshSlide != nil {
+            let targetsSlide = preferredMedia == .slides || explicitPage != nil || originalSlideNumber != nil || refreshSlide != nil
+            switch AttachmentUnitPresentation(unit: unit, targetsSlide: targetsSlide) {
+            case .slides(let attachment):
                 LectureAttachmentSheet(
                     attachment: attachment,
                     identity: identity,
@@ -184,38 +186,27 @@ struct AttachmentUnitContent: View {
                     prefersStudentCopy: preferredMedia == .slides,
                     refreshSlide: refreshSlide
                 )
-            } else {
-                Group {
-                    if let source = unit.videoSource, let url = URL(string: source), LectureMediaSource.classify(url) != .invalid {
-                        LectureVideoContent(unit: unit, videoSource: url, identity: identity)
-                    } else {
-                        ContentUnavailableView(R.string.localizable.lectureMediaUnavailable(), systemImage: "video.slash",
-                                               description: Text(R.string.localizable.lectureMediaUnavailableDescription()))
+            case .video(let slides):
+                VStack(spacing: 0) {
+                    if let slides {
+                        LectureSlidesLink(attachment: slides, identity: identity, visibleSlideNumbers: visibleSlideNumbers,
+                                          studentVersion: studentVersion)
                     }
-                }
-                .toolbar {
-                    if let attachment = unit.attachment {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            NavigationLink {
-                                LectureAttachmentSheet(
-                                    attachment: attachment,
-                                    identity: identity,
-                                    explicitPage: explicitPage,
-                                    originalSlideNumber: originalSlideNumber,
-                                    visibleSlideNumbers: visibleSlideNumbers,
-                                    studentVersion: studentVersion,
-                                    refreshSlide: refreshSlide
-                                )
-                                    .navigationTitle(attachment.name ?? "Slides")
-                            } label: {
-                                Label(R.string.localizable.lectureSlides(), systemImage: "doc.richtext")
-                            }
-                        }
-                    }
+                    video(of: unit)
                 }
             }
         } else {
-            ContentUnavailableView(R.string.localizable.lectureAttachmentUnavailable(), systemImage: "doc.questionmark")
+            ContentUnavailableView(String(localized: .lectureAttachmentUnavailable), systemImage: "doc.questionmark")
+        }
+    }
+
+    @ViewBuilder
+    private func video(of unit: AttachmentVideoUnit) -> some View {
+        if let source = unit.videoSource, let url = URL(string: source), LectureMediaSource.classify(url) != .invalid {
+            LectureVideoContent(unit: unit, videoSource: url, identity: identity)
+        } else {
+            ContentUnavailableView(String(localized: .lectureMediaUnavailable), systemImage: "video.slash",
+                                   description: Text(.lectureMediaUnavailableDescription))
         }
     }
 }

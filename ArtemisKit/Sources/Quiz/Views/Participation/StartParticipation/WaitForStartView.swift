@@ -18,13 +18,13 @@ struct WaitForQuizStartView: View {
                 .progressViewStyle(.circular)
                 .controlSize(.large)
 
-            Text(R.string.localizable.waitingForStart())
+            Text(.waitingForStart)
                 .font(.title2)
-            Text(R.string.localizable.waitingForStartDetail())
+            Text(.waitingForStartDetail)
                 .font(.footnote)
                 .padding(.bottom)
 
-            Button(R.string.localizable.refresh()) {
+            Button(.refresh) {
                 Task {
                     await viewModel.startParticipation()
                 }
@@ -52,9 +52,8 @@ struct WaitForQuizEndView: View {
                 .progressViewStyle(.circular)
                 .controlSize(.large)
 
-            let loc = R.string.localizable
-            let title = mode == .individual ? loc.waitingForEndIndividual() : loc.waitingForEnd()
-            let detail = mode == .individual ? loc.waitingForEndIndividualDetail() : loc.waitingForEndDetail()
+            let title = mode == .individual ? String(localized: .waitingForEndIndividual) : String(localized: .waitingForEnd)
+            let detail = mode == .individual ? String(localized: .waitingForEndIndividualDetail) : String(localized: .waitingForEndDetail)
             Text(title)
                 .font(.title2)
             Text(detail)

@@ -324,7 +324,8 @@ func makeDraftViewModel(
         conversation: Conversation(conversation: Channel(id: Int64(conversationId ?? courseId)))!,
         configuration: configuration,
         delegate: delegate,
-        messagesRepository: repository, messagesService: messagesService, userSession: UserSessionFactory.shared)
+        messagesRepository: repository, messagesService: messagesService, userSession: UserSessionFactory.shared,
+        loginSession: LoginSessionStub())
 }
 
 struct DraftMessagesService: MessagesService {
@@ -332,20 +333,28 @@ struct DraftMessagesService: MessagesService {
     var editResponse: NetworkResponse = .loading
     var downloadResponse: DataState<Data> = .loading
     var search: @Sendable (String) async -> DataState<[Message]> = { _ in .loading }
+    var searchedChannelIds: @Sendable ([Int64]) async -> Void = { _ in }
     var unresolvedChannelIds: DataState<[Int64]> = .loading
+    var send: @Sendable (String) async -> DataState<Message> = { _ in .loading }
 
     func getConversations(for courseId: Int) async -> DataState<[Conversation]> { .loading }
     func updateIsConversationFavorite(for courseId: Int, and conversationId: Int64, isFavorite: Bool) async -> NetworkResponse { .loading }
     func updateIsConversationMuted(for courseId: Int, and conversationId: Int64, isMuted: Bool) async -> NetworkResponse { .loading }
     func updateIsConversationHidden(for courseId: Int, and conversationId: Int64, isHidden: Bool) async -> NetworkResponse { .loading }
     func markConversationAsRead(for courseId: Int, and conversationId: Int64) async -> NetworkResponse { .loading }
+    func markMessageAsUnread(for courseId: Int, conversationId: Int64, messageId: Int64) async -> NetworkResponse { .loading }
     func markAllConversationsAsRead(for courseId: Int) async -> NetworkResponse { .loading }
     func grantChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
     func revokeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
     func getMessages(for courseId: Int, and conversationId: Int64, filter: MessageRequestFilter, page: Int) async -> DataState<[Message]> { .loading }
-    func searchMessages(for courseId: Int, channelIds: [Int64], searchTerm: String) async -> DataState<[Message]> { await search(searchTerm) }
+    func searchMessages(for courseId: Int, channelIds: [Int64], searchTerm: String) async -> DataState<[Message]> {
+        await searchedChannelIds(channelIds)
+        return await search(searchTerm)
+    }
     func getMessage(with messageId: Int64, for courseId: Int, and conversationId: Int64) async -> DataState<Message> { .loading }
-    func sendMessage(for courseId: Int, conversation: Conversation, content: String, hasForwardedMessages: Bool?) async -> DataState<Message> { .loading }
+    func sendMessage(for courseId: Int, conversation: Conversation, content: String, hasForwardedMessages: Bool?) async -> DataState<Message> {
+        await send(content)
+    }
     func sendAnswerMessage(for courseId: Int, message: Message, content: String) async -> NetworkResponse { await answer(content) }
     func uploadFile(for courseId: Int, and conversationId: Int64, file: Data, filename: String, mimeType: String) async -> DataState<String> { .loading }
     func downloadFile(at url: URL) async -> DataState<Data> { downloadResponse }

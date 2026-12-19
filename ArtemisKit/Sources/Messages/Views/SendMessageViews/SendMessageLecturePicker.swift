@@ -20,13 +20,13 @@ struct SendMessageLecturePicker: View {
                 }
                 .listStyle(.plain)
             } else {
-                ContentUnavailableView(R.string.localizable.lecturesUnavailable(), systemImage: "magnifyingglass")
+                ContentUnavailableView(String(localized: .lecturesUnavailable), systemImage: "magnifyingglass")
             }
         }
         .task {
             await viewModel.loadLecturesWithSlides()
         }
-        .navigationTitle(R.string.localizable.lectures())
+        .navigationTitle(.lectures)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -98,7 +98,7 @@ private extension SendMessageLecturePicker {
             Button {
                 viewModel.select(lectureUnit: lectureUnit, slide: slide)
             } label: {
-                Text(R.string.localizable.mentionSlideNumber(slideNumber))
+                Text(String(localized: .mentionSlideNumber(slideNumber)))
             }
         }
     }

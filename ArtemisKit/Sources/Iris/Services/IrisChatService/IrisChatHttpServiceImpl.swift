@@ -302,4 +302,33 @@ struct IrisChatHttpServiceImpl: IrisChatHttpService {
             return .failure(error: UserFacingError(error: error))
         }
     }
+
+    struct ChooseSolutionRequest: APIRequest {
+        typealias Response = IrisMessageResponseDTO
+
+        let sessionId: Int
+        let messageId: Int
+        let choice: IrisSolutionChoice
+
+        var method: HTTPMethod { .post }
+
+        var resourceName: String {
+            "api/iris/sessions/\(sessionId)/messages/\(messageId)/solution-choice"
+        }
+
+        /// The server expects only the choice in the body; the ids are part of the path.
+        private enum CodingKeys: String, CodingKey {
+            case choice
+        }
+    }
+
+    func chooseSolution(sessionId: Int, messageId: Int, choice: IrisSolutionChoice) async -> DataState<IrisMessageResponseDTO> {
+        let result = await client.sendRequest(ChooseSolutionRequest(sessionId: sessionId, messageId: messageId, choice: choice))
+        switch result {
+        case .success(let response):
+            return .done(response: response.0)
+        case .failure(let error):
+            return .failure(error: UserFacingError(error: error))
+        }
+    }
 }

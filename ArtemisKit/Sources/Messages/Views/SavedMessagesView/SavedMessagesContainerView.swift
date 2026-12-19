@@ -29,7 +29,7 @@ struct SavedMessagesContainerView: View {
         .refreshable {
             await viewModel.loadPostsForSelectedCategory()
         }
-        .navigationTitle(R.string.localizable.savedMessages())
+        .navigationTitle(.savedMessages)
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: FaqPath.self) { path in
             FaqPathView(path: path)

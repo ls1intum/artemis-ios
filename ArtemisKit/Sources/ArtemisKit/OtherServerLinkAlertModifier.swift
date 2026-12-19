@@ -16,15 +16,15 @@ struct OtherServerLinkAlertModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .alert(R.string.localizable.deeplinkOtherServerTitle(),
+            .alert(String(localized: .deeplinkOtherServerTitle),
                    isPresented: isPresented,
                    presenting: navigationController.otherServerLink) { link in
-                Button(R.string.localizable.ok(), role: .cancel) {}
-                Button(R.string.localizable.openInBrowser()) {
+                Button(.ok, role: .cancel) {}
+                Button(.openInBrowser) {
                     UIApplication.shared.open(link.url)
                 }
             } message: { link in
-                Text(R.string.localizable.deeplinkOtherServerMessage(link.linkHost, link.serverHost))
+                Text(String(localized: .deeplinkOtherServerMessage(link.linkHost, link.serverHost)))
             }
     }
 

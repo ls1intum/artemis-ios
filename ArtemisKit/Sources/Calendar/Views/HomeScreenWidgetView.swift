@@ -19,16 +19,15 @@ public struct HomeScreenWidgetView: View {
     }
 
     public var body: some View {
-        let i18n = R.string.localizable
         if entry.needsConfiguration {
-            ContentUnavailableView(isSmall ? i18n.notConfiguredShort() : i18n.notConfigured(),
+            ContentUnavailableView(isSmall ? String(localized: .notConfiguredShort) : String(localized: .notConfigured),
                                    systemImage: "wrench.adjustable",
-                                   description: Text(isSmall ? i18n.configureDetailShort() : i18n.configureDetail()))
+                                   description: Text(isSmall ? String(localized: .configureDetailShort) : String(localized: .configureDetail)))
         } else if entry.error {
-            ContentUnavailableView(isSmall ? i18n.failedLoadingShort() : i18n.failedLoading(),
+            ContentUnavailableView(isSmall ? String(localized: .failedLoadingShort) : String(localized: .failedLoading),
                                    systemImage: "antenna.radiowaves.left.and.right.slash")
         } else if upcomingEvents.isEmpty {
-            Text(isSmall ? i18n.noUpcomingEventsShort() : i18n.noUpcomingEvents())
+            Text(isSmall ? String(localized: .noUpcomingEventsShort) : String(localized: .noUpcomingEvents))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         } else {

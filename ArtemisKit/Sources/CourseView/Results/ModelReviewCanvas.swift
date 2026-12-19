@@ -23,10 +23,10 @@ struct ModelReviewCanvas: View {
     var body: some View {
         Group {
             if canvas.failed {
-                ContentUnavailableView(R.string.localizable.reviewModelUnavailable(), systemImage: "square.3.layers.3d")
+                ContentUnavailableView(String(localized: .reviewModelUnavailable), systemImage: "square.3.layers.3d")
             } else {
                 WebView(canvas.page)
-                    .accessibilityLabel(R.string.localizable.reviewAssessedDiagram())
+                    .accessibilityLabel(String(localized: .reviewAssessedDiagram))
             }
         }
         .task {

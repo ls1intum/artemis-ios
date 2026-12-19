@@ -61,11 +61,11 @@ class UploadViewModel {
         case .idle:
             return ""
         case .compressing:
-            return R.string.localizable.loading()
+            return String(localized: .loading)
         case .uploading:
-            return R.string.localizable.uploading()
+            return String(localized: .uploading)
         case .done:
-            return R.string.localizable.done()
+            return String(localized: .done)
         case .failed(let error):
             return error.localizedDescription
         }

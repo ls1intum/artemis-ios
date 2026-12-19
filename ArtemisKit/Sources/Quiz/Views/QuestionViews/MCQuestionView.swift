@@ -52,14 +52,13 @@ struct MCQuestionView: View {
                 let correctness = QuizReviewCorrectness.resolve(submitted: viewModel.hasSubmitted, correct: option.isCorrect)
                 if correctness != .unknown {
                     let optionIsCorrect = correctness == .correct
-                    let loc = R.string.localizable
 
-                    let correctLabel = Text(optionIsCorrect ? loc.correct() : loc.incorrect())
+                    let correctLabel = Text(optionIsCorrect ? String(localized: .correct) : String(localized: .incorrect))
                         .foregroundStyle(optionIsCorrect ? .green : .red)
 
-                    Text("\(loc.solution()): \(correctLabel)")
+                    Text("\(String(localized: .solution)): \(correctLabel)")
                     if let explanation = option.explanation {
-                        Text(LocalizedStringKey("\(loc.explanation()): \(explanation)"))
+                        Text(LocalizedStringKey("\(String(localized: .explanation)): \(explanation)"))
                     }
                 }
             }
@@ -91,7 +90,7 @@ struct MCQuestionView: View {
                     }
                 }
 
-            QuizMarkdownText(option.text ?? R.string.localizable.answerUnavailable())
+            QuizMarkdownText(option.text ?? String(localized: .answerUnavailable))
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(selectedAnswers.contains(id) ? .isSelected : [])

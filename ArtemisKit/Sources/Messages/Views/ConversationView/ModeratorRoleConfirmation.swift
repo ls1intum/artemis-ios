@@ -24,15 +24,15 @@ struct ModeratorRoleConfirmation: ViewModifier {
     func body(content: Content) -> some View {
         content.alert(title, isPresented: isPresented, presenting: change) { change in
             Button(change.isModerator
-                   ? R.string.localizable.makeModeratorButtonLabel()
-                   : R.string.localizable.revokeModeratorButtonLabel()) {
+                   ? String(localized: .makeModeratorButtonLabel)
+                   : String(localized: .revokeModeratorButtonLabel)) {
                 confirm(change)
             }
-            Button(R.string.localizable.cancel(), role: .cancel) {}
+            Button(.cancel, role: .cancel) {}
         } message: { change in
             Text(change.isModerator
-                 ? R.string.localizable.makeModeratorMessage()
-                 : R.string.localizable.revokeModeratorMessage())
+                 ? String(localized: .makeModeratorMessage)
+                 : String(localized: .revokeModeratorMessage))
         }
     }
 
@@ -50,8 +50,8 @@ struct ModeratorRoleConfirmation: ViewModifier {
         }
         let name = change.member.name ?? change.member.login ?? ""
         return change.isModerator
-            ? R.string.localizable.makeModeratorTitle(name)
-            : R.string.localizable.revokeModeratorTitle(name)
+            ? String(localized: .makeModeratorTitle(name))
+            : String(localized: .revokeModeratorTitle(name))
     }
 }
 

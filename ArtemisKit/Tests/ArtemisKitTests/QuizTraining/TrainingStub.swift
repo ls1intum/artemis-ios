@@ -32,12 +32,15 @@ final class TrainingStub: QuizService {
         })
     }
 
+    // A main actor method has to say so to witness an async requirement, or it counts as nonisolated.
+    @MainActor
     func loadTrainingPage(courseId: Int, request: TrainingPageRequest) async -> DataState<TrainingPage> {
         requests.append(request)
         if failPage { return .failure(error: .init(title: "offline")) }
         return .done(response: pages.removeFirst())
     }
 
+    @MainActor
     func submitTrainingAnswer(
         courseId: Int,
         questionId: Int64,
@@ -56,20 +59,27 @@ final class TrainingStub: QuizService {
         }
     }
 
+    @MainActor
     func startParticipation(exerciseId: Int) async -> DataState<DTO.StudentQuizParticipation> { .loading }
+    @MainActor
     func joinBatch(exerciseId: Int, password: String?) async -> DataState<DTO.QuizBatch> { .loading }
+    @MainActor
     func saveOrSubmitForLiveMode(
         exerciseId: Int,
         submit: Bool,
         answers: [DTO.SubmittedAnswerFromLiveClient]
     ) async -> DataState<DTO.QuizSubmissionBeforeEvaluation> { .loading }
+    @MainActor
     func submitForPractice(
         exerciseId: Int,
         answers: [DTO.SubmittedAnswerFromStudent]
     ) async -> DataState<DTO.ResultAfterEvaluationWithSubmission> { .loading }
+    @MainActor
     func loadLeaderboard(courseId: Int) async -> DataState<DTO.LeaderboardWithCurrentUserEntry> { leaderboard }
+    @MainActor
     func loadLeaderboardVisibility() async -> DataState<Bool?> { visibility }
 
+    @MainActor
     func updateLeaderboardVisibility(_ isVisible: Bool) async -> DataState<Bool> {
         visibilityWrites.append(isVisible)
         if failVisibilityUpdate { return .failure(error: .init(title: "offline")) }

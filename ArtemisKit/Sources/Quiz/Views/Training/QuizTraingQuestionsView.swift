@@ -6,6 +6,7 @@
 //
 
 import DesignLibrary
+import SharedModels
 import SwiftUI
 
 struct QuizTraingQuestionsView: View {
@@ -16,7 +17,8 @@ struct QuizTraingQuestionsView: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle(R.string.localizable.quizTraining())
+            .navigationTitle(.quizTraining)
+            .navigationSubtitle(viewModel.navigationSubtitle ?? "")
             .navigationBarTitleDisplayMode(.inline)
             .interactiveDismissDisabled()
             // We need to inject it as both types, otherwise @Environment only finds subclasses
@@ -24,13 +26,9 @@ struct QuizTraingQuestionsView: View {
             .environment(viewModel)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button(R.string.localizable.trainingFinish(), action: finish)
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                            .accessibilityLabel(R.string.localizable.trainingActions())
-                    }
-                    .disabled(viewModel.phase == .submitting)
+                    Button(role: .close, action: finish)
+                        .accessibilityLabel(String(localized: .trainingFinish))
+                        .disabled(viewModel.phase == .submitting)
                 }
                 if let score = viewModel.currentScore {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -48,49 +46,49 @@ struct QuizTraingQuestionsView: View {
     @ViewBuilder private var content: some View {
         switch viewModel.phase {
         case .idle, .loading:
-            ProgressView(R.string.localizable.trainingLoading())
+            ProgressView(String(localized: .trainingLoading))
         case .answering, .submitting, .evaluated, .uncertain:
             if let presentation = viewModel.presentation {
                 QuizQuestionView(question: presentation.question)
                     .id("\(presentation.question.id ?? -1):\(viewModel.hasSubmitted)")
             }
         case .unratedConfirmation:
-            TrainingStatusView(title: R.string.localizable.trainingPractice(),
-                               message: R.string.localizable.trainingPracticeInfo(),
+            TrainingStatusView(title: String(localized: .trainingPractice),
+                               message: String(localized: .trainingPracticeInfo),
                                symbol: "book") {
-                Button(R.string.localizable.trainingPracticeContinue()) { viewModel.acceptUnratedPractice() }
+                Button(.trainingPracticeContinue) { viewModel.acceptUnratedPractice() }
                     .buttonStyle(.borderedProminent)
                 finishButton
             }
         case .summary:
             summary
         case .pageFailure:
-            TrainingStatusView(title: R.string.localizable.trainingPageError(),
-                               message: R.string.localizable.trainingPageInfo(),
+            TrainingStatusView(title: String(localized: .trainingPageError),
+                               message: String(localized: .trainingPageInfo),
                                symbol: "wifi.exclamationmark") {
-                Button(R.string.localizable.retry()) { Task { await viewModel.retryPage() } }
+                Button(.retry) { Task { await viewModel.retryPage() } }
                     .buttonStyle(.borderedProminent)
                 finishButton
             }
         case .revisionRequired:
-            TrainingStatusView(title: R.string.localizable.trainingRevisionTitle(),
-                               message: R.string.localizable.trainingRevisionInfo(),
+            TrainingStatusView(title: String(localized: .trainingRevisionTitle),
+                               message: String(localized: .trainingRevisionInfo),
                                symbol: "arrow.clockwise") {
-                Button(R.string.localizable.trainingRevisionStart()) { Task { await viewModel.startFreshRevision() } }
+                Button(.trainingRevisionStart) { Task { await viewModel.startFreshRevision() } }
                     .buttonStyle(.borderedProminent)
                 finishButton
             }
         case .empty:
-            TrainingStatusView(title: R.string.localizable.trainingEmptyTitle(),
-                               message: R.string.localizable.trainingEmptyInfo(),
+            TrainingStatusView(title: String(localized: .trainingEmptyTitle),
+                               message: String(localized: .trainingEmptyInfo),
                                symbol: "books.vertical") {
-                Button(R.string.localizable.retry()) { Task { await viewModel.startFreshRevision() } }
+                Button(.retry) { Task { await viewModel.startFreshRevision() } }
                     .buttonStyle(.bordered)
                 finishButton
             }
         case .accessLost:
-            TrainingStatusView(title: R.string.localizable.trainingAccessTitle(),
-                               message: R.string.localizable.trainingAccessInfo(),
+            TrainingStatusView(title: String(localized: .trainingAccessTitle),
+                               message: String(localized: .trainingAccessInfo),
                                symbol: "lock") {
                 finishButton
             }
@@ -98,22 +96,22 @@ struct QuizTraingQuestionsView: View {
     }
 
     private var summary: some View {
-        TrainingStatusView(title: R.string.localizable.trainingSummary(),
-                           message: R.string.localizable.trainingSummaryInfo(),
+        TrainingStatusView(title: String(localized: .trainingSummary),
+                           message: String(localized: .trainingSummaryInfo),
                            symbol: "checkmark.circle") {
-            Text(R.string.localizable.trainingAnsweredCount(viewModel.confirmedCount))
+            Text(String(localized: .trainingAnsweredCount(viewModel.confirmedCount)))
                 .font(.title3.bold())
-            LabeledContent(R.string.localizable.trainingSummaryRated(), value: viewModel.ratedCount.formatted())
-            LabeledContent(R.string.localizable.trainingSummaryPractice(),
+            LabeledContent(.trainingSummaryRated, value: viewModel.ratedCount.formatted())
+            LabeledContent(.trainingSummaryPractice,
                            value: (viewModel.confirmedCount - viewModel.ratedCount).formatted())
-            Button(R.string.localizable.trainingContinue()) { Task { await viewModel.continueTraining() } }
+            Button(.trainingContinue) { Task { await viewModel.continueTraining() } }
                 .buttonStyle(.borderedProminent)
             finishButton
         }
     }
 
     private var finishButton: some View {
-        Button(R.string.localizable.trainingFinish(), action: finish)
+        Button(.trainingFinish, action: finish)
             .buttonStyle(.bordered)
     }
 
@@ -132,7 +130,7 @@ private struct ScoreBadge: View {
         Button {
             // This needs to be a button, otherwise .tint has no effect
         } label: {
-            Text(R.string.localizable.leaguePoints(reached.formatted(.number), total.formatted(.number)))
+            Text(String(localized: .leaguePoints(reached.formatted(.number), total.formatted(.number))))
                 .padding(.horizontal, .s)
         }
         .buttonStyle(.borderedProminent)

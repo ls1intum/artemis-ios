@@ -4,13 +4,14 @@
 //
 
 import Common
+import Foundation
 
 extension UserFacingError {
     static let messageUnavailableCode = "messageUnavailable"
 
     /// The message does not exist (anymore), for example because its author deleted it. Retrying cannot help.
     static var messageUnavailable: UserFacingError {
-        var error = UserFacingError(title: R.string.localizable.messageUnavailableTitle())
+        var error = UserFacingError(title: String(localized: .messageUnavailableTitle))
         error.code = messageUnavailableCode
         return error
     }

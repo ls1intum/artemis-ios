@@ -33,11 +33,11 @@ enum League: CaseIterable {
 
     var title: String {
         switch self {
-        case .bronze: R.string.localizable.leagueBronze()
-        case .silver: R.string.localizable.leagueSilver()
-        case .gold: R.string.localizable.leagueGold()
-        case .diamond: R.string.localizable.leagueDiamond()
-        case .apex: R.string.localizable.leagueMaster()
+        case .bronze: String(localized: .leagueBronze)
+        case .silver: String(localized: .leagueSilver)
+        case .gold: String(localized: .leagueGold)
+        case .diamond: String(localized: .leagueDiamond)
+        case .apex: String(localized: .leagueMaster)
         }
     }
 }

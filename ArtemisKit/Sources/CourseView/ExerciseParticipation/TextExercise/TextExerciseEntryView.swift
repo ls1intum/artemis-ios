@@ -8,7 +8,7 @@ struct TextExerciseEntryView: View {
     @State private var model: EditTextExerciseViewModel?
     @State private var opening = false
     @State private var failed = false
-    @State private var errorMessage = R.string.localizable.textExerciseLoadError()
+    @State private var errorMessage = String(localized: .textExerciseLoadError)
 
     var body: some View {
         Group {
@@ -16,15 +16,15 @@ struct TextExerciseEntryView: View {
                 EditTextExerciseView(viewModel: model)
             } else if failed {
                 ContentUnavailableView {
-                    Label(R.string.localizable.textExerciseAnswer(), systemImage: "doc.text")
+                    Label(.textExerciseAnswer, systemImage: "doc.text")
                 } description: {
                     Text(errorMessage)
                 } actions: {
-                    Button(R.string.localizable.textExerciseRetry()) { Task { await open() } }
+                    Button(.textExerciseRetry) { Task { await open() } }
                         .disabled(opening)
                 }
             } else {
-                ProgressView(R.string.localizable.textExerciseOpening())
+                ProgressView(String(localized: .textExerciseOpening))
             }
         }
         .task { await open() }
@@ -36,7 +36,7 @@ struct TextExerciseEntryView: View {
         failed = false
         defer { opening = false }
         guard let session = TextExerciseEditingSession.current else {
-            errorMessage = R.string.localizable.textExerciseSessionChanged()
+            errorMessage = String(localized: .textExerciseSessionChanged)
             failed = true
             return
         }
@@ -60,9 +60,9 @@ struct TextExerciseEntryView: View {
                 service: service, isSessionCurrent: { TextExerciseEditingSession.current == session })
         } catch {
             if case TextExerciseEditingError.http(let status) = error, status == 401 || status == 403 {
-                errorMessage = R.string.localizable.textExerciseAccessError()
+                errorMessage = String(localized: .textExerciseAccessError)
             } else {
-                errorMessage = R.string.localizable.textExerciseLoadError()
+                errorMessage = String(localized: .textExerciseLoadError)
             }
             failed = true
         }

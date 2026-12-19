@@ -5,6 +5,7 @@
 //  Created by Sven Andabaka on 23.04.23.
 //
 
+import Extensions
 import Foundation
 import Common
 import UserStore
@@ -32,6 +33,8 @@ class ConversationInfoSheetViewModel: BaseViewModel {
     var isAddMemberSheetPresented = false
     var members: DataState<[ConversationUser]> = .loading
     var page = 0
+    /// Counts the requests for members, so that only the answer to the latest one is shown.
+    @ObservationIgnored var membersRequest = 0
     /// What the user typed to find members by name or login.
     var searchText = ""
 
@@ -108,7 +111,7 @@ extension ConversationInfoSheetViewModel {
 
         let state: DataState<Conversation> = result.flatMap { conversations in
             guard let conversation = conversations.first(where: { $0.id == conversation.id }) else {
-                return .failure(UserFacingError(title: R.string.localizable.conversationNotLoaded()))
+                return .failure(UserFacingError(title: String(localized: .conversationNotLoaded)))
             }
             return .success(conversation)
         }
@@ -123,7 +126,23 @@ extension ConversationInfoSheetViewModel {
         }
     }
 
-    func leaveConversation() async -> Bool {
+    /// Leaves the conversation and closes it. The server's removal event may close the conversation before the request
+    /// returns, and the user may dismiss the sheet and open another screen meanwhile, so it closes only if the
+    /// selected and the pushed screens are still those of the start.
+    func leave(closing navigation: NavigationController) async {
+        let selected = navigation.selectedPath.map { AnyHashable($0) }
+        let pushed = navigation.tabPath
+        isLoading = true
+        guard await leaveConversation() else {
+            isLoading = false
+            return
+        }
+        if navigation.selectedPath.map({ AnyHashable($0) }) == selected && navigation.tabPath == pushed {
+            navigation.closeConversation()
+        }
+    }
+
+    private func leaveConversation() async -> Bool {
         let result: NetworkResponse
         switch conversation {
         case .channel(let conversation):
@@ -253,7 +272,7 @@ extension ConversationInfoSheetViewModel {
     func sendMessageToUser(with login: String, navigationController: NavigationController, completion: @escaping () -> Void) {
         isLoading = true
         Task {
-            let messageCellModel = MessageCellModel(course: course, conversationPath: nil, isHeaderVisible: false, roundBottomCorners: false, retryButtonAction: {})
+            let messageCellModel = MessageCellModel(course: course, conversationPath: nil)
             if let conversation = await messageCellModel.getOneToOneChatOrCreate(login: login) {
                 navigationController.goToCourseConversation(courseId: course.id, conversation: conversation)
                 completion()

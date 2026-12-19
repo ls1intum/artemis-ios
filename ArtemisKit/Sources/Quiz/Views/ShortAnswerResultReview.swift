@@ -49,12 +49,12 @@ struct ShortAnswerResultReview: View {
                     HStack {
                         Text(answer.text.isEmpty ? "—" : answer.text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                         if let correct = answer.isCorrect {
-                            Label(correct ? R.string.localizable.correct() : R.string.localizable.incorrect(), systemImage: correct ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            Label(correct ? String(localized: .correct) : String(localized: .incorrect), systemImage: correct ? "checkmark.circle.fill" : "xmark.circle.fill")
                                 .foregroundStyle(correct ? .green : .red)
                         }
                     }.padding(8).background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 8))
                     if answer.isCorrect == false, !answer.solutions.isEmpty {
-                        GroupBox(R.string.localizable.solution()) {
+                        GroupBox(String(localized: .solution)) {
                             ForEach(answer.solutions, id: \.self) { QuizMarkdownText($0) }
                         }
                     }

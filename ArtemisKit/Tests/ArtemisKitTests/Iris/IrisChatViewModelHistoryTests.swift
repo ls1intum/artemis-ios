@@ -71,6 +71,7 @@ private final class HistoryService: IrisChatHttpService {
         suspended = nil
     }
 
+    @MainActor
     func getChatSession(courseId: Int, sessionId: Int) async -> DataState<IrisSession> {
         requests += 1
         guard requests == 1 else { return .failure(error: UserFacingError(title: "offline")) }
@@ -85,6 +86,7 @@ private final class HistoryService: IrisChatHttpService {
         .failure(error: UserFacingError(title: "offline"))
     }
 
+    @MainActor
     func sendMessage(sessionId: Int, request: IrisMessageRequestDTO) async -> DataState<IrisMessageResponseDTO> {
         sendResponse.map { .done(response: $0) } ?? .loading
     }
@@ -98,4 +100,5 @@ private final class HistoryService: IrisChatHttpService {
     func getMaterialVersion(unitId: Int) async -> DataState<IrisCitationMaterialVersion> { .loading }
     func resendMessage(sessionId: Int, messageId: Int) async -> DataState<IrisMessageResponseDTO> { .loading }
     func rateMessage(sessionId: Int, messageId: Int, helpful: Bool) async -> DataState<IrisMessageResponseDTO> { .loading }
+    func chooseSolution(sessionId: Int, messageId: Int, choice: IrisSolutionChoice) async -> DataState<IrisMessageResponseDTO> { .loading }
 }

@@ -16,17 +16,32 @@ final class MemberSearchCalls {
     var queries: [Query] = []
     var results: [Query: [ConversationUser]] = [:]
     var gates: [String: NotificationMuteActionTests.Gate] = [:]
+    /// Holds back the answer to one page of one search, before any gate for the search as a whole.
+    var pageGates: [Query: NotificationMuteActionTests.Gate] = [:]
+    /// The conversations the user asked to be removed from, and the server's answer to it.
+    var removals: [Int64] = []
+    var removalResult: NetworkResponse = .success
+    /// Runs when the server has removed the user, before the answer arrives.
+    var onRemoval: (() -> Void)?
 
+    func remove(from conversationId: Int64) -> NetworkResponse {
+        removals.append(conversationId)
+        onRemoval?()
+        return removalResult
+    }
+
+    /// The server answers with the members as they were when the request arrived, even if the answer is held back.
     func answer(_ query: Query) async -> DataState<[ConversationUser]> {
         queries.append(query)
-        if let gate = gates[query.searchText] {
+        let found = results[query] ?? []
+        if let gate = pageGates[query] ?? gates[query.searchText] {
             await gate.pass()
         }
-        return .done(response: results[query] ?? [])
+        return .done(response: found)
     }
 }
 
-/// Answers the member requests and nothing else.
+/// Answers the member requests, including the user's own removal when leaving, and nothing else.
 struct MemberSearchService: MessagesService {
     let calls: MemberSearchCalls
 
@@ -41,6 +56,7 @@ struct MemberSearchService: MessagesService {
     func updateIsConversationMuted(for courseId: Int, and conversationId: Int64, isMuted: Bool) async -> NetworkResponse { .loading }
     func updateIsConversationHidden(for courseId: Int, and conversationId: Int64, isHidden: Bool) async -> NetworkResponse { .loading }
     func markConversationAsRead(for courseId: Int, and conversationId: Int64) async -> NetworkResponse { .loading }
+    func markMessageAsUnread(for courseId: Int, conversationId: Int64, messageId: Int64) async -> NetworkResponse { .loading }
     func markAllConversationsAsRead(for courseId: Int) async -> NetworkResponse { .loading }
     func getMessages(for courseId: Int, and conversationId: Int64, filter: MessageRequestFilter, page: Int) async -> DataState<[Message]> { .loading }
     func searchMessages(for courseId: Int, channelIds: [Int64], searchTerm: String) async -> DataState<[Message]> { .loading }
@@ -60,9 +76,13 @@ struct MemberSearchService: MessagesService {
     func getChannelsOverview(for courseId: Int) async -> DataState<[Channel]> { .loading }
     func getChannelsPublicOverview(for courseId: Int) async -> DataState<[ChannelIdAndNameDTO]> { .loading }
     func addMembersToChannel(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
-    func removeMembersFromChannel(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
+    func removeMembersFromChannel(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse {
+        await calls.remove(from: channelId)
+    }
     func addMembersToGroupChat(for courseId: Int, groupChatId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
-    func removeMembersFromGroupChat(for courseId: Int, groupChatId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
+    func removeMembersFromGroupChat(for courseId: Int, groupChatId: Int64, usernames: [String]) async -> NetworkResponse {
+        await calls.remove(from: groupChatId)
+    }
     func createChannel(for courseId: Int, name: String, description: String?, traits: ConversationTraits) async -> DataState<Channel> { .loading }
     func searchForUsers(for courseId: Int, searchText: String) async -> DataState<[ConversationUser]> { .loading }
     func createGroupChat(for courseId: Int, usernames: [String]) async -> DataState<GroupChat> { .loading }

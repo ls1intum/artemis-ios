@@ -30,7 +30,7 @@ struct SendMessageMentionContentView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(R.string.localizable.cancel()) {
+                    Button(.cancel) {
                         viewModel.wantsToAddMessageMentionContentType = nil
                     }
                 }

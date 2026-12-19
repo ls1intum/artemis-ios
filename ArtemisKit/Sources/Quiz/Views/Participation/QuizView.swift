@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 07.07.26.
 //
 
+import DesignLibrary
 import SharedModels
 import SwiftUI
 
@@ -36,7 +37,7 @@ struct QuizView: View {
                 } else if let questionsWithoutSolution {
                     let asQuestionsWithSolution = questionsWithoutSolution.compactMap { $0.asQuestionWithSolution() }
                     if asQuestionsWithSolution.count != questionsWithoutSolution.count {
-                        Text(R.string.localizable.unsupportedQuestionsWarning())
+                        Text(.unsupportedQuestionsWarning)
                     } else {
                         QuizQuestionViews(questions: asQuestionsWithSolution)
                     }

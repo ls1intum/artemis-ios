@@ -40,13 +40,13 @@ struct NotificationView: View {
                     }
 
                     if viewModel.filteredNotifications.isEmpty {
-                        ContentUnavailableView(R.string.localizable.noNotifications(), systemImage: viewModel.filter.iconName)
+                        ContentUnavailableView(String(localized: .noNotifications), systemImage: viewModel.filter.iconName)
                     }
                 }
                 .animation(.default, value: viewModel.filter)
                 .listRowSpacing(.m)
             }
-            .navigationTitle(R.string.localizable.notificationsTitle())
+            .navigationTitle(.notificationsTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -58,7 +58,7 @@ struct NotificationView: View {
                     NavigationLink {
                         NotificationSettingsView(courseId: viewModel.courseId)
                     } label: {
-                        Label(R.string.localizable.settings(), systemImage: "gearshape")
+                        Label(.settings, systemImage: "gearshape")
                     }
                 }
             }

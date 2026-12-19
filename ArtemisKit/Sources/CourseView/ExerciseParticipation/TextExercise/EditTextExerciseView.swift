@@ -32,17 +32,17 @@ struct EditTextExerciseView: View {
                 }
             }
         }
-        .navigationTitle(viewModel.context?.exercise.title ?? R.string.localizable.textExerciseAnswer())
+        .navigationTitle(viewModel.context?.exercise.title ?? String(localized: .textExerciseAnswer))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink {
                     assignment
-                        .navigationTitle(R.string.localizable.textExerciseAssignment())
+                        .navigationTitle(.textExerciseAssignment)
                         .navigationBarTitleDisplayMode(.inline)
                 } label: {
-                    Label(R.string.localizable.textExerciseAssignment(), systemImage: "doc.text")
+                    Label(.textExerciseAssignment, systemImage: "doc.text")
                 }
             }
             ToolbarItemGroup(placement: .keyboard) {
@@ -52,7 +52,7 @@ struct EditTextExerciseView: View {
                 } label: {
                     Image(systemName: "keyboard.chevron.compact.down")
                 }
-                .accessibilityLabel(R.string.localizable.close())
+                .accessibilityLabel(String(localized: .close))
             }
         }
         .task { await viewModel.load() }
@@ -71,7 +71,7 @@ struct EditTextExerciseView: View {
         VStack(alignment: .leading, spacing: 0) {
             if !compactKeyboard {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(R.string.localizable.textExerciseAnswer()).font(.headline)
+                    Text(.textExerciseAnswer).font(.headline)
                     status
                     messages
                 }
@@ -83,7 +83,7 @@ struct EditTextExerciseView: View {
                 .padding(.horizontal, 10)
                 .focused($answerFocused)
                 .disabled(!viewModel.canEdit)
-                .accessibilityLabel(R.string.localizable.textExerciseAnswer())
+                .accessibilityLabel(String(localized: .textExerciseAnswer))
                 .accessibilityIdentifier("textExerciseAnswer")
                 .overlay {
                     if viewModel.isLoading && !viewModel.canEdit { ProgressView() }
@@ -98,15 +98,15 @@ struct EditTextExerciseView: View {
 
     @ViewBuilder private var status: some View {
         if viewModel.isSubmitting {
-            ProgressView(R.string.localizable.submitSubmission())
+            ProgressView(String(localized: .submitSubmission))
         } else if !viewModel.hasUnsubmittedChanges, viewModel.submission?.submitted == true {
-            Label(R.string.localizable.textExerciseSubmitted(), systemImage: "checkmark.circle.fill")
+            Label(.textExerciseSubmitted, systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
         } else if viewModel.isDraftSaved {
-            Label(R.string.localizable.textExerciseLocalDraft(), systemImage: "internaldrive")
+            Label(.textExerciseLocalDraft, systemImage: "internaldrive")
                 .foregroundStyle(.secondary)
         } else if viewModel.canEdit {
-            Label(R.string.localizable.textExerciseSavingDraft(), systemImage: "internaldrive")
+            Label(.textExerciseSavingDraft, systemImage: "internaldrive")
                 .foregroundStyle(.secondary)
         }
     }
@@ -115,31 +115,31 @@ struct EditTextExerciseView: View {
         if let error = viewModel.errorMessage {
             Text(error).font(.callout).foregroundStyle(.red)
             if viewModel.context == nil {
-                Button(R.string.localizable.textExerciseRetry()) { Task { await viewModel.load() } }
+                Button(.textExerciseRetry) { Task { await viewModel.load() } }
                     .disabled(viewModel.isLoading)
             }
         }
         if let error = viewModel.draftError {
             Text(error).font(.callout).foregroundStyle(.red)
             if viewModel.canEdit {
-                Button(R.string.localizable.textExerciseSaveAgain(), action: viewModel.retryDraftSave)
+                Button(.textExerciseSaveAgain, action: viewModel.retryDraftSave)
             } else {
-                Button(R.string.localizable.textExerciseRetry()) { Task { await viewModel.load() } }
+                Button(.textExerciseRetry) { Task { await viewModel.load() } }
             }
         }
         if viewModel.hasConflict {
             NavigationLink {
                 conflict
             } label: {
-                Label(R.string.localizable.textExerciseConflict(), systemImage: "exclamationmark.arrow.triangle.2.circlepath")
+                Label(.textExerciseConflict, systemImage: "exclamationmark.arrow.triangle.2.circlepath")
                     .font(.callout)
             }
         } else if viewModel.isOverLimit {
-            Text(R.string.localizable.textExerciseLimit()).font(.callout).foregroundStyle(.red)
+            Text(.textExerciseLimit).font(.callout).foregroundStyle(.red)
         } else if let context = viewModel.context, !context.isSubmissionOpen(at: .now) {
-            Text(R.string.localizable.textExerciseClosed()).font(.callout).foregroundStyle(.secondary)
+            Text(.textExerciseClosed).font(.callout).foregroundStyle(.secondary)
         } else if viewModel.hasUnsubmittedChanges, viewModel.submittedText != nil {
-            Text(R.string.localizable.textExerciseSubmittedWithDraft()).font(.callout).foregroundStyle(.secondary)
+            Text(.textExerciseSubmittedWithDraft).font(.callout).foregroundStyle(.secondary)
         }
     }
 
@@ -169,7 +169,7 @@ struct EditTextExerciseView: View {
         Button {
             UIPasteboard.general.string = viewModel.text
         } label: {
-            Label(R.string.localizable.textExerciseCopyAnswer(), systemImage: "doc.on.doc")
+            Label(.textExerciseCopyAnswer, systemImage: "doc.on.doc")
         }
         .labelStyle(.iconOnly)
         .frame(minWidth: 44, minHeight: 44)
@@ -189,7 +189,7 @@ struct EditTextExerciseView: View {
                 answerFocused = false
                 Task { await viewModel.submit() }
             } label: {
-                Label(R.string.localizable.submitSubmission(), systemImage: "paperplane.fill")
+                Label(.submitSubmission, systemImage: "paperplane.fill")
                     .frame(minHeight: 32)
             }
             .buttonStyle(.borderedProminent)
@@ -201,13 +201,13 @@ struct EditTextExerciseView: View {
     private var assignment: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(R.string.localizable.textExerciseAssignment()).font(.title2.bold())
+                Text(.textExerciseAssignment).font(.title2.bold())
                 if let statement = viewModel.context?.exercise.problemStatement, !statement.isEmpty {
                     ArtemisMarkdownView(string: statement)
                 } else {
-                    Text(R.string.localizable.textExerciseNoAssignment()).foregroundStyle(.secondary)
+                    Text(.textExerciseNoAssignment).foregroundStyle(.secondary)
                 }
-                Text(R.string.localizable.textExerciseDraftExplanation()).font(.callout).foregroundStyle(.secondary)
+                Text(.textExerciseDraftExplanation).font(.callout).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
@@ -227,18 +227,18 @@ private struct TextExerciseConflictView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text(R.string.localizable.textExerciseConflictExplanation())
-                Text(R.string.localizable.textExerciseServerAnswer()).font(.headline)
+                Text(.textExerciseConflictExplanation)
+                Text(.textExerciseServerAnswer).font(.headline)
                 Text(viewModel.latestServerText).textSelection(.enabled)
                 Divider()
-                Text(R.string.localizable.textExerciseAnswer()).font(.headline)
+                Text(.textExerciseAnswer).font(.headline)
                 Text(viewModel.text).textSelection(.enabled)
-                Button(R.string.localizable.textExerciseKeepDraft()) {
+                Button(.textExerciseKeepDraft) {
                     viewModel.keepDraft()
                     dismiss()
                 }
                 .buttonStyle(.borderedProminent)
-                Button(R.string.localizable.textExerciseUseServer()) {
+                Button(.textExerciseUseServer) {
                     viewModel.useServerAnswer()
                     dismiss()
                 }
@@ -246,7 +246,7 @@ private struct TextExerciseConflictView: View {
             }
             .padding()
         }
-        .navigationTitle(R.string.localizable.textExerciseConflict())
+        .navigationTitle(.textExerciseConflict)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

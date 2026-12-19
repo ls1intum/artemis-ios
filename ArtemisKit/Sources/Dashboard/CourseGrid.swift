@@ -5,6 +5,7 @@
 //  Created by Nityananda Zbil on 29.11.23.
 //
 
+import Common
 import CourseRegistration
 import DesignLibrary
 import ProfileInfo
@@ -34,7 +35,7 @@ struct CourseGrid: View {
                 }
 
                 if !viewModel.recentCourses.isEmpty && viewModel.searchText.isEmpty {
-                    Text(R.string.localizable.recentlyAccessed())
+                    Text(.recentlyAccessed)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .font(.title.bold())
                         .padding(.top, searchFocused ? .m : 0)
@@ -46,7 +47,7 @@ struct CourseGrid: View {
                         }
                     }
 
-                    Text(R.string.localizable.allCourses())
+                    Text(.allCourses)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .font(.title.bold())
                         .padding(.top, .l)
@@ -60,7 +61,7 @@ struct CourseGrid: View {
                     ContentUnavailableView.search
                 }
 
-                Button(R.string.localizable.dashboardRegisterForCourseButton()) {
+                Button(.dashboardRegisterForCourseButton) {
                     isCourseRegistrationPresented = true
                 }
                 .buttonStyle(ArtemisButton())

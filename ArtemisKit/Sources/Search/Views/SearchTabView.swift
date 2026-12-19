@@ -5,9 +5,12 @@
 //  Created by Anian Schleyer on 18.03.26.
 //
 
+import Common
+import DesignLibrary
 import Navigation
 import Notifications
 import ProfileInfo
+import SharedModels
 import SwiftUI
 import UserStore
 
@@ -39,14 +42,14 @@ public struct SearchTabView: View {
     }
 
     private var scopePicker: some View {
-        Section(R.string.localizable.search()) {
+        Section(.search) {
             Picker(selection: $viewModel.scope) {
                 ForEach(SearchScope.allCases, id: \.self) { scope in
                     Text(scope.title)
                         .tag(scope)
                 }
             } label: {
-                Text(R.string.localizable.scope())
+                Text(.scope)
             }
             .controlSize(.large)
             .pickerStyle(.segmented)

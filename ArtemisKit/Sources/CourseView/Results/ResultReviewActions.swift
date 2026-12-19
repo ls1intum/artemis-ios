@@ -13,18 +13,18 @@ extension ResultReviewPage {
                 if let previewURL {
                     QuickLookController(url: previewURL).frame(minHeight: 520)
                 } else {
-                    Button(R.string.localizable.reviewOpenFile()) { Task { await loadFile(file) } }
+                    Button(.reviewOpenFile) { Task { await loadFile(file) } }
                         .buttonStyle(.borderedProminent).disabled(fileLoading)
                     if fileLoading { ProgressView() }
                     if let previewError { Text(previewError).foregroundStyle(.secondary) }
                 }
-            } else { unavailable(R.string.localizable.reviewSourceUnavailable()) }
+            } else { unavailable(String(localized: .reviewSourceUnavailable)) }
         }
     }
 
     func programmingWork(_ document: ReviewDocument) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(R.string.localizable.reviewAssessedCode()).font(.title2.bold())
+            Text(.reviewAssessedCode).font(.title2.bold())
             if let commit = document.submission.commitHash {
                 Text(commit).font(.caption.monospaced()).textSelection(.enabled)
             }
@@ -35,12 +35,12 @@ extension ResultReviewPage {
                       let reference = document.feedback[index].sourceReference else { return nil }
                     return ReviewCodeLocation(reference: reference)
                 }))
-            } else { unavailable(R.string.localizable.reviewSelectCodeFeedback()) }
+            } else { unavailable(String(localized: .reviewSelectCodeFeedback)) }
             if sourceSelection.loading { ProgressView() }
-            if let sourceError = sourceSelection.error { Text(R.string.localizable.reviewSourceUnavailable() + " " + ReviewError.message(for: sourceError)).foregroundStyle(.secondary) }
-            DisclosureGroup(R.string.localizable.reviewLogs()) {
+            if let sourceError = sourceSelection.error { Text(String(localized: .reviewSourceUnavailable) + " " + ReviewError.message(for: sourceError)).foregroundStyle(.secondary) }
+            DisclosureGroup(String(localized: .reviewLogs)) {
                 if let logs {
-                    if logs.isEmpty { unavailable(R.string.localizable.reviewNoLogs()) }
+                    if logs.isEmpty { unavailable(String(localized: .reviewNoLogs)) }
                     ForEach(Array(logs.enumerated()), id: \.offset) { _, entry in
                         VStack(alignment: .leading, spacing: 4) {
                             if let time = entry.time { Text(time).font(.caption).foregroundStyle(.secondary) }
@@ -48,7 +48,7 @@ extension ResultReviewPage {
                         }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
                     }
                 } else {
-                    Button(R.string.localizable.reviewLoadLogs()) { Task { await loadLogs() } }.disabled(logsLoading)
+                    Button(.reviewLoadLogs) { Task { await loadLogs() } }.disabled(logsLoading)
                     if logsLoading { ProgressView() }
                     if let logsError { Text(logsError).foregroundStyle(.secondary) }
                 }
@@ -63,10 +63,10 @@ extension ResultReviewPage {
             if let submission = participation.submissions?.first(where: { $0.id == Int64(reference.submissionID) }),
                let questions = participation.exercise?.quizQuestions {
                 QuizResultReview(questions: questions, answers: submission.submittedAnswers ?? [])
-            } else { unavailable(R.string.localizable.reviewSourceUnavailable()) }
+            } else { unavailable(String(localized: .reviewSourceUnavailable)) }
         case .liveQuiz:
-            unavailable(R.string.localizable.reviewQuizWithheld())
-        default: unavailable(R.string.localizable.reviewSourceUnavailable())
+            unavailable(String(localized: .reviewQuizWithheld))
+        default: unavailable(String(localized: .reviewSourceUnavailable))
         }
     }
 
@@ -96,7 +96,7 @@ extension ResultReviewPage {
         let generation = self.generation
         await sourceSelection.load(file: name, reference: selected, commit: commit, service: service)
         guard self.generation == generation, reference == selected else { return }
-        if let sourceError = sourceSelection.error, case ReviewError.denied = sourceError { clear(); error = R.string.localizable.reviewDenied() }
+        if let sourceError = sourceSelection.error, case ReviewError.denied = sourceError { clear(); error = String(localized: .reviewDenied) }
     }
 
     @MainActor
@@ -140,14 +140,14 @@ extension ResultReviewPage {
         } catch {
             // A solution can be independently withheld while the selected result remains available.
             guard reference == selected, self.generation == generation else { return }
-            solutionError = R.string.localizable.reviewSolutionUnavailable()
+            solutionError = String(localized: .reviewSolutionUnavailable)
         }
     }
 
     @MainActor
     func handle(_ error: Error, selected: ReviewReference, generation: UUID, display: (String) -> Void) {
         guard reference == selected, self.generation == generation else { return }
-        if case ReviewError.denied = error { clear(); self.error = R.string.localizable.reviewDenied(); return }
+        if case ReviewError.denied = error { clear(); self.error = String(localized: .reviewDenied); return }
         display(ReviewError.message(for: error))
     }
 }

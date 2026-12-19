@@ -36,7 +36,7 @@ public struct MessagesTabView: View {
                                 await viewModel.acceptCodeOfConduct()
                             }
                         } label: {
-                            Text(R.string.localizable.acceptCodeOfConductButtonLabel())
+                            Text(.acceptCodeOfConductButtonLabel)
                         }
                         .buttonStyle(ArtemisButton())
                         Spacer()

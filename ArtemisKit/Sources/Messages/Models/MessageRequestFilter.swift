@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 16.11.24.
 //
 
+import Common
 import Foundation
 import SharedModels
 import SwiftUI
@@ -87,13 +88,13 @@ struct FilterOption: Codable, Hashable {
     var displayName: String {
         switch name {
         case .filterToAnsweredOrReacted:
-            return R.string.localizable.messageFilterReacted()
+            return String(localized: .messageFilterReacted)
         case .filterToUnresolved:
-            return R.string.localizable.messageFilterUnresolved()
+            return String(localized: .messageFilterUnresolved)
         case .filterToOwn:
-            return R.string.localizable.messageFilterOwn()
+            return String(localized: .messageFilterOwn)
         case .pinnedOnly:
-            return R.string.localizable.pinned()
+            return String(localized: .pinned)
         default:
             return ""
         }

@@ -51,7 +51,7 @@ struct ExerciseListCell: View {
                     if let dueDate = exercise.baseExercise.dueDate {
                         Text(dueDate, style: .date)
                     } else {
-                        Text(R.string.localizable.noDueDate())
+                        Text(.noDueDate)
                     }
                     SubmissionResultStatusView(exercise: exercise)
                     if showAdditionalBadges {
@@ -59,7 +59,7 @@ struct ExerciseListCell: View {
                                 if let releaseDate = exercise.baseExercise.releaseDate,
                                    releaseDate > .now {
                                     Chip(
-                                        text: R.string.localizable.notReleased(),
+                                        text: String(localized: .notReleased),
                                         backgroundColor: Color.Artemis.badgeWarningColor, padding: .s)
                                 }
                                 ForEach(exercise.baseExercise.categories ?? [], id: \.category) { category in

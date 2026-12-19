@@ -2,11 +2,13 @@ import Common
 import CourseRegistration
 import CourseView
 import Dashboard
+import DesignLibrary
 import Login
 import Messages
 import Navigation
 import PushNotifications
 import SwiftUI
+import SwiftyBeaver
 
 public struct RootView: View {
 
@@ -35,13 +37,7 @@ public struct RootView: View {
                                 log.debug("NavigationController count: \(navigationController.outerPath.count)")
                             }
                             .environment(navigationController)
-                            .environment(\.openURL, OpenURLAction { url in
-                                if DeeplinkHandler.shared.handle(url: url) {
-                                    return .handled
-                                } else {
-                                    return .systemAction
-                                }
-                            })
+                            .handlesContentLinks()
                     } else {
                         PushNotificationSetupView()
                     }
@@ -54,12 +50,12 @@ public struct RootView: View {
         .onOpenURL { url in
             DeeplinkHandler.shared.receive(url: url)
         }
-        .alert(R.string.localizable.deeplinkNotSupported(), isPresented: Bindable(navigationController).showDeeplinkNotSupported, actions: {
-            Button(R.string.localizable.ok(), role: .cancel) {
+        .alert(String(localized: .deeplinkNotSupported), isPresented: Bindable(navigationController).showDeeplinkNotSupported, actions: {
+            Button(.ok, role: .cancel) {
                 navigationController.showDeeplinkNotSupported = false
             }
             if let url = navigationController.notSupportedUrl {
-                Button(R.string.localizable.openInBrowser()) {
+                Button(.openInBrowser) {
                     UIApplication.shared.open(url)
                 }
             }
@@ -86,6 +82,7 @@ extension RootView {
                     .navigationTransition(.zoom(sourceID: coursePath.id, in: namespace))
                     .disableSwipeDownToDismiss()
                     .modifier(OtherServerLinkAlertModifier(navigationController: navigationController, isPresenter: true))
+                    .handlesContentLinks()
             }
             .zIndex(0)
 

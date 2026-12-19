@@ -23,13 +23,13 @@ struct SendMessageExercisePicker: View {
                 }
                 .listStyle(.plain)
             } else {
-                ContentUnavailableView(R.string.localizable.exercisesUnavailable(), systemImage: "magnifyingglass")
+                ContentUnavailableView(String(localized: .exercisesUnavailable), systemImage: "magnifyingglass")
             }
         }
         .task {
             await viewModel.loadExercises()
         }
-        .navigationTitle(R.string.localizable.exercises())
+        .navigationTitle(.exercises)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

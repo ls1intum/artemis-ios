@@ -7,9 +7,11 @@
 
 import APIClient
 import Common
+import Notifications
 import PushNotifications
 import SharedModels
 @preconcurrency import UserNotifications
+import SwiftyBeaver
 import UserStore
 
 public struct NotificationMessageResponseHandler {
@@ -140,7 +142,7 @@ public struct NotificationMessageResponseHandler {
         guard isRead else {
             await restore(request, in: notifications)
             if !session.isCurrent {
-                notifications.removeDeliveredNotifications(withIdentifiers: [request.identifier])
+                await NotificationBadge(notifications: notifications).remove([request.identifier])
             }
             return false
         }
@@ -150,7 +152,7 @@ public struct NotificationMessageResponseHandler {
         guard session.isCurrent else {
             return false
         }
-        notifications.removeDeliveredNotifications(withIdentifiers: delivered.map(\.identifier))
+        await NotificationBadge(notifications: notifications).remove(delivered.map(\.identifier))
         return true
     }
 
@@ -197,7 +199,7 @@ public struct NotificationMessageResponseHandler {
                 await restore(request, in: notifications)
                 if !session.isCurrent {
                     // The login ended while the notification was added, so it must not stay for the next one.
-                    notifications.removeDeliveredNotifications(withIdentifiers: [request.identifier])
+                    await NotificationBadge(notifications: notifications).remove([request.identifier])
                 }
             }
             return
@@ -211,7 +213,7 @@ public struct NotificationMessageResponseHandler {
         guard session.isCurrent else {
             return
         }
-        notifications.removeDeliveredNotifications(withIdentifiers: delivered.map(\.identifier))
+        await NotificationBadge(notifications: notifications).remove(delivered.map(\.identifier))
     }
 
     /// How a notification is presented while the app is in the foreground. A restored notification only goes back to
@@ -247,6 +249,8 @@ public struct NotificationMessageResponseHandler {
         content.sound = nil
         content.interruptionLevel = .passive
         content.userInfo[restoredKey] = true
+        // The copied badge counted the notifications of its first delivery, which may have changed since.
+        await NotificationBadge(notifications: notifications).setBadge(of: content, identifier: request.identifier)
         do {
             try await notifications.add(UNNotificationRequest(identifier: request.identifier, content: content, trigger: nil))
         } catch {

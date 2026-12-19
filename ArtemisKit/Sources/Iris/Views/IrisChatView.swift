@@ -139,7 +139,7 @@ struct IrisChatView: View {
                     coursePath: coursePath,
                     contextViewModel: contextViewModel,
                     currentSelection: viewModel.displayedChipContext,
-                    chipTitle: viewModel.displayedChipContext.map { $0.entityName ?? R.string.localizable.untitled() },
+                    chipTitle: viewModel.displayedChipContext.map { $0.entityName ?? String(localized: .untitled) },
                     onSend: {
                         viewModel.sendMessage()
                         isInputFocused = false
@@ -163,14 +163,14 @@ struct IrisChatView: View {
                     Button {
                         onNewChat()
                     } label: {
-                        Label(R.string.localizable.newChat(), systemImage: "square.and.pencil")
+                        Label(.newChat, systemImage: "square.and.pencil")
                     }
                     .disabled(isCreatingSession)
 
                     Button {
                         showAboutIris = true
                     } label: {
-                        Label(R.string.localizable.aboutIris(), systemImage: "info.circle")
+                        Label(.aboutIris, systemImage: "info.circle")
                     }
 
                     Divider()
@@ -178,7 +178,7 @@ struct IrisChatView: View {
                     Button(role: .destructive) {
                         showDeleteConfirmation = true
                     } label: {
-                        Label(R.string.localizable.deleteChat(), systemImage: "trash")
+                        Label(.deleteChat, systemImage: "trash")
                     }
                 } label: {
                     if isCreatingSession {
@@ -188,18 +188,18 @@ struct IrisChatView: View {
                     }
                 }
                 .confirmationDialog(
-                    R.string.localizable.deleteChatConfirmationMessage(),
+                    String(localized: .deleteChatConfirmationMessage),
                     isPresented: $showDeleteConfirmation,
                     titleVisibility: .visible
                 ) {
-                    Button(R.string.localizable.delete(), role: .destructive) {
+                    Button(.delete, role: .destructive) {
                         Task {
                             if await viewModel.deleteSession() {
                                 onDeleted()
                             }
                         }
                     }
-                    Button(R.string.localizable.cancel(), role: .cancel) {}
+                    Button(.cancel, role: .cancel) {}
                 }
                 .sheet(isPresented: $showAboutIris) {
                     AboutIrisView()
@@ -238,7 +238,7 @@ private struct EmptyChatView: View {
                   .scaledToFit()
                   .frame(width: 80, height: 80)
                   .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
-            Text(R.string.localizable.emptyChatTitle())
+            Text(.emptyChatTitle)
                 .font(.title2)
                 .fontWeight(.semibold)
                 .foregroundStyle(.primary)
@@ -256,7 +256,7 @@ private struct LoadingStageRow: View {
         stage?.chatMessage
             ?? stage?.message
             ?? stage?.name
-            ?? R.string.localizable.thinking()
+            ?? String(localized: .thinking)
     }
 
     var body: some View {
@@ -276,7 +276,7 @@ private struct LoadingStageRow: View {
 
 private struct DisclaimerView: View {
     var body: some View {
-        Text(R.string.localizable.irisDisclaimer())
+        Text(.irisDisclaimer)
             .font(.footnote)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .center)
@@ -299,7 +299,7 @@ private struct ScrollToBottomButton: View {
                 .overlay(Circle().stroke(Color.primary.opacity(0.1)))
                 .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
         }
-        .accessibilityLabel(R.string.localizable.scrollToBottom())
+        .accessibilityLabel(String(localized: .scrollToBottom))
     }
 }
 
@@ -325,7 +325,7 @@ private struct InputBar: View {
 
     var body: some View {
         VStack(spacing: .m) {
-            TextField(R.string.localizable.askIrisPlaceholder(), text: $text, axis: .vertical)
+            TextField(String(localized: .askIrisPlaceholder), text: $text, axis: .vertical)
                 .lineLimit(1...5)
                 .focused($isFocused)
 

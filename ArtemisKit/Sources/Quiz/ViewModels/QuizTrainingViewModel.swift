@@ -45,6 +45,15 @@ class QuizTrainingViewModel: QuizViewModel {
     var isSessionCurrent: Bool { capturedIdentity != nil && currentIdentity() == capturedIdentity }
     override var locksAnswerEditing: Bool { hasSubmitted || inputsLocked }
 
+    /// The mode of the question on screen and the number of confirmed answers, for the navigation bar.
+    /// The other phases show a status screen that explains itself.
+    var navigationSubtitle: String? {
+        guard [.answering, .submitting, .evaluated, .uncertain].contains(phase), let question = currentQuestion else { return nil }
+        return question.isRated == true
+            ? String(localized: .trainingSubtitleRated(confirmedCount))
+            : String(localized: .trainingSubtitlePractice(confirmedCount))
+    }
+
     var currentScore: (reached: Double, total: Double)? {
         guard let question = presentation?.question, let result = lastSubmissionResult.value,
               let reached = TrainingProjection.points(result) else { return nil }

@@ -166,11 +166,11 @@ extension IrisSessionListViewModel {
         let older = sessions.filter { $0.creationDate <= thirtyDayCutoff }
 
         let buckets: [(String, [IrisSessionDTO])] = [
-            (R.string.localizable.sectionToday(), today),
-            (R.string.localizable.sectionYesterday(), yesterday),
-            (R.string.localizable.sectionLast7Days(), last7Days),
-            (R.string.localizable.sectionLast30Days(), last30Days),
-            (R.string.localizable.sectionOlder(), older)
+            (String(localized: .sectionToday), today),
+            (String(localized: .sectionYesterday), yesterday),
+            (String(localized: .sectionLast7Days), last7Days),
+            (String(localized: .sectionLast30Days), last30Days),
+            (String(localized: .sectionOlder), older)
         ]
 
         return buckets.compactMap { title, sessions in

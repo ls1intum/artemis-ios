@@ -9,7 +9,7 @@ The native iPhone and iPad app of [Artemis](https://github.com/ls1intum/Artemis)
 | **Shared Swift code** | [ls1intum/artemis-ios-core-modules](https://github.com/ls1intum/artemis-ios-core-modules) |
 | **Official documentation** | [docs.artemis.tum.de](https://docs.artemis.tum.de) |
 
-The app is SwiftUI only, targets **iOS 26** and builds with **Xcode 27** (Swift 6.4 toolchain, Swift 6 language mode, see [Swift style](docs/development/swift-style.md)).
+The app is SwiftUI only, targets **iOS 26** and builds with **Xcode 27** (Swift 6.4.3 toolchain, Swift 6 language mode, see [Swift style](docs/development/swift-style.md)).
 
 ## Subsystem decomposition
 
@@ -83,7 +83,7 @@ The table compares this app (`develop`, version 3.2.1) with the [Android app](ht
 | Login and account | Username and password, SAML2, OIDC and passkey login | ✓ | ✓ |
 | | Manage passkeys | ✓ | ✓ |
 | | Create an Artemis account in the app | — | ✓ |
-| | Change the profile picture | — | ✓ |
+| | Change the profile picture | ✓ | ✓ |
 | | Choose the AI experience (cloud, local or none) | ✓ | — |
 | | Settings screen with privacy policy, imprint, licenses, build information and bug report | ✓ | ✓ |
 | | Prompt to update when the server requires a newer app | ✓ | ✓ |
@@ -100,14 +100,14 @@ The table compares this app (`develop`, version 3.2.1) with the [Android app](ht
 | | Leave a channel (Android: leave group chats only) | ✓ | — |
 | | Search the member list of a conversation | ✓ | ✓ |
 | | Mark all conversations of a course as read | ✓ | ✓ |
-| | Preview card for external web links in messages | — | ✓ |
+| | Preview card for external web links in messages | ✓ | ✓ |
 | | Grant and revoke the moderator role of a channel member | ✓ | ✓ |
 | | Profile sheet of a user with a shortcut to message them, code of conduct | ✓ | ✓ |
 | | Write messages without a connection and send them later | ✓ | ✓ |
 | FAQ | Read course FAQs | ✓ | ✓ |
 | | Propose a FAQ | ✓ | — |
 | Search | One search for messages, channels, lectures, exercises and FAQs of a course | ✓ | — |
-| | Search messages within one conversation | — | ✓ |
+| | Search messages within one conversation | ✓ | ✓ |
 | Iris | Chat with the virtual tutor | ✓ | — |
 | Calendar | Home screen widget with upcoming course events (Android: planned, [#477](https://github.com/ls1intum/artemis-android/issues/477)) | ✓ | — |
 | | Calendar screen in the app | — | — |
@@ -131,7 +131,7 @@ Keep the table current. When you add a feature here, change its row in the same 
 ## Getting started
 
 1. Install Xcode 27 or newer and open `Artemis.xcodeproj`.
-2. Select the `Artemis` scheme and an iOS 26 simulator, then run. The first build resolves the Swift packages and runs the R.swift build plugin. Xcode asks you to trust the plugins and macros once. From the command line pass `-skipMacroValidation -skipPackagePluginValidation`.
+2. Select the `Artemis` scheme and an iOS 26 simulator, then run. The first build resolves the Swift packages. Xcode asks you to trust the plugins and macros once. From the command line pass `-skipMacroValidation -skipPackagePluginValidation`.
 3. Choose an Artemis instance on the login screen. For a local server pick **custom** and enter its URL. The [Artemis documentation](https://docs.artemis.tum.de) explains how to run a server locally.
 
 Push notifications and the widget need the signing configuration of the team. Everything else runs without it, so use a simulator and `CODE_SIGNING_ALLOWED=NO` for local work.
@@ -144,8 +144,8 @@ Push notifications and the widget need the signing configuration of the team. Ev
 | `ArtemisKit/` | Swift package with all app code in feature modules (`Sources/<Module>`) and the tests (`Tests/ArtemisKitTests`) |
 | `ArtemisKitTestHost/` | Minimal app host with a real window scene for the tests that need one |
 | `ArtemisNotificationExtension/`, `ArtemisWidgetExtension/` | The notification service extension (decrypts push notifications) and the widget |
-| `ArtemisUITests/` | UI tests and App Store screenshots |
-| `fastlane/`, `scripts/`, `.github/workflows/` | Build, test, lint and release automation |
+| `ArtemisUITests/` | UI tests that take the App Store screenshots |
+| `scripts/`, `.github/workflows/` | Build, test, lint and release automation, as shell scripts around `xcodebuild` |
 | `tools/model-review/` | Source of the bundled offline model review viewer (a web bundle used by the result screens) |
 | `docs/` | Documentation |
 
@@ -209,9 +209,9 @@ scripts/lint.sh
 
 The `ArtemisKitHostedTests` scheme runs the tests of the package inside a minimal app host with a real window scene. It starts none of the production services. Some tests need that window scene, so running the package tests alone is not enough.
 
-Lint, the test run and a warnings check run in CI for every push (`build-and-test-ios-app`). CI fails on compiler and tool warnings. A pull request to `develop` must also bump `APP_VERSION_NUMBER`, which `check-version-bump` verifies, and it must not duplicate a pull request to `main`. The checks under `scripts/tests/` cover the helper scripts of the pipeline.
+Lint, the test run and a warnings check run in CI for every push (`build-and-test-ios-app`). CI fails on compiler and tool warnings. A pull request to `develop` must also bump `APP_VERSION_NUMBER`, which `check-version-bump` verifies, and it must not duplicate a pull request to `main`. The checks under `scripts/tests/` cover the scripts of the pipeline and run with `for test in scripts/tests/*_test.sh; do bash "$test"; done`. `scripts/test.sh` runs the tests on a new simulator, as CI does.
 
-Releases go to TestFlight with fastlane (`fastlane release`, run by the `release-ios-app` workflow). `fastlane screenshots` regenerates the App Store screenshots with the UI tests.
+Releases go to TestFlight: `scripts/archive.sh` builds and exports the IPA, and `scripts/upload-testflight.sh` uploads it (the `release-ios-app` workflow runs both on every push to `develop`). Xcode signs with an App Store Connect API key (the three `IOS_APP_STORE_CONNECT_API_KEY_*` secrets), so the machine needs Xcode and no other tool. Xcode does not sign the archive (it would make a new development certificate on every run and fail on the second one), so `scripts/embed-entitlements.sh` signs its bundles ad hoc with the entitlements of the project and the export keeps them; without them the app gets no push token. `scripts/check-ipa-entitlements.sh` compares the exported IPA with the `.entitlements` files of the project and fails the build if one is missing. The key needs the Admin role, because Apple lets only Admins use cloud-managed distribution certificates; a key with a lower role fails in the export with "Cloud signing permission error". The App Store screenshots come from `scripts/screenshots.sh` (see [Testing](docs/development/testing.md#app-store-screenshots)); the `take-screenshots` workflow runs it on demand.
 
 ## Contributing
 

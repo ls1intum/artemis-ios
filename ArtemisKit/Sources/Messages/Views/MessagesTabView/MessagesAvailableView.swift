@@ -49,6 +49,9 @@ public struct MessagesAvailableView: View {
             .onAppear {
                 viewModel.subscribeToWebsocketUpdates()
             }
+            .modifier(ForegroundRefreshModifier {
+                await viewModel.refreshConversationsSilently()
+            })
             .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
             .loadingIndicator(isLoading: $viewModel.isLoading)
             .sheet(isPresented: $viewModel.isCodeOfConductPresented) {
@@ -57,14 +60,15 @@ public struct MessagesAvailableView: View {
                         CodeOfConductView(course: viewModel.course)
                     }
                     .contentMargins(.l, for: .scrollContent)
-                    .navigationTitle(R.string.localizable.codeOfConduct())
+                    .navigationTitle(.codeOfConduct)
                     .navigationBarTitleDisplayMode(.inline)
+                    .handlesContentLinks()
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button {
                                 viewModel.isCodeOfConductPresented = false
                             } label: {
-                                Text(R.string.localizable.done())
+                                Text(.done)
                             }
                         }
                     }
@@ -85,6 +89,12 @@ public struct MessagesAvailableView: View {
                 .navigationDestination(for: FaqPath.self) { path in
                     FaqPathView(path: path)
                 }
+            }
+        }
+        // On the split view itself rather than on the list, which is not on screen while an iPhone shows a conversation.
+        .onChange(of: navController.visibilityRevision) {
+            Task {
+                await viewModel.readVisibleConversations()
             }
         }
     }

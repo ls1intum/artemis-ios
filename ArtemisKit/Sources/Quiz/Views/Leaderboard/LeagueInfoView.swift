@@ -5,19 +5,20 @@
 //  Created by Anian Schleyer on 20.06.26.
 //
 
+import DesignLibrary
 import SwiftUI
 
 struct LeagueInfoView: View {
     var body: some View {
         List {
-            Section(R.string.localizable.aboutTraining()) {
-                Text(R.string.localizable.aboutTrainingText())
+            Section(.aboutTraining) {
+                Text(.aboutTrainingText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
             }
 
-            Section(R.string.localizable.leaguesAndScoring()) {
-                Text(R.string.localizable.leaguesDetail1())
+            Section(.leaguesAndScoring) {
+                Text(.leaguesDetail1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
                     .listRowSeparator(.hidden)
@@ -44,13 +45,13 @@ struct LeagueInfoView: View {
                 }
                 .listRowSeparator(.hidden)
 
-                Text(R.string.localizable.leaguesDetail2())
+                Text(.leaguesDetail2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
                     .listRowSeparator(.hidden)
             }
         }
-        .navigationTitle(R.string.localizable.quizTraining())
+        .navigationTitle(.quizTraining)
         .toolbarTitleDisplayMode(.inline)
     }
 }

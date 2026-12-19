@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 03.05.26.
 //
 
+import DesignLibrary
 import SwiftUI
 
 /// Layout that fills two colums greedily, i.e. adds views iteratively to the smaller column

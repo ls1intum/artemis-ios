@@ -1,3 +1,4 @@
+import SharedModels
 import SwiftUI
 import XCTest
 @testable import Navigation
@@ -37,5 +38,19 @@ final class NavigationControllerTests: XCTestCase {
 
         XCTAssertTrue(navigation.tabPath.isEmpty, "A screen of another tab must not stay pushed above the exercise")
         XCTAssertEqual((navigation.selectedPath as? ExercisePath)?.id, 9)
+    }
+
+    func testClosingAConversationAlsoClosesWhatWasOpenedFromIt() {
+        let course = CoursePath(id: 3)
+        let navigation = NavigationController()
+        navigation.goToCourseConversation(courseId: 3, conversationId: 449)
+        navigation.goToThread(for: 21, in: .channel(conversation: Channel(id: 449)), courseId: 3)
+
+        navigation.closeConversation()
+
+        XCTAssertNil(navigation.selectedPath, "The left conversation must not stay open")
+        XCTAssertTrue(navigation.tabPath.isEmpty, "A thread of the left conversation must not stay open")
+        XCTAssertEqual(navigation.selectedCourse, course, "The course stays open")
+        XCTAssertEqual(navigation.courseTab, .communication, "The conversation list stays the visible tab")
     }
 }

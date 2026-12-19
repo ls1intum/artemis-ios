@@ -28,7 +28,7 @@ struct LectureMediaNavigation: View {
                 LectureMediaPage(course: course, path: path)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button(R.string.localizable.close(), systemImage: "xmark") {
+                            Button(.close, systemImage: "xmark") {
                                 attachmentSheet.wrappedValue = nil
                             }
                             .labelStyle(.iconOnly)
@@ -89,11 +89,11 @@ struct LectureMediaPage: View {
                 .onAppear { viewModel.completePresentedUnitIfNeeded() }
             } else {
                 ContentUnavailableView {
-                    Label(R.string.localizable.lectureUnitUnavailable(), systemImage: "doc.questionmark")
+                    Label(.lectureUnitUnavailable, systemImage: "doc.questionmark")
                 } description: {
-                    Text(R.string.localizable.lectureUnitCouldNotBeOpened())
+                    Text(.lectureUnitCouldNotBeOpened)
                 } actions: {
-                    Button(R.string.localizable.retry()) { Task { await viewModel.retryTarget() } }
+                    Button(.retry) { Task { await viewModel.retryTarget() } }
                 }
             }
         }

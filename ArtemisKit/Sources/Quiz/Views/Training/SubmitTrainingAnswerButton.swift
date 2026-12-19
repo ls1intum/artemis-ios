@@ -26,9 +26,9 @@ struct SubmitTrainingAnswerButton: View {
                     ToolbarItem(placement: .bottomBar) {
                         Button(action: submit) {
                             if viewModel.phase == .submitting {
-                                ProgressView(R.string.localizable.trainingSubmitting())
+                                ProgressView(String(localized: .trainingSubmitting))
                             } else {
-                                Text(R.string.localizable.submit())
+                                Text(.submit)
                             }
                         }
                         .buttonStyle(.glassProminent)

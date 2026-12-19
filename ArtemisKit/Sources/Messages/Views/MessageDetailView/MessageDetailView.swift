@@ -35,15 +35,17 @@ struct MessageDetailView: View {
         DataStateView(data: $message) {
             await reloadMessage()
         } content: { message in
-            VStack(alignment: .leading, spacing: 0) {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        top(message: message)
-                        answers(of: message, proxy: proxy)
-                    }
-                    .scrollDismissesKeyboard(.interactively)
-                    .scrollEdgeEffectStyle(.soft, for: .top)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    top(message: message)
+                    answers(of: message, proxy: proxy)
                 }
+                .scrollDismissesKeyboard(.interactively)
+                .scrollEdgeEffectStyle(.soft, for: .top)
+            }
+            // As a bar, the editor tells the scroll view which part of it is covered. Scrolling to a message
+            // then brings it above the editor, not behind it.
+            .safeAreaBar(edge: .bottom) {
                 if !((viewModel.conversation.baseConversation as? Channel)?.isArchived ?? false),
                    let message = message as? Message {
                     SendMessageView(
@@ -61,7 +63,7 @@ struct MessageDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(R.string.localizable.thread())
+                    Text(.thread)
                         .fontWeight(.semibold)
                     HStack(spacing: .s) {
                         ViewThatFits(in: .horizontal) {
@@ -87,6 +89,8 @@ struct MessageDetailView: View {
                 await reloadMessage()
             }
         }
+        .reportsVisibleCommunication(message.value.map { .thread(conversationId: viewModel.conversation.id, postId: $0.id) })
+        .closesWhenMembershipEnds(of: viewModel)
         .onChange(of: navController.courseTab) { _, newValue in
             if newValue != .communication {
                 navController.tabPath = .init()
@@ -140,7 +144,7 @@ private extension MessageDetailView {
             Divider()
             HStack {
                 let replies = (message.value as? Message)?.answers?.count ?? 0
-                Text("^[\(replies) \(R.string.localizable.replies())](inflect:true)")
+                Text("^[\(replies) \(String(localized: .replies))](inflect:true)")
                     .foregroundStyle(.secondary)
                     .padding(.top, .s)
 
@@ -198,11 +202,19 @@ private extension MessageDetailView {
             // to ensure that continuing messages are correctly (un)merged
             .id(message.answers)
             .animation(.default, value: viewModel.selectedMessageId)
-            .onChange(of: viewModel.selectedMessageId) { _, newValue in
-                if let newValue {
-                    // Make sure context menu is on screen
-                    withAnimation {
-                        proxy.scrollTo(newValue.description)
+            .onChange(of: viewModel.messageToRevealActionsOf) { _, messageId in
+                if let messageId {
+                    viewModel.messageToRevealActionsOf = nil
+                    Task {
+                        // A scroll while the menu is still being inserted is dropped, so wait for the insertion
+                        // animation (0.35 s by default) to finish. The sleep only throws when the task is cancelled,
+                        // and then there is nothing to scroll to anyway.
+                        try? await Task.sleep(for: .milliseconds(450))
+                        guard viewModel.selectedMessageId == messageId else { return }
+                        // Make sure context menu is on screen
+                        withAnimation {
+                            proxy.scrollTo(MessageActionsScrollTarget(messageId: messageId), anchor: .bottom)
+                        }
                     }
                 }
             }

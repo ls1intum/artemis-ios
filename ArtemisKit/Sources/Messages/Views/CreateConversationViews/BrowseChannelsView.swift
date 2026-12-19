@@ -5,6 +5,7 @@
 //  Created by Sven Andabaka on 21.04.23.
 //
 
+import Common
 import SwiftUI
 import SharedModels
 import DesignLibrary
@@ -49,7 +50,7 @@ struct BrowseChannelsView: View {
             .task {
                 await viewModel.getAllChannels()
             }
-            .navigationTitle(R.string.localizable.browseChannelsNavTitel())
+            .navigationTitle(.browseChannelsNavTitel)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button(role: .cancel) {
@@ -83,9 +84,9 @@ private struct ChannelRow: View {
                 }.bold()
                 HStack {
                     if channel.isMember ?? false {
-                        Chip(text: R.string.localizable.joinedLabel(), backgroundColor: .Artemis.badgeSuccessColor)
+                        Chip(text: String(localized: .joinedLabel), backgroundColor: .Artemis.badgeSuccessColor)
                     }
-                    Text(R.string.localizable.numberOfMembers(channel.numberOfMembers ?? 0))
+                    Text(String(localized: .numberOfMembers(channel.numberOfMembers ?? 0)))
                 }
                 if let description = channel.description {
                     Text(description)
@@ -94,7 +95,7 @@ private struct ChannelRow: View {
             }
             Spacer()
             if !(channel.isMember ?? false) {
-                Button(R.string.localizable.joinButtonLabel()) {
+                Button(.joinButtonLabel) {
                     viewModel.isLoading = true
                     Task(priority: .userInitiated) {
                         let success = await viewModel.joinChannel(channelId: channel.id)

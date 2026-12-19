@@ -1,4 +1,5 @@
 import Foundation
+import Navigation
 import XCTest
 @testable import Iris
 

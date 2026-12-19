@@ -5,12 +5,14 @@
 //  Created by Nityananda Zbil on 05.03.24.
 //
 
+import APIClient
 import Common
 import Extensions
 import Navigation
 import SharedModels
 import SharedServices
 import SwiftUI
+import SwiftyBeaver
 import UserStore
 
 @MainActor
@@ -34,7 +36,7 @@ final class ConversationPathViewModel {
             if let conversation = conversations.first(where: { $0.id == path.id }) {
                 return .success(conversation)
             } else {
-                return .failure(UserFacingError(title: R.string.localizable.conversationNotLoaded()))
+                return .failure(UserFacingError(title: String(localized: .conversationNotLoaded)))
             }
         }
     }
@@ -60,9 +62,12 @@ final class ThreadPathViewModel {
     var message: DataState<BaseMessage>
 
     @ObservationIgnored private(set) var socketTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var reconnectTask: Task<Void, Never>?
+    @ObservationIgnored private var socketSubscription: SocketSubscription?
     private let loader: MessageLoader
-    /// Counts deletions of the shown message, so a load that started before a deletion cannot restore it.
-    private var deletions = 0
+    /// Increases when a load starts or the shown message is deleted, so that only the latest load shows its result and
+    /// a load that started before a deletion cannot restore the message.
+    private var loadGeneration = 0
 
     init(path: ThreadPath,
          loader: @escaping MessageLoader = MessagesServiceFactory.shared.getMessage(with:for:and:),
@@ -73,18 +78,21 @@ final class ThreadPathViewModel {
 
         if subscribeToSocket {
             subscribeToUpdates()
+            listen(toConnectionEvents: SocketConnectionHandler.shared.connectionEvents())
         }
     }
 
     deinit {
         socketTask?.cancel()
+        reconnectTask?.cancel()
     }
 
     @MainActor
     func loadMessage() async {
-        let deletionsBeforeLoading = deletions
+        loadGeneration += 1
+        let generation = loadGeneration
         let result = await loader(path.postId, path.coursePath.id, path.conversation.id)
-        guard deletions == deletionsBeforeLoading else {
+        guard generation == loadGeneration else {
             return
         }
         // Assigning directly does not work due to BaseMessage and Message not being the same
@@ -98,6 +106,42 @@ final class ThreadPathViewModel {
         }
     }
 
+    /// Loads the message with its answers again after every reconnect reported by `events`, until the stream ends,
+    /// because answers, edits and deletions sent while the websocket was down never arrive.
+    func listen(toConnectionEvents events: AsyncStream<ArtemisStompConnectionEvent>) {
+        reconnectTask?.cancel()
+        reconnectTask = Task { @MainActor [weak self] in
+            for await _ in StompReconnects(events: events) {
+                guard let self else {
+                    return
+                }
+                await reloadMessageSilently()
+            }
+        }
+    }
+
+    /// Replaces the shown message with the server's, keeping it if the request fails, because a reload the user did not
+    /// ask for should not turn the thread into an error. A message that no longer exists becomes unavailable, as on a
+    /// deletion over the websocket.
+    private func reloadMessageSilently() async {
+        loadGeneration += 1
+        let generation = loadGeneration
+        let result = await loader(path.postId, path.coursePath.id, path.conversation.id)
+        guard generation == loadGeneration, message.acceptsReloadResult else {
+            return
+        }
+        switch result {
+        case .loading:
+            break
+        case .failure(let error) where error.isMessageUnavailable:
+            message = .failure(error: error)
+        case .failure(let error):
+            log.error(error)
+        case .done(let response):
+            message = .done(response: response)
+        }
+    }
+
     /// Ensure we receive updates to the displayed message
     private func subscribeToUpdates() {
         let socketConnection = SocketConnectionHandler.shared
@@ -106,9 +150,9 @@ final class ThreadPathViewModel {
         if path.conversation.baseConversation.type == .channel,
            let channel = path.conversation.baseConversation as? Channel,
            channel.isCourseWide == true {
-            socketConnection.subscribeToChannelNotifications(courseId: path.coursePath.id)
+            socketSubscription = socketConnection.subscribeToChannelNotifications(courseId: path.coursePath.id)
         } else if let id = UserSessionFactory.shared.user?.id {
-            socketConnection.subscribeToConversationNotifications(userId: id)
+            socketSubscription = socketConnection.subscribeToConversationNotifications(userId: id)
         }
     }
 
@@ -141,7 +185,7 @@ final class ThreadPathViewModel {
             handle(update: messageWebsocketDTO.post)
         case .delete:
             if messageWebsocketDTO.post.id == path.postId {
-                deletions += 1
+                loadGeneration += 1
                 message = .failure(error: .messageUnavailable)
             }
         default:

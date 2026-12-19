@@ -9,11 +9,11 @@ extension MessageRichTextEditor.Coordinator {
               !parent.document.hasUnsupportedContent else { return nil }
         parent.document.selection = range
         let formats: [(String, String, MessageEditorStyle)] = [
-            (R.string.localizable.bold(), "bold", .bold),
-            (R.string.localizable.italic(), "italic", .italic),
-            (R.string.localizable.underline(), "underline", .underline),
-            (R.string.localizable.strikethrough(), "strikethrough", .strikethrough),
-            (R.string.localizable.inlineCode(), "curlybraces", .code)
+            (String(localized: .bold), "bold", .bold),
+            (String(localized: .italic), "italic", .italic),
+            (String(localized: .underline), "underline", .underline),
+            (String(localized: .strikethrough), "strikethrough", .strikethrough),
+            (String(localized: .inlineCode), "curlybraces", .code)
         ]
         let actions = formats.map { title, icon, style in
             UIAction(title: title, image: UIImage(systemName: icon),
@@ -23,7 +23,7 @@ extension MessageRichTextEditor.Coordinator {
                 self.parent.document.toggle(style)
             }
         }
-        let formatting = UIMenu(title: R.string.localizable.textFormatting(), image: UIImage(systemName: "textformat"), children: actions)
+        let formatting = UIMenu(title: String(localized: .textFormatting), image: UIImage(systemName: "textformat"), children: actions)
         return UIMenu(children: suggestedActions + [formatting])
     }
 }

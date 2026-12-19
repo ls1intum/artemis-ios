@@ -128,7 +128,7 @@ public struct IrisSessionListView: View {
                                             }
                                         }
                                     } label: {
-                                        Label(R.string.localizable.delete(), systemImage: "trash")
+                                        Label(.delete, systemImage: "trash")
                                     }
                                 }
                             }
@@ -159,11 +159,11 @@ public struct IrisSessionListView: View {
                         .scaledToFit()
                         .foregroundStyle(.primary)
                         .frame(width: 80, height: 80)
-                    Text(R.string.localizable.noChats())
+                    Text(.noChats)
                         .font(.headline)
                 }
             } description: {
-                Text(R.string.localizable.noChatsDescription())
+                Text(.noChatsDescription)
             }
         }
     }
@@ -187,8 +187,8 @@ private struct AiConsentView: View {
 
     private var message: String {
         selection == .noAI
-            ? R.string.localizable.irisAiUsageDeclined()
-            : R.string.localizable.irisAiUsageNotChosen()
+            ? String(localized: .irisAiUsageDeclined)
+            : String(localized: .irisAiUsageNotChosen)
     }
 
     var body: some View {
@@ -213,14 +213,14 @@ private struct AiConsentView: View {
     /// Breadcrumb to the AI setting; the last segment is a button that opens it directly.
     private var settingsPath: some View {
         HStack(spacing: .s) {
-            segment(R.string.localizable.irisAiSettingsPathDashboard())
+            segment(String(localized: .irisAiSettingsPathDashboard))
             arrow
-            segment(R.string.localizable.irisAiSettingsPathAccount())
+            segment(String(localized: .irisAiSettingsPathAccount))
             arrow
             Button {
                 showSettings = true
             } label: {
-                Text(R.string.localizable.irisAiSettingsPathDestination())
+                Text(.irisAiSettingsPathDestination)
                     .fontWeight(.semibold)
                     .foregroundStyle(Color.Artemis.artemisBlue)
             }
@@ -251,7 +251,7 @@ private struct IrisSessionRowView: View {
                 .frame(width: 28)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(session.title ?? R.string.localizable.newChat())
+                Text(session.title ?? String(localized: .newChat))
                     .lineLimit(1)
 
                 if let entityName = session.entityName {

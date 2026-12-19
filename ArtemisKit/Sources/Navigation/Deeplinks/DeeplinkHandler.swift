@@ -8,6 +8,7 @@
 
 import Common
 import Foundation
+import SwiftyBeaver
 import UserStore
 
 protocol Deeplink {
@@ -105,6 +106,16 @@ public class DeeplinkHandler {
         handler.handle(with: navigationController)
 
         return true
+    }
+
+    /// Whether `communication` is on screen, so that a notification about it needs no banner.
+    @MainActor
+    public func isShowing(_ communication: VisibleCommunication) -> Bool {
+        navigationController?.isShowing(communication) ?? false
+    }
+
+    public func isReading(conversationId: Int64) -> Bool {
+        navigationController?.isReading(conversationId: conversationId) ?? false
     }
 
     private func buildHandler(from url: URL) -> Deeplink? {

@@ -25,11 +25,11 @@ struct MessageAttachmentSheet: View {
                 QuickLookController(url: fileUrl)
                     .background(Color(uiColor: .secondarySystemBackground))
             }
-            .navigationTitle(R.string.localizable.attachment())
+            .navigationTitle(.attachment)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(R.string.localizable.done()) {
+                    Button(.done) {
                         dismiss()
                     }
                 }

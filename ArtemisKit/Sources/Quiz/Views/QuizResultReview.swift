@@ -45,7 +45,7 @@ public struct QuizResultReview: View {
                     }
                     if let explanation = QuizReviewQuestionContent(question).explanation, !explanation.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(R.string.localizable.explanation()).font(.headline)
+                            Text(.explanation).font(.headline)
                             QuizMarkdownText(explanation)
                         }.padding(.horizontal)
                     }

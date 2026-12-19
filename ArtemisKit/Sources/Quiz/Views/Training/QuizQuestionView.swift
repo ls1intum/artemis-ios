@@ -13,9 +13,9 @@ struct QuizQuestionView: View {
                 questionBody
                 if viewModel.phase == .uncertain {
                     VStack(alignment: .leading, spacing: .s) {
-                        Label(R.string.localizable.trainingUncertainTitle(), systemImage: "exclamationmark.triangle")
+                        Label(.trainingUncertainTitle, systemImage: "exclamationmark.triangle")
                             .font(.headline)
-                        Text(R.string.localizable.trainingUncertainInfo())
+                        Text(.trainingUncertainInfo)
                     }
                     .padding(.horizontal)
                     .accessibilityElement(children: .combine)
@@ -34,12 +34,12 @@ struct QuizQuestionView: View {
         .toolbar {
             if viewModel.phase == .uncertain {
                 ToolbarItem(placement: .bottomBar) {
-                    Button(R.string.localizable.trainingUncertainRetry()) { Task { await viewModel.retrySubmission() } }
+                    Button(.trainingUncertainRetry) { Task { await viewModel.retrySubmission() } }
                         .buttonStyle(.glassProminent)
                 }
             } else if viewModel.hasSubmitted {
                 ToolbarItem(placement: .bottomBar) {
-                    Button(R.string.localizable.nextQuestion()) { Task { await viewModel.advance() } }
+                    Button(.nextQuestion) { Task { await viewModel.advance() } }
                         .buttonStyle(.glassProminent)
                 }
             }
@@ -47,24 +47,16 @@ struct QuizQuestionView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: .s) {
-            Text(R.string.localizable.trainingAnsweredCount(viewModel.confirmedCount))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            HStack(alignment: .top) {
-                if let title {
-                    Text(title)
-                        .font(.title2.bold())
-                        .accessibilityAddTraits(.isHeader)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                if let hint {
-                    HintButton(hint: hint)
-                }
+        HStack(alignment: .top) {
+            if let title {
+                Text(title)
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Text(question.isRated == true ? R.string.localizable.trainingRated() : R.string.localizable.trainingPractice())
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            if let hint {
+                HintButton(hint: hint)
+            }
         }
         .padding(.horizontal)
     }
@@ -72,16 +64,16 @@ struct QuizQuestionView: View {
     private var evaluation: some View {
         VStack(alignment: .leading, spacing: .s) {
             if let score = viewModel.currentScore {
-                Text(R.string.localizable.trainingScore(viewModel.formattedPoints(score.reached),
-                                                        viewModel.formattedPoints(score.total)))
+                Text(String(localized: .trainingScore(viewModel.formattedPoints(score.reached),
+                                                      viewModel.formattedPoints(score.total))))
                     .font(.headline)
                     .monospacedDigit()
             } else {
-                Text(R.string.localizable.trainingScoreUnknown())
+                Text(.trainingScoreUnknown)
                     .foregroundStyle(.secondary)
             }
             if let explanation = QuizReviewQuestionContent(question.quizQuestionWithSolutionDTO).explanation, !explanation.isEmpty {
-                Text(R.string.localizable.explanation())
+                Text(.explanation)
                     .font(.headline)
                 QuizMarkdownText(explanation)
             }
@@ -105,10 +97,10 @@ struct QuizQuestionView: View {
                 }
             }
         } else {
-            Text(R.string.localizable.trainingUnsupported())
+            Text(.trainingUnsupported)
                 .padding(.horizontal)
             if viewModel.phase == .answering {
-                Button(R.string.localizable.skip()) { Task { await viewModel.skip() } }
+                Button(.skip) { Task { await viewModel.skip() } }
                     .padding(.horizontal)
             }
         }

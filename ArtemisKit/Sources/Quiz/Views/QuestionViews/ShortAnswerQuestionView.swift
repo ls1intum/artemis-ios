@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 07.06.26.
 //
 
+import DesignLibrary
 import SharedModels
 import SwiftUI
 
@@ -61,7 +62,7 @@ struct ShortAnswerQuestionView: View {
                             .padding(.vertical, 8).padding(.leading, 8).padding(.trailing, 40)
                             .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 8))
                     } else {
-                TextField(R.string.localizable.shortAnswerInput("\(inputNumber(of: spot))"), text: textBinding(for: spot))
+                TextField(String(localized: .shortAnswerInput("\(inputNumber(of: spot))")), text: textBinding(for: spot))
                     .disabled(viewModel.locksAnswerEditing)
                     .focused($focus, equals: segment)
                     .textFieldStyle(.roundedBorder)
@@ -89,7 +90,7 @@ struct ShortAnswerQuestionView: View {
                 if viewModel.hasSubmitted,
                    let solutions = solutions(for: spot),
                    !solutions.contains(textBinding(for: spot).wrappedValue) {
-                    GroupBox(R.string.localizable.solution() + ":") {
+                    GroupBox(String(localized: .solution) + ":") {
                         VStack(alignment: .leading) {
                             ForEach(solutions, id: \.self) { solution in
                                 Text(solution)

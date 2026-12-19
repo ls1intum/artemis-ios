@@ -36,11 +36,11 @@ public struct ExerciseDetailView: View {
                             viewModel.showQuizParticipation = true
                         } label: {
                             if quiz.canStartLiveQuiz {
-                                Label(R.string.localizable.startExercise(), systemImage: "play.fill")
+                                Label(.startExercise, systemImage: "play.fill")
                             } else if quiz.canResumeQuiz {
-                                Label(R.string.localizable.openExercise(), systemImage: "play.fill")
+                                Label(.openExercise, systemImage: "play.fill")
                             } else {
-                                Label(R.string.localizable.startPractice(), systemImage: "memories")
+                                Label(.startPractice, systemImage: "memories")
                             }
                         }
                         .buttonStyle(.borderedProminent)
@@ -52,7 +52,7 @@ public struct ExerciseDetailView: View {
                         Button {
                             viewModel.showTextParticipation = true
                         } label: {
-                            Label(viewModel.participationId == nil ? R.string.localizable.startExercise() : R.string.localizable.openExercise(),
+                            Label(viewModel.participationId == nil ? String(localized: .startExercise) : String(localized: .openExercise),
                                   systemImage: "square.and.pencil")
                         }
                         .buttonStyle(.borderedProminent)
@@ -84,11 +84,12 @@ public struct ExerciseDetailView: View {
             }
             .sheet(isPresented: $viewModel.showQuizParticipation) {
                 Task {
-                    await viewModel.refreshExercise()
+                    await viewModel.participationDidEnd()
                 }
             } content: {
                 if case .quiz(let quiz) = exercise {
                     QuizParticipationView(exercise: quiz, courseId: viewModel.courseId)
+                        .handlesContentLinks()
                 }
             }
         }
@@ -105,23 +106,34 @@ public struct ExerciseDetailView: View {
         .navigationDestination(isPresented: $viewModel.showTextParticipation) {
             TextExerciseEntryView(exerciseId: viewModel.exerciseId, participationId: $viewModel.participationId)
         }
+        .onChange(of: viewModel.showTextParticipation) { oldValue, newValue in
+            if oldValue && !newValue {
+                Task {
+                    await viewModel.participationDidEnd()
+                }
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
     }
 }
 
 public extension ExerciseDetailView {
-    init(course: CourseForOverviewDTO, exercise: Exercise) {
+    /// `participationDidChange` is called after the student left the participation of the exercise, so that the list
+    /// of exercises that opened this view can show the new participation.
+    init(course: CourseForOverviewDTO, exercise: Exercise, participationDidChange: @escaping @MainActor () async -> Void = {}) {
         self.init(viewModel: ExerciseDetailViewModel(
             courseId: course.id,
             exerciseId: exercise.id,
-            exercise: .done(response: exercise)))
+            exercise: .done(response: exercise),
+            participationDidChange: participationDidChange))
     }
 
-    init(courseId: Int, exerciseId: Int) {
+    init(courseId: Int, exerciseId: Int, participationDidChange: @escaping @MainActor () async -> Void = {}) {
         self.init(viewModel: ExerciseDetailViewModel(
             courseId: courseId,
             exerciseId: exerciseId,
-            exercise: .loading))
+            exercise: .loading,
+            participationDidChange: participationDidChange))
     }
 }
 
@@ -134,7 +146,7 @@ private extension ExerciseDetailView {
                 NavigationLink {
                     ResultReviewPage(references: references)
                 } label: {
-                    Text(R.string.localizable.reviewTitle())
+                    Text(.reviewTitle)
                 }
                 .buttonStyle(ArtemisButton())
             }
@@ -144,7 +156,7 @@ private extension ExerciseDetailView {
 
     @ViewBuilder var hint: some View {
         if !viewModel.isExerciseParticipationAvailable {
-            ArtemisHintBox(text: R.string.localizable.exerciseParticipationHint(), hintType: .info)
+            ArtemisHintBox(text: String(localized: .exerciseParticipationHint), hintType: .info)
                 .padding(.horizontal, .m)
         }
     }
@@ -155,7 +167,7 @@ private extension ExerciseDetailView {
         // Communication
         if let channel = viewModel.channel.value {
             HStack {
-                Text(R.string.localizable.communication() + ":")
+                Text(String(localized: .communication) + ":")
                     .bold()
                 Spacer()
                 Button {

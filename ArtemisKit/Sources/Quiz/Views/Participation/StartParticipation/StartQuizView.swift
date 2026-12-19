@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 13.07.26.
 //
 
+import SharedModels
 import SwiftUI
 
 struct StartQuizView: View {
@@ -22,7 +23,7 @@ struct StartQuizView: View {
         case .individual:
             StartBatchView(isIndividual: true)
         default:
-            Text(R.string.localizable.unknownQuizType())
+            Text(.unknownQuizType)
         }
     }
 }

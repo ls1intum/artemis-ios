@@ -4,16 +4,18 @@ import Foundation
 import SharedModels
 @testable import Messages
 
-/// Answers the message pages and forwarded previews a test provides, and nothing else.
+/// Answers the message pages, forwarded previews and conversations a test provides, and nothing else.
 struct ReconcileMessagesService: MessagesService {
     let pages: @Sendable (Int) async -> DataState<[Message]>
     let forwarded: DataState<[ForwardedMessagesGroupDTO]>
+    var conversations: @Sendable () async -> DataState<[Conversation]> = { .loading }
 
-    func getConversations(for courseId: Int) async -> DataState<[Conversation]> { .loading }
+    func getConversations(for courseId: Int) async -> DataState<[Conversation]> { await conversations() }
     func updateIsConversationFavorite(for courseId: Int, and conversationId: Int64, isFavorite: Bool) async -> NetworkResponse { .loading }
     func updateIsConversationMuted(for courseId: Int, and conversationId: Int64, isMuted: Bool) async -> NetworkResponse { .loading }
     func updateIsConversationHidden(for courseId: Int, and conversationId: Int64, isHidden: Bool) async -> NetworkResponse { .loading }
     func markConversationAsRead(for courseId: Int, and conversationId: Int64) async -> NetworkResponse { .loading }
+    func markMessageAsUnread(for courseId: Int, conversationId: Int64, messageId: Int64) async -> NetworkResponse { .loading }
     func markAllConversationsAsRead(for courseId: Int) async -> NetworkResponse { .loading }
     func grantChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
     func revokeChannelModeratorRole(for courseId: Int, channelId: Int64, usernames: [String]) async -> NetworkResponse { .loading }

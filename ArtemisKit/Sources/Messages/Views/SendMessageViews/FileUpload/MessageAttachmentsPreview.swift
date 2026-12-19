@@ -1,3 +1,4 @@
+import DesignLibrary
 import SwiftUI
 
 struct MessageAttachmentsPreview: View {
@@ -18,16 +19,16 @@ struct MessageAttachmentsPreview: View {
                 }
             }
             .contentMargins(.horizontal, .l, for: .scrollContent)
-            .alert(R.string.localizable.renameAttachment(), isPresented: Binding(
+            .alert(String(localized: .renameAttachment), isPresented: Binding(
                 get: { renamingAttachment != nil },
                 set: { if !$0 { renamingAttachment = nil } }
             )) {
-                TextField(R.string.localizable.attachmentName(), text: $attachmentName)
+                TextField(String(localized: .attachmentName), text: $attachmentName)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                Button(R.string.localizable.cancel(), role: .cancel) { renamingAttachment = nil }
+                Button(.cancel, role: .cancel) { renamingAttachment = nil }
                 if let attachment = renamingAttachment {
-                    Button(R.string.localizable.renameAttachment()) {
+                    Button(.renameAttachment) {
                         viewModel.editor.renameAttachment(attachment, to: attachmentName)
                         renamingAttachment = nil
                     }
@@ -49,10 +50,10 @@ private struct MessageAttachmentThumbnail: View {
     var body: some View {
         Menu {
             if attachment.isImage, image != nil {
-                Button(R.string.localizable.previewAttachment(), systemImage: "eye") { showPreview = true }
+                Button(.previewAttachment, systemImage: "eye") { showPreview = true }
             }
-            Button(R.string.localizable.renameAttachment(), systemImage: "pencil", action: rename)
-            Button(R.string.localizable.removeAttachment(), systemImage: "minus.circle", role: .destructive) {
+            Button(.renameAttachment, systemImage: "pencil", action: rename)
+            Button(.removeAttachment, systemImage: "minus.circle", role: .destructive) {
                 viewModel.editor.removeAttachment(attachment)
             }
         } label: {
@@ -89,7 +90,7 @@ private struct MessageAttachmentThumbnail: View {
                         .navigationTitle(attachment.name)
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
-                                Button(R.string.localizable.done()) { showPreview = false }
+                                Button(.done) { showPreview = false }
                             }
                         }
                 }

@@ -5,6 +5,8 @@
 //  Created by Nityananda Zbil on 25.03.24.
 //
 
+import Common
+import DesignLibrary
 import Foundation
 import Navigation
 import SharedModels
@@ -17,9 +19,6 @@ final class MessageCellModel {
     let course: CourseForOverviewDTO
 
     let conversationPath: ConversationPath?
-    let isHeaderVisible: Bool
-    let roundBottomCorners: Bool
-    let retryButtonAction: (() -> Void)?
 
     var showReactionsPopover = false
     var isDetectingLongPress = false
@@ -33,17 +32,11 @@ final class MessageCellModel {
     init(
         course: CourseForOverviewDTO,
         conversationPath: ConversationPath?,
-        isHeaderVisible: Bool,
-        roundBottomCorners: Bool,
-        retryButtonAction: (() -> Void)?,
         messagesService: MessagesService = MessagesServiceFactory.shared,
         userSession: UserSession = UserSessionFactory.shared
     ) {
         self.course = course
         self.conversationPath = conversationPath
-        self.isHeaderVisible = isHeaderVisible
-        self.roundBottomCorners = roundBottomCorners
-        self.retryButtonAction = retryButtonAction
         self.messagesService = messagesService
         self.userSession = userSession
     }
@@ -58,12 +51,6 @@ extension MessageCellModel {
         }
 
         return lastReadDate < creationDate && userSession.user?.id != authorId
-    }
-
-    func roundedCorners(isSelected: Bool) -> RectangleCornerRadii {
-        let top: CGFloat = isHeaderVisible || isSelected ? .m : 0
-        let bottom: CGFloat = roundBottomCorners || isSelected ? .m : 0
-        return .init(topLeading: top, bottomLeading: bottom, bottomTrailing: bottom, topTrailing: top)
     }
 
     // MARK: Navigation

@@ -32,8 +32,8 @@ struct ExerciseOverviewChipsRow: View {
     @ViewBuilder private var gridChips: some View {
         // Points Chip
         let maxPoints = exercise.baseExercise.maxPoints
-        TwoLineChip(title: R.string.localizable.pointsTitle()) {
-            Text(R.string.localizable.points(score, maxPoints?.clean ?? "0"))
+        TwoLineChip(title: String(localized: .pointsTitle)) {
+            Text(String(localized: .points(score, maxPoints?.clean ?? "0")))
         }
 
         // Submission Chip
@@ -46,8 +46,8 @@ struct ExerciseOverviewChipsRow: View {
             : due.mediumDateShortTime
 
             let title = remaining > 0
-            ? R.string.localizable.submissionDueTitle()
-            : R.string.localizable.submissionClosedTitle()
+            ? String(localized: .submissionDueTitle)
+            : String(localized: .submissionClosedTitle)
 
             TwoLineChip(title: title) {
                 Text(value)
@@ -56,13 +56,13 @@ struct ExerciseOverviewChipsRow: View {
         }
 
         // Status Chip
-        TwoLineChip(title: R.string.localizable.statusTitle()) {
+        TwoLineChip(title: String(localized: .statusTitle)) {
             SubmissionResultStatusView(exercise: exercise, length: .short)
         }
 
         // Difficulty Chip
         if let difficulty = exercise.baseExercise.difficulty {
-            TwoLineChip(title: R.string.localizable.difficultyTitle()) {
+            TwoLineChip(title: String(localized: .difficultyTitle)) {
                 DifficultyBar(difficulty: difficulty)
             }
         }
@@ -81,7 +81,7 @@ struct ExerciseOverviewChipsRow: View {
             // 1. Not released
             if let release = exercise.baseExercise.releaseDate, release > .now {
                 badges.append(
-                    AnyView(Chip(text: R.string.localizable.notReleased(),
+                    AnyView(Chip(text: String(localized: .notReleased),
                                  backgroundColor: Color.Artemis.badgeWarningColor, padding: .s))
                 )
             }
@@ -115,7 +115,7 @@ struct ExerciseOverviewChipsRow: View {
             return badges
         }()
         if !specialBadges.isEmpty {
-            TwoLineChip(title: R.string.localizable.categoryTitle(), lineLimit: nil) {
+            TwoLineChip(title: String(localized: .categoryTitle), lineLimit: nil) {
                 FlowLayout(spacing: .xs) {
                     ForEach(Array(specialBadges.enumerated()), id: \.offset) { _, view in
                         view
@@ -133,12 +133,12 @@ struct ExerciseOverviewChipsRow: View {
     @ViewBuilder private var quizChips: some View {
         if case let .quiz(exercise) = exercise {
             if let duration = exercise.duration {
-                TwoLineChip(title: R.string.localizable.durationTitle()) {
+                TwoLineChip(title: String(localized: .durationTitle)) {
                     Text(Measurement(value: Double(duration) / 60, unit: UnitDuration.minutes), format: .measurement(width: .wide))
                 }
             }
             if let mode = exercise.quizMode {
-                TwoLineChip(title: R.string.localizable.quizModeTitle()) {
+                TwoLineChip(title: String(localized: .quizModeTitle)) {
                     Text(mode.rawValue.capitalized)
                 }
             }

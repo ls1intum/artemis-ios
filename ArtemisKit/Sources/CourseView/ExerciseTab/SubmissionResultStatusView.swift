@@ -5,6 +5,8 @@
 //  Created by Sven Andabaka on 20.03.23.
 //
 
+import Common
+import DesignLibrary
 import SwiftUI
 import SharedModels
 
@@ -65,39 +67,39 @@ struct SubmissionResultStatusView: View {
            exercise.baseExercise.studentAssignedTeamIdComputed ?? false,
            exercise.baseExercise.studentAssignedTeamId == nil {
             result.append(length == .full
-                          ? R.string.localizable.userNotAssignedToTeam()
-                          : R.string.localizable.userNotAssignedToTeamShort())
+                          ? String(localized: .userNotAssignedToTeam)
+                          : String(localized: .userNotAssignedToTeamShort))
         }
         if isUninitialized {
             result.append( length == .full
-                           ? R.string.localizable.userNotStartedExercise()
-                           : R.string.localizable.notYetStarted())
+                           ? String(localized: .userNotStartedExercise)
+                           : String(localized: .notYetStarted))
         }
         if exerciseMissedDeadline {
             result.append(length == .full
-                          ? R.string.localizable.exerciseMissedDeadline()
-                          : R.string.localizable.exerciseMissedDeadlineShort())
+                          ? String(localized: .exerciseMissedDeadline)
+                          : String(localized: .exerciseMissedDeadlineShort))
         }
         if notSubmitted {
             result.append(length == .full
-                          ? R.string.localizable.exerciseNotSubmitted()
+                          ? String(localized: .exerciseNotSubmitted)
                           : "–")
         }
         if studentParticipation?.initializationState == .finished {
             result.append(length == .full
-                          ? R.string.localizable.userSubmitted()
-                          : R.string.localizable.userSubmittedShort())
+                          ? String(localized: .userSubmitted)
+                          : String(localized: .userSubmittedShort))
         }
         if studentParticipation?.initializationState == .initialized,
            case .quiz = exercise {
             result.append(length == .full
-                          ? R.string.localizable.userParticipating()
-                          : R.string.localizable.userParticipatingShort())
+                          ? String(localized: .userParticipating)
+                          : String(localized: .userParticipatingShort))
         }
         if quizNotStarted {
             result.append(length == .full
-                          ? R.string.localizable.quizNotStarted()
-                          : R.string.localizable.notYetStarted())
+                          ? String(localized: .quizNotStarted)
+                          : String(localized: .notYetStarted))
         }
         return length == .full ? result : (result.first.map { [$0] } ?? [])
     }

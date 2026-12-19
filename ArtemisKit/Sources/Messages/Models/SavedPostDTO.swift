@@ -41,11 +41,11 @@ enum SavedPostStatus: String, Codable, FilterPicker {
     var displayName: String {
         switch self {
         case .inProgress:
-            R.string.localizable.inProgress()
+            String(localized: .inProgress)
         case .completed:
-            R.string.localizable.completed()
+            String(localized: .completed)
         case .archived:
-            R.string.localizable.archivedSection()
+            String(localized: .archivedSection)
         }
     }
 

@@ -18,7 +18,7 @@ struct IrisCitedText: View {
                         FaqPathView(path: presentedFaq)
                             .toolbar {
                                 ToolbarItem(placement: .cancellationAction) {
-                                    Button(R.string.localizable.close(), systemImage: "xmark") {
+                                    Button(.close, systemImage: "xmark") {
                                         self.presentedFaq = nil
                                     }
                                     .labelStyle(.iconOnly)
@@ -34,12 +34,12 @@ struct IrisCitedText: View {
         let additional = citations.dropFirst().map { inlineAction($0) }
         let group: MarkdownInlineAction.Group? = additional.isEmpty ? nil : .init(
             additionalActions: additional,
-            badge: R.string.localizable.citationAdditionalCount(additional.count),
-            accessibilityLabel: R.string.localizable.citationGroupAccessibilityLabel(title(of: first), additional.count),
-            previousTitle: R.string.localizable.citationPrevious(),
-            nextTitle: R.string.localizable.citationNext(),
-            openTitle: R.string.localizable.citationOpenSource()
-        ) { R.string.localizable.citationPosition($0, $1) }
+            badge: String(localized: .citationAdditionalCount(additional.count)),
+            accessibilityLabel: String(localized: .citationGroupAccessibilityLabel(title(of: first), additional.count)),
+            previousTitle: String(localized: .citationPrevious),
+            nextTitle: String(localized: .citationNext),
+            openTitle: String(localized: .citationOpenSource)
+        ) { String(localized: .citationPosition($0, $1)) }
         return inlineAction(first, group: group)
     }
 
@@ -47,7 +47,7 @@ struct IrisCitedText: View {
         // Like the web client, only lecture citations carry metadata. An FAQ id may equal a lecture unit id.
         let metadata = citation.kind == .faq ? nil : Int(citation.entityId).flatMap { viewModel.citations[$0] }
         return MarkdownInlineAction(title: title(of: citation), systemImage: citation.kind.symbol, summary: summary(of: citation, metadata: metadata),
-                                    summaryActionTitle: R.string.localizable.citationShowSummary(),
+                                    summaryActionTitle: String(localized: .citationShowSummary),
                                     open: openAction(citation, metadata: metadata), group: group)
     }
 
@@ -56,8 +56,8 @@ struct IrisCitedText: View {
         guard !citation.summary.isEmpty else { return "" }
         let unit = metadata?.lectureUnitTitle.trimmingCharacters(in: .whitespaces) ?? ""
         let lecture = metadata?.lectureTitle.trimmingCharacters(in: .whitespaces) ?? ""
-        let details = [unit.isEmpty ? nil : R.string.localizable.citationUnit(unit),
-                       lecture.isEmpty ? nil : R.string.localizable.citationLecture(lecture)].compactMap(\.self)
+        let details = [unit.isEmpty ? nil : String(localized: .citationUnit(unit)),
+                       lecture.isEmpty ? nil : String(localized: .citationLecture(lecture))].compactMap(\.self)
         return details.isEmpty ? citation.summary : citation.summary + "\n\n" + details.joined(separator: "\n")
     }
 
@@ -91,8 +91,8 @@ struct IrisCitedText: View {
 
     private func fallbackTitle(_ kind: IrisCitation.Kind) -> String {
         switch kind {
-        case .faq: R.string.localizable.citationFaq()
-        case .slide, .video, .source: R.string.localizable.citationSource()
+        case .faq: String(localized: .citationFaq)
+        case .slide, .video, .source: String(localized: .citationSource)
         }
     }
 }

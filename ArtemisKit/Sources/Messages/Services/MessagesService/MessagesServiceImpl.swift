@@ -125,6 +125,35 @@ struct MessagesServiceImpl: MessagesService {
         }
     }
 
+    struct MarkMessageAsUnreadRequest: APIRequest {
+        typealias Response = RawResponse
+
+        let courseId: Int
+        let conversationId: Int64
+        let messageId: Int64
+
+        var method: HTTPMethod {
+            return .patch
+        }
+
+        var resourceName: String {
+            return "api/communication/courses/\(courseId)/conversations/\(conversationId)/messages/\(messageId)/mark-as-unread"
+        }
+    }
+
+    func markMessageAsUnread(for courseId: Int, conversationId: Int64, messageId: Int64) async -> NetworkResponse {
+        let result = await client.sendRequest(
+            MarkMessageAsUnreadRequest(courseId: courseId, conversationId: conversationId, messageId: messageId)
+        )
+
+        switch result {
+        case .success:
+            return .success
+        case let .failure(error):
+            return .failure(error: error)
+        }
+    }
+
     struct UpdateIsConversationHiddenRequest: APIRequest {
         typealias Response = RawResponse
 
@@ -377,7 +406,7 @@ struct MessagesServiceImpl: MessagesService {
            // Check file size limit
            let maxFileSize = 5 * 1024 * 1024
            if file.count > maxFileSize {
-               return .failure(error: .init(title: R.string.localizable.fileTooBigToUpload()))
+               return .failure(error: .init(title: String(localized: .fileTooBigToUpload)))
            }
 
            var request = MultipartFormDataRequest(path: "api/core/files/courses/\(courseId)/conversations/\(conversationId)")
@@ -1038,7 +1067,7 @@ struct MessagesServiceImpl: MessagesService {
 
     func editConversation(for courseId: Int, conversation: Conversation, newName: String?, newTopic: String?, newDescription: String?) async -> DataState<Conversation> {
         guard let typePath = conversation.baseConversation.type.path else {
-            return .failure(error: UserFacingError(title: R.string.localizable.unsupportedConversationType()))
+            return .failure(error: UserFacingError(title: String(localized: .unsupportedConversationType)))
         }
 
         let result = await client.sendRequest(

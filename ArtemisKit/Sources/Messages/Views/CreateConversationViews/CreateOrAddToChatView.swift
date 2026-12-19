@@ -5,6 +5,7 @@
 //  Created by Sven Andabaka on 23.04.23.
 //
 
+import Common
 import SwiftUI
 import SharedModels
 import DesignLibrary
@@ -30,7 +31,7 @@ struct CreateOrAddToChatView: View {
         NavigationStack {
             VStack(alignment: .leading) {
                 selectedUsers
-                TextField(R.string.localizable.searchUsersLabel(), text: $viewModel.searchText)
+                TextField(String(localized: .searchUsersLabel), text: $viewModel.searchText)
                     .textFieldStyle(.roundedBorder)
                     .focused($focused)
                     .padding(.horizontal, .l)
@@ -86,14 +87,14 @@ private extension CreateOrAddToChatView {
     var navigationTitle: String {
         switch configuration {
         case .createChat:
-            return R.string.localizable.newConversationTitle()
+            return String(localized: .newConversationTitle)
         case .addToChat:
             return ""
         }
     }
 
     var saveButtonLabel: LocalizedStringKey {
-        "\(R.string.localizable.addUserButtonLabelPrefix()) ^[\(viewModel.selectedUsers.count) \(R.string.localizable.addUserButtonLabelSuffix())](inflect:true)"
+        "\(String(localized: .addUserButtonLabelPrefix)) ^[\(viewModel.selectedUsers.count) \(String(localized: .addUserButtonLabelSuffix))](inflect:true)"
     }
 
     var selectedUsers: some View {
@@ -128,7 +129,7 @@ private extension CreateOrAddToChatView {
             await viewModel.loadUsers()
         } content: { users in
             if viewModel.searchText.count < 3 {
-                ContentUnavailableView(R.string.localizable.enterAtLeast3Characters(),
+                ContentUnavailableView(String(localized: .enterAtLeast3Characters),
                                        systemImage: "magnifyingglass")
             } else {
                 List {
@@ -147,7 +148,7 @@ private extension CreateOrAddToChatView {
                         }
                     }
                     if displayedUsers.isEmpty {
-                        ContentUnavailableView(R.string.localizable.noMatchingUsers(),
+                        ContentUnavailableView(String(localized: .noMatchingUsers),
                                                systemImage: "person.slash.fill")
                     }
                 }

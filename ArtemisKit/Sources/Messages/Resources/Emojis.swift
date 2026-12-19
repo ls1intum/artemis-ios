@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 20.03.25.
 //
 
+import Foundation
 import Smile
 
 /// Adds support for emojis unavailable in Smile.
@@ -72,15 +73,15 @@ extension Emojis {
 
         var title: String {
             switch self {
-            case .smileys: R.string.localizable.emojiCategorySmileys()
-            case .people: R.string.localizable.emojiCategoryPeople()
-            case .nature: R.string.localizable.emojiCategoryNature()
-            case .food: R.string.localizable.emojiCategoryFood()
-            case .travel: R.string.localizable.emojiCategoryTravel()
-            case .activities: R.string.localizable.emojiCategoryActivities()
-            case .objects: R.string.localizable.emojiCategoryObjects()
-            case .symbols: R.string.localizable.emojiCategorySymbols()
-            case .flags: R.string.localizable.emojiCategoryFlags()
+            case .smileys: String(localized: .emojiCategorySmileys)
+            case .people: String(localized: .emojiCategoryPeople)
+            case .nature: String(localized: .emojiCategoryNature)
+            case .food: String(localized: .emojiCategoryFood)
+            case .travel: String(localized: .emojiCategoryTravel)
+            case .activities: String(localized: .emojiCategoryActivities)
+            case .objects: String(localized: .emojiCategoryObjects)
+            case .symbols: String(localized: .emojiCategorySymbols)
+            case .flags: String(localized: .emojiCategoryFlags)
             }
         }
     }
