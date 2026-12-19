@@ -20,13 +20,8 @@ struct OfflineMessageOrAnswer: BaseMessage {
 }
 
 extension OfflineMessageOrAnswer {
-    init(_ message: ConversationOfflineMessageModel) {
+    init(_ message: some QueuedMessage) {
         self.creationDate = message.date
         self.content = message.text
-    }
-
-    init(_ answer: MessageOfflineAnswerModel) {
-        self.creationDate = answer.date
-        self.content = answer.text
     }
 }

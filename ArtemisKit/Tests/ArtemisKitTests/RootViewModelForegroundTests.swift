@@ -16,13 +16,30 @@ final class RootViewModelForegroundTests: XCTestCase {
             userSession: SessionStub(),
             accountService: AccountServiceStub(),
             removeNotifications: {},
-            reconnectWebsocket: { reconnects += 1 }
+            reconnectWebsocket: { reconnects += 1 },
+            sendQueuedMessages: {}
         )
         XCTAssertEqual(reconnects, 0)
 
         model.sceneDidBecomeActive()
 
         XCTAssertEqual(reconnects, 1)
+    }
+
+    /// A queued message whose next attempt is due was only sent at the next launch or event.
+    func testBecomingActiveSendsQueuedMessages() {
+        var dispatches = 0
+        let model = RootViewModel(
+            userSession: SessionStub(),
+            accountService: AccountServiceStub(),
+            removeNotifications: {},
+            reconnectWebsocket: {},
+            sendQueuedMessages: { dispatches += 1 }
+        )
+
+        model.sceneDidBecomeActive()
+
+        XCTAssertEqual(dispatches, 1)
     }
 }
 

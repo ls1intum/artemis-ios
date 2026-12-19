@@ -2124,6 +2124,50 @@
         }
       }
     },
+    "queuedMessageFailedBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affected message: %@"
+          }
+        }
+      }
+    },
+    "queuedMessageFailedTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your message has not been sent"
+          }
+        }
+      }
+    },
+    "queuedReplyFailedBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affected reply: %@"
+          }
+        }
+      }
+    },
+    "queuedReplyFailedTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your reply has not been sent"
+          }
+        }
+      }
+    },
     "quote" : {
       "extractionState" : "manual",
       "localizations" : {

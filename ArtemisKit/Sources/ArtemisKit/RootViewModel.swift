@@ -9,6 +9,7 @@
 import APIClient
 import Common
 import Foundation
+import Messages
 import Navigation
 import Observation
 import PushNotifications
@@ -37,6 +38,7 @@ class RootViewModel {
     @ObservationIgnored private let deeplinkHandler: DeeplinkHandler
     private let removeNotifications: @MainActor () -> Void
     private let reconnectWebsocket: @MainActor () -> Void
+    private let sendQueuedMessages: @MainActor () -> Void
 
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
     /// The values of the session that were last handled, so that a change of another value of the session is ignored.
@@ -47,7 +49,8 @@ class RootViewModel {
         accountService: AccountService = AccountServiceFactory.shared,
         deeplinkHandler: DeeplinkHandler? = nil,
         removeNotifications: @escaping @MainActor () -> Void = RootViewModel.removeAllNotifications,
-        reconnectWebsocket: @escaping @MainActor () -> Void = { ArtemisStompClient.shared.reconnectNow() }
+        reconnectWebsocket: @escaping @MainActor () -> Void = { ArtemisStompClient.shared.reconnectNow() },
+        sendQueuedMessages: @escaping @MainActor () -> Void = { QueuedMessageSending.sceneDidBecomeActive() }
     ) {
         self.userSession = userSession
         self.accountService = accountService
@@ -55,6 +58,7 @@ class RootViewModel {
         self.deeplinkHandler = deeplinkHandler ?? .shared
         self.removeNotifications = removeNotifications
         self.reconnectWebsocket = reconnectWebsocket
+        self.sendQueuedMessages = sendQueuedMessages
         self.handledSessionState = SessionState(userSession)
 
         start()
@@ -65,9 +69,11 @@ class RootViewModel {
     }
 
     /// The websocket can wait up to 30 s for its next reconnect while the app was in the background, so it
-    /// connects at once when the app becomes active again.
+    /// connects at once when the app becomes active again. Queued messages that wait for their next attempt are
+    /// sent as well.
     func sceneDidBecomeActive() {
         reconnectWebsocket()
+        sendQueuedMessages()
         Task { await checkFeaturesAndUpdates() }
     }
 

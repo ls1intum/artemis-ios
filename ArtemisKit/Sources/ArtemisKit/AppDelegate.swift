@@ -24,6 +24,11 @@ public class AppDelegate: UIResponder, UIApplicationDelegate {
     var addSessionEndHandler: (@escaping @MainActor @Sendable (UUID) -> Void) -> Void = UserSessionFactory.shared.addSessionEndHandler
     /// Removes the local data of a login session that ended. Replaceable so that tests see what is removed.
     var removeSessionData: @MainActor @Sendable (UUID) -> Void = { MessagesSessionData.removeData(ofEndedSession: $0) }
+    /// Starts sending queued messages at launch. Replaceable so that tests leave the background session and the
+    /// background task scheduler alone.
+    var startQueuedMessageSending: () -> Void = { QueuedMessageSending.applicationDidFinishLaunching() }
+    /// Keeps sending queued messages while the app enters the background. Replaceable for the same reason.
+    var continueQueuedMessageSendingInBackground: () -> Void = { QueuedMessageSending.applicationDidEnterBackground() }
     /// Registers the app for notifications at launch. Replaceable so that tests leave the notification center alone.
     lazy var registerForNotifications: () -> Void = { [weak self] in self?.registerForPushNotifications() }
     /// The login session that notifications are checked against. Replaceable so that tests use a session of their own.
@@ -46,10 +51,25 @@ public class AppDelegate: UIResponder, UIApplicationDelegate {
         // Registered at launch, before any session of this process can end, so the drafts and queued messages of an
         // account never reach the next one.
         addSessionEndHandler(removeSessionData)
+        startQueuedMessageSending()
         return true
     }
 
+    /// The system relaunched the app for finished uploads of queued messages.
+    public func application(_ application: UIApplication,
+                            handleEventsForBackgroundURLSession identifier: String,
+                            completionHandler: @escaping () -> Void) {
+        nonisolated(unsafe) let completionHandler = completionHandler
+        let isHandled = QueuedMessageSending.handleEventsForBackgroundURLSession(identifier: identifier) {
+            completionHandler()
+        }
+        if !isHandled {
+            completionHandler()
+        }
+    }
+
     public func applicationDidEnterBackground(_ application: UIApplication) {
+        continueQueuedMessageSendingInBackground()
         // The user may have cleared notifications in Notification Center, which the badge would still count.
         let badge = notificationBadge
         Task { await badge.update() }

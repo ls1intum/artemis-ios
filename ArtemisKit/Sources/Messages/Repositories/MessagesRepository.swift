@@ -32,7 +32,7 @@ final class MessagesRepository {
         }
     }()
 
-    private let container: ModelContainer
+    let container: ModelContainer
     private let seconds: Int
     private let sessionOwner: SessionOwner?
     private let now: @Sendable () -> Date
@@ -43,7 +43,7 @@ final class MessagesRepository {
                      inMemory: Bool = false,
                      sessionOwner: SessionOwner? = nil,
                      now: @escaping @Sendable () -> Date = { .now }) throws {
-        let configuration = ModelConfiguration(schema: Schema(versionedSchema: SchemaV1.self), isStoredInMemoryOnly: inMemory)
+        let configuration = ModelConfiguration(schema: Schema(versionedSchema: SchemaV2.self), isStoredInMemoryOnly: inMemory)
         if !inMemory {
             try FileManager.default.createDirectory(at: configuration.url.deletingLastPathComponent(), withIntermediateDirectories: true)
         }
@@ -54,7 +54,9 @@ final class MessagesRepository {
          configuration: ModelConfiguration,
          sessionOwner: SessionOwner?,
          now: @escaping @Sendable () -> Date = { .now }) throws {
-        self.container = try ModelContainer(for: Schema(versionedSchema: SchemaV1.self), configurations: configuration)
+        self.container = try ModelContainer(for: Schema(versionedSchema: SchemaV2.self),
+                                            migrationPlan: MessagesMigrationPlan.self,
+                                            configurations: configuration)
         self.seconds = timeoutInSeconds
         self.sessionOwner = sessionOwner
         self.now = now
@@ -160,13 +162,13 @@ extension MessagesRepository {
 
     @discardableResult
     func insertConversationOfflineMessage(
-        host: String, courseId: Int, conversationId: Int, date: Date, text: String
+        host: String, courseId: Int, conversationId: Int, date: Date, text: String, requestData: Data? = nil
     ) throws -> ConversationOfflineMessageModel {
         log.verbose("begin")
         let conversation = try fetchConversation(host: host, courseId: courseId, conversationId: conversationId)
             ?? insertConversation(host: host, courseId: courseId, conversationId: conversationId, messageDraft: "")
         try touch(server: conversation.course?.server)
-        let message = ConversationOfflineMessageModel(conversation: conversation, date: date, text: text)
+        let message = ConversationOfflineMessageModel(conversation: conversation, date: date, text: text, requestData: requestData)
         container.mainContext.insert(message)
         try container.mainContext.save()
         return message
@@ -239,14 +241,15 @@ extension MessagesRepository {
     // swiftlint:disable function_parameter_count
     @discardableResult
     func insertMessageOfflineAnswer(
-        host: String, courseId: Int, conversationId: Int, messageId: Int, date: Date, text: String
+        host: String, courseId: Int, conversationId: Int, messageId: Int, date: Date, text: String, requestData: Data? = nil
     ) throws -> MessageOfflineAnswerModel {
         log.verbose("begin")
         let message = try fetchMessage(host: host, courseId: courseId, conversationId: conversationId, messageId: messageId)
             ?? insertMessage(host: host, courseId: courseId, conversationId: conversationId, messageId: messageId, answerMessageDraft: "")
         try touch(server: message.conversation?.course?.server)
-        let answer = MessageOfflineAnswerModel(message: message, date: date, text: text)
+        let answer = MessageOfflineAnswerModel(message: message, date: date, text: text, requestData: requestData)
         container.mainContext.insert(answer)
+        try container.mainContext.save()
         return answer
     }
     // swiftlint:enable function_parameter_count
@@ -285,11 +288,14 @@ extension MessagesRepository {
     func purge(host: String) throws {
         log.verbose("begin")
         try removeDataOfOtherSessions()
+        // Queued messages and replies wait to be sent, however long the server was not used. Counted before the
+        // enumeration, which must not fetch while it runs.
+        let hasQueuedMessages = try hasQueuedMessages(host: host)
         try container.mainContext.enumerate(FetchDescriptor<ServerModel>()) { server in
             if server.host == host {
                 let date = Calendar.current.date(byAdding: .second, value: seconds, to: server.lastAccessDate) ?? .now
 
-                if date < now() {
+                if date < now(), !hasQueuedMessages {
                     container.mainContext.delete(server)
                 }
             } else {
@@ -333,7 +339,7 @@ extension MessagesRepository {
     }
 
     private func removeAll() throws {
-        for model in SchemaV1.models {
+        for model in SchemaV2.models {
             try delete(model)
         }
         try container.mainContext.save()

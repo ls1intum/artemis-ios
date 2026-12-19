@@ -7,64 +7,48 @@
 
 import Common
 import SharedModels
+import SwiftData
 import SwiftUI
 
-struct ConversationOfflineSection: View {
-    @State var viewModel: ConversationOfflineSectionModel
+/// The queued messages of a conversation, or the queued replies of a thread. The queued message service sends them;
+/// a message that failed finally shows its author and a button to send it again.
+struct ConversationOfflineSection<Queued: QueuedMessage & PersistentModel>: View {
     @Bindable var conversationViewModel: ConversationViewModel
+    let messages: [Queued]
 
     var body: some View {
         Group {
-            MessageCell(
-                conversationViewModel: conversationViewModel,
-                message: Binding.constant(DataState<BaseMessage>.done(response: OfflineMessageOrAnswer(viewModel.message))),
-                conversationPath: nil,
-                isHeaderVisible: viewModel.taskDidFail,
-                roundBottomCorners: true,
-                retryButtonAction: viewModel.retryButtonAction
-            )
-            .onAppear {
-                Task {
-                    await viewModel.sendMessage()
-                }
-            }
-            .onDisappear {
-                viewModel.task?.cancel()
-            }
-            .task {
-                await viewModel.resendAfterReconnects()
-            }
-            ForEach(viewModel.messageQueue) { message in
+            ForEach(messages) { message in
                 MessageCell(
                     conversationViewModel: conversationViewModel,
                     message: Binding.constant(DataState<BaseMessage>.done(response: OfflineMessageOrAnswer(message))),
                     conversationPath: nil,
-                    isHeaderVisible: false,
-                    roundBottomCorners: false
+                    isHeaderVisible: message.hasFailedFinally,
+                    roundBottomCorners: message.hasFailedFinally || message == messages.last,
+                    retryButtonAction: retryButtonAction(of: message)
                 )
             }
         }
         .environment(\.isMessageOffline, true)
     }
-}
 
-extension ConversationOfflineSection {
-    init?(_ conversationViewModel: ConversationViewModel) {
-        if let message = conversationViewModel.offlineMessages.first {
-            let messageQueue = conversationViewModel.offlineMessages.dropFirst()
-
-            self.init(
-                viewModel: ConversationOfflineSectionModel(
-                    course: conversationViewModel.course,
-                    conversation: conversationViewModel.conversation,
-                    message: message,
-                    messageQueue: messageQueue,
-                    delegate: ConversationOfflineSectionModelDelegate(conversationViewModel),
-                    messagesService: conversationViewModel.messagesService,
-                    sessionID: conversationViewModel.sessionID),
-                conversationViewModel: conversationViewModel)
-        } else {
+    private func retryButtonAction(of message: Queued) -> (() -> Void)? {
+        guard message.hasFailedFinally, let clientID = message.clientID else {
             return nil
         }
+        return {
+            Task {
+                await conversationViewModel.retryQueuedMessage(clientID: clientID)
+            }
+        }
+    }
+}
+
+extension ConversationOfflineSection where Queued == ConversationOfflineMessageModel {
+    init?(_ conversationViewModel: ConversationViewModel) {
+        guard !conversationViewModel.offlineMessages.isEmpty else {
+            return nil
+        }
+        self.init(conversationViewModel: conversationViewModel, messages: conversationViewModel.offlineMessages)
     }
 }
