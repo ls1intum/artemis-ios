@@ -4,12 +4,22 @@ import SwiftUI
 
 struct IrisCitedText: View {
     @Environment(NavigationController.self) private var navigation
+    @Environment(\.openURL) private var openURL
     let text: String
     let viewModel: IrisChatViewModel
 
     var body: some View {
         let rendered = IrisCitation.render(text, fallback: fallbackTitle)
         ArtemisMarkdownView(string: rendered.markdown, inlineActions: rendered.citations.compactMapValues(inlineActionGroup))
+            // Only paragraphs show bubbles. A citation in a heading or table stays a link and opens like its bubble.
+            .environment(\.openURL, OpenURLAction { url in
+                guard let first = rendered.citations[url]?.first else {
+                    openURL(url)
+                    return .handled
+                }
+                openAction(first, metadata: first.lectureMetadata(in: viewModel.citations))?()
+                return .handled
+            })
     }
 
     private func inlineActionGroup(_ citations: [IrisCitation]) -> MarkdownInlineAction? {

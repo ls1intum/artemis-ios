@@ -220,7 +220,7 @@ final class IrisSolutionOfferTests: XCTestCase {
         let offer = try offerMessage(id: 3)
         let service = IrisChatHttpServiceStub(messages: [try userMessage(id: 2), offer])
         service.choiceResult = .done(response: try offerMessage(id: 3, response: clickResponse("TRY_MYSELF")))
-        let gate = Gate(service: service)
+        let gate = Gate(holding: \.onChoose, of: service)
         let viewModel = await loadedViewModel(service: service)
 
         let choosing = Task { await viewModel.chooseSolution(.tryMyself, on: offer) }
@@ -236,7 +236,7 @@ final class IrisSolutionOfferTests: XCTestCase {
         let offer = try offerMessage(id: 3)
         let service = IrisChatHttpServiceStub(messages: [try userMessage(id: 2), offer])
         service.choiceResult = .done(response: try offerMessage(id: 3, response: clickResponse("TRY_MYSELF")))
-        let gate = Gate(service: service)
+        let gate = Gate(holding: \.onChoose, of: service)
         let viewModel = await loadedViewModel(service: service)
 
         let choosing = Task { await viewModel.chooseSolution(.tryMyself, on: offer) }
@@ -257,7 +257,7 @@ final class IrisSolutionOfferTests: XCTestCase {
         let offer = try offerMessage(id: 3)
         let service = IrisChatHttpServiceStub(messages: [try userMessage(id: 2), offer])
         service.choiceResult = .done(response: try offerMessage(id: 3, response: clickResponse("TRY_MYSELF")))
-        let gate = Gate(service: service)
+        let gate = Gate(holding: \.onChoose, of: service)
         let viewModel = await loadedViewModel(service: service)
 
         let choosing = Task { await viewModel.chooseSolution(.tryMyself, on: offer) }
@@ -318,32 +318,5 @@ final class IrisSolutionOfferTests: XCTestCase {
 
     private func decode(_ json: String) throws -> IrisMessageResponseDTO {
         try JSONDecoder().decode(IrisMessageResponseDTO.self, from: Data(json.utf8))
-    }
-}
-
-/// Holds the stubbed choice request until the test opens it, so a test can act
-/// while the request is in flight.
-@MainActor
-private final class Gate {
-    private let reached: AsyncStream<Void>
-    private let signalReached: AsyncStream<Void>.Continuation
-    private let opened: AsyncStream<Void>
-    private let signalOpened: AsyncStream<Void>.Continuation
-
-    init(service: IrisChatHttpServiceStub) {
-        (reached, signalReached) = AsyncStream<Void>.makeStream()
-        (opened, signalOpened) = AsyncStream<Void>.makeStream()
-        service.onChoose = { [signalReached, opened] in
-            signalReached.yield()
-            for await _ in opened { break }
-        }
-    }
-
-    func waitUntilReached() async {
-        for await _ in reached { break }
-    }
-
-    func open() {
-        signalOpened.yield()
     }
 }

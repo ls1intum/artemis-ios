@@ -8,6 +8,7 @@
 import Common
 import Foundation
 import Navigation
+import SharedModels
 import SwiftUI
 
 @MainActor
@@ -170,12 +171,14 @@ final class IrisChatViewModel {
     }
 
     private func applyHistory(_ response: [IrisMessageResponseDTO], since revisions: [Int: Int]) {
-        // The server is authoritative for every message it returned. Keep only replies that arrived while the request ran.
-        // Appended as they are: re-upserting would count as a newer state of each message.
-        let liveMessages = messageRevisions == revisions ? [] : messages.value ?? []
+        // The server is authoritative, except for a message that changed while the request ran, like a rating or a live reply.
+        // Kept as they are: re-upserting would count as a newer state of each message.
+        let newer = (messages.value ?? []).filter { $0.id.map { messageRevisions[$0] != revisions[$0] } ?? false }
+        let newerById = Dictionary(newer.compactMap { message in message.id.map { ($0, message) } }) { _, last in last }
         let returnedIds = Set(response.compactMap(\.id))
         listRevision += 1
-        messages = .done(response: response + liveMessages.filter { $0.id.map { !returnedIds.contains($0) } ?? true })
+        messages = .done(response: response.map { $0.id.flatMap { newerById[$0] } ?? $0 }
+                         + newer.filter { $0.id.map { !returnedIds.contains($0) } ?? false })
     }
 
     private func mergeCitations(_ incoming: [IrisCitationMetaDTO]?, preferExisting: Bool = false) {
@@ -193,7 +196,7 @@ final class IrisChatViewModel {
         }
         let result = await httpService.getMaterialVersion(unitId: unitId)
         guard citationRequest == request, !Task.isCancelled else { return nil }
-        return citation.target(verifiedAttachmentVersion: result.value?.attachmentVersion)
+        return citation.target(verifiedAttachmentVersion: result.value?.attachmentVersion.map(Int.init))
     }
 
     /// Subscribes to the session's websocket and forwards frames until the

@@ -64,6 +64,8 @@ final class IrisCitationTests: XCTestCase {
 
     func testCopiedTextDropsMarkers() {
         XCTAssertEqual(IrisCitation.removingMarkers(from: "Read this.[cite:L:42:1:::Project:Intro:va5] [cite:F:18:::::Answer]\n"), "Read this.")
+        XCTAssertEqual(IrisCitation.removingMarkers(from: "Alpha[cite:L:1:1:::A:S] [cite:L:2:1:::B:S]beta"), "Alpha beta")
+        XCTAssertEqual(IrisCitation.removingMarkers(from: "First.[cite:L:1:1:::A:S]\n[cite:L:2:1:::B:S]Second."), "First.\nSecond.")
     }
 
     func testVideoTakesPriorityOverCompanionSlideAndFaqUsesItsOwnSymbol() throws {
@@ -80,13 +82,13 @@ final class IrisCitationTests: XCTestCase {
         XCTAssertEqual(result.markdown, "[Video](iris-source://reference/0)")
     }
 
-    func testCitationGroupsDoNotCrossTextOrParagraphBreaks() {
+    func testCitationGroupsDoNotCrossTextOrLineBreaks() {
         let marker = "[cite:L:42:3:::Project:Intro]"
-        let result = IrisCitation.render("\(marker) \(marker) and \(marker)\n\n\(marker)") { _ in "Source" }
+        let result = IrisCitation.render("\(marker) \(marker) and \(marker)\n\(marker)\n\n\(marker)") { _ in "Source" }
 
-        XCTAssertEqual(result.citations.values.map(\.count).sorted(), [1, 1, 2])
-        XCTAssertEqual(result.markdown,
-                       "[Project](iris-source://reference/0) and [Project](iris-source://reference/1)\n\n[Project](iris-source://reference/2)")
+        XCTAssertEqual(result.citations.values.map(\.count).sorted(), [1, 1, 1, 2])
+        XCTAssertEqual(result.markdown, "[Project](iris-source://reference/0) and [Project](iris-source://reference/1)\n"
+                       + "[Project](iris-source://reference/2)\n\n[Project](iris-source://reference/3)")
     }
 
     func testPreservesLegacyPageAndIncompleteMarker() throws {

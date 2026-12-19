@@ -8,6 +8,7 @@
 import APIClient
 import Common
 import Foundation
+import SharedModels
 
 struct IrisChatHttpServiceImpl: IrisChatHttpService {
 
@@ -184,20 +185,10 @@ struct IrisChatHttpServiceImpl: IrisChatHttpService {
 
     // MARK: - Messages
 
-    private struct GetMaterialVersionRequest: APIRequest {
-        typealias Response = IrisCitationMaterialVersion
-
-        let unitId: Int
-        var method: HTTPMethod { .get }
-        var resourceName: String { "api/lecture/lecture-units/\(unitId)/material-versions" }
-    }
-
-    func getMaterialVersion(unitId: Int) async -> DataState<IrisCitationMaterialVersion> {
-        switch await client.sendRequest(GetMaterialVersionRequest(unitId: unitId)) {
-        case .success(let response):
-            return .done(response: response.0)
-        case .failure(let error):
-            return .failure(error: UserFacingError(error: error))
+    func getMaterialVersion(unitId: Int) async -> DataState<DTO.LectureUnitMaterialVersions> {
+        await client.call { client in
+            try await client.getLectureUnitMaterialVersions(path: .init(lectureUnitId: Int64(unitId)))
+                .ok.body.json
         }
     }
 

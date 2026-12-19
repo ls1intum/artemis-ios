@@ -1,6 +1,7 @@
 import Common
 import Foundation
 import Navigation
+import SharedModels
 import XCTest
 @testable import Iris
 
@@ -51,6 +52,23 @@ final class IrisChatViewModelHistoryTests: XCTestCase {
         XCTAssertEqual(model.messages.value?.map(\.id), [1, 2])
         XCTAssertEqual(model.messages.value?.first?.helpful, true)
     }
+
+    func testRatingDuringALoadKeepsTheNewerLocalCopy() async throws {
+        let service = HistoryService()
+        let model = viewModel(service)
+        model.messages = .done(response: [try message(id: 1, helpful: false), try message(id: 2, helpful: false)])
+        let load = Task { await model.loadMessages() }
+        await service.waitForSuspendedRequest()
+
+        service.rateResponse = try message(id: 1, helpful: true)
+        model.rateMessage(messageId: 1, helpful: true)
+        await waitUntil("rating is shown") { model.messages.value?.first?.helpful == true }
+        service.release(.done(response: session([try message(id: 1, helpful: false), try message(id: 2, helpful: true)])))
+        await load.value
+
+        XCTAssertEqual(model.messages.value?.map(\.id), [1, 2])
+        XCTAssertEqual(model.messages.value?.map(\.helpful), [true, true])
+    }
 }
 
 /// Suspends the first session request until the test releases it. Later requests fail at once.
@@ -60,6 +78,7 @@ private final class HistoryService: IrisChatHttpService {
     private var suspendedObserver: CheckedContinuation<Void, Never>?
     private var requests = 0
     var sendResponse: IrisMessageResponseDTO?
+    var rateResponse: IrisMessageResponseDTO?
 
     func waitForSuspendedRequest() async {
         if suspended != nil { return }
@@ -97,8 +116,12 @@ private final class HistoryService: IrisChatHttpService {
     func getSessionAndMessageCount() async -> DataState<IrisSessionCountDTO> { .loading }
     func deleteAllSessions() async -> NetworkResponse { .loading }
     func deleteSession(sessionId: Int) async -> NetworkResponse { .loading }
-    func getMaterialVersion(unitId: Int) async -> DataState<IrisCitationMaterialVersion> { .loading }
+    func getMaterialVersion(unitId: Int) async -> DataState<DTO.LectureUnitMaterialVersions> { .loading }
     func resendMessage(sessionId: Int, messageId: Int) async -> DataState<IrisMessageResponseDTO> { .loading }
-    func rateMessage(sessionId: Int, messageId: Int, helpful: Bool) async -> DataState<IrisMessageResponseDTO> { .loading }
+
+    @MainActor
+    func rateMessage(sessionId: Int, messageId: Int, helpful: Bool) async -> DataState<IrisMessageResponseDTO> {
+        rateResponse.map { .done(response: $0) } ?? .loading
+    }
     func chooseSolution(sessionId: Int, messageId: Int, choice: IrisSolutionChoice) async -> DataState<IrisMessageResponseDTO> { .loading }
 }

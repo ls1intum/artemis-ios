@@ -54,9 +54,10 @@ struct IrisCitation {
     static func removingMarkers(from source: String) -> String {
         var text = ""
         var start = source.startIndex
-        for group in groups(in: source) {
-            text += source[start..<group.range.lowerBound]
-            start = group.range.upperBound
+        // Each marker on its own, so the whitespace between adjacent markers stays.
+        for marker in markers(in: source) {
+            text += source[start..<marker.range.lowerBound]
+            start = marker.range.upperBound
         }
         text += source[start...]
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -68,11 +69,10 @@ struct IrisCitation {
         var markdown = ""
         var start = source.startIndex
         for group in groups(in: source) {
-            guard let first = group.citations.first,
-                  let url = URL(string: "iris-source://reference/\(citations.count)") else { continue }
+            guard let url = URL(string: "iris-source://reference/\(citations.count)") else { continue }
             markdown += source[start..<group.range.lowerBound]
             citations[url] = group.citations
-            let title = first.title.isEmpty ? fallback(first.kind) : first.title
+            let title = group.first.title.isEmpty ? fallback(group.first.kind) : group.first.title
             // CommonMark only accepts backslash escapes before ASCII punctuation.
             let escaped = title.replacing(#/[!-\/:-@\[-`{-~]/#) { "\\\($0.output)" }
             markdown += "[\(escaped)](\(url.absoluteString))"
@@ -82,28 +82,38 @@ struct IrisCitation {
         return (markdown, citations)
     }
 
-    private static func groups(in source: String) -> [(range: Range<String.Index>, citations: [Self])] {
-        // Keep in sync with CITATION_REGEX in the web client's iris-citation-text.model.ts.
+    /// Adjacent markers that render as one bubble, led by the first.
+    private struct Group {
+        var range: Range<String.Index>
+        let first: IrisCitation
+        var others: [IrisCitation] = []
+
+        var citations: [IrisCitation] { [first] + others }
+    }
+
+    private static func markers(in source: String) -> [(range: Range<String.Index>, citation: Self)] {
         // Keep in sync with CITATION_REGEX in the web client's iris-citation-text.model.ts.
         let marker = #/\[cite:(?<type>[LF]):(?<id>[^:\[\]]+):(?<fields>(?:[^:\[\]]*:){4}[^\[\]]*)\]/#
         let protected = literalRanges(in: source)
-        var groups: [(range: Range<String.Index>, citations: [Self])] = []
-        for match in source.matches(of: marker) {
+        return source.matches(of: marker).compactMap { match in
             let offset = source.utf8.distance(from: source.utf8.startIndex, to: match.range.lowerBound)
             let escapes = source[..<match.range.lowerBound].reversed().prefix { $0 == "\\" }.count
-            guard !protected.contains(where: { $0.contains(offset) }), escapes.isMultiple(of: 2) else { continue }
-            let citation = Self(type: match.type, id: match.id, fields: match.fields)
+            guard !protected.contains(where: { $0.contains(offset) }), escapes.isMultiple(of: 2) else { return nil }
+            return (match.range, Self(type: match.type, id: match.id, fields: match.fields))
+        }
+    }
 
-            if let index = groups.indices.last {
-                let previous = groups[index].range
-                let gap = source[previous.upperBound..<match.range.lowerBound]
-                if gap.allSatisfy(\.isWhitespace), gap.filter(\.isNewline).count < 2 {
-                    groups[index].range = previous.lowerBound..<match.range.upperBound
-                    groups[index].citations.append(citation)
-                    continue
-                }
+    /// The web client groups markers separated only by spaces. It renders a line break as `<br>`, which ends a group.
+    private static func groups(in source: String) -> [Group] {
+        var groups: [Group] = []
+        for (range, citation) in markers(in: source) {
+            if let index = groups.indices.last,
+               source[groups[index].range.upperBound..<range.lowerBound].allSatisfy({ $0.isWhitespace && !$0.isNewline }) {
+                groups[index].range = groups[index].range.lowerBound..<range.upperBound
+                groups[index].others.append(citation)
+            } else {
+                groups.append(Group(range: range, first: citation))
             }
-            groups.append((match.range, [citation]))
         }
         return groups
     }
