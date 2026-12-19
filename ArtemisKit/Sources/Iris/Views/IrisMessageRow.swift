@@ -69,7 +69,7 @@ private struct MessageActionBar: View {
     @State private var didCopy = false
 
     private var plainText: String {
-        message.content.compactMap(\.textContent).joined(separator: "\n\n")
+        message.content.compactMap(\.textContent).map(IrisCitation.removingMarkers(from:)).joined(separator: "\n\n")
     }
 
     var body: some View {

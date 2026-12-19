@@ -17,26 +17,53 @@ final class IrisCitationTests: XCTestCase {
         XCTAssertEqual(citation.target(verifiedAttachmentVersion: nil).preferredMedia, .slides)
     }
 
-    func testHistoricalSlideCitationWithMissingEndField() throws {
+    func testMarkerMissingAFieldIsReadLikeTheWebClient() throws {
         let result = IrisCitation.render("[cite:L:42:1::Project:Choose a goal.:va5]") { _ in "Source" }
         let citation = try XCTUnwrap(result.citations.values.first?.first)
 
-        XCTAssertEqual(citation.title, "Project")
-        XCTAssertEqual(citation.summary, "Choose a goal.")
-        XCTAssertEqual(citation.target(verifiedAttachmentVersion: 5).page, 1)
+        XCTAssertEqual(citation.kind, .video)
+        XCTAssertEqual(citation.title, "Choose a goal.")
+        XCTAssertEqual(citation.summary, "va5")
+        XCTAssertFalse(citation.isPinned)
+    }
+
+    func testAnyIdentifierGetsABubbleButTooFewFieldsStayText() throws {
+        let result = IrisCitation.render("[cite:L:unit-a:1:::Project:Intro] and [cite:L:42:1::Project]") { _ in "Source" }
+
+        XCTAssertEqual(result.citations.values.first?.first?.entityId, "unit-a")
+        XCTAssertNil(result.citations.values.first?.first?.target(verifiedAttachmentVersion: nil).unitId)
+        XCTAssertTrue(result.markdown.hasSuffix(" and [cite:L:42:1::Project]"))
+    }
+
+    func testOnlyAPageOrAStartTimeCanBeOpened() throws {
+        let result = IrisCitation.render("[cite:L:42::::Project:Intro] text [cite:L:43:::20:Video:Intro] text [cite:L:44::5::Video:Intro]") { _ in "Source" }
+        let citations = result.citations.values.flatMap { $0 }
+        let source = try XCTUnwrap(citations.first { $0.entityId == "42" })
+        let endOnly = try XCTUnwrap(citations.first { $0.entityId == "43" })
+        let started = try XCTUnwrap(citations.first { $0.entityId == "44" })
+
+        XCTAssertEqual(source.kind, .source)
+        XCTAssertFalse(source.hasPosition)
+        XCTAssertEqual(endOnly.kind, .video)
+        XCTAssertFalse(endOnly.hasPosition)
+        XCTAssertTrue(started.hasPosition)
+    }
+
+    func testCopiedTextDropsMarkers() {
+        XCTAssertEqual(IrisCitation.removingMarkers(from: "Read this.[cite:L:42:1:::Project:Intro:va5] [cite:F:18:::::Answer]\n"), "Read this.")
     }
 
     func testVideoTakesPriorityOverCompanionSlideAndFaqUsesItsOwnSymbol() throws {
         let result = IrisCitation.render("[cite:L:42:2:0:20:Video:Intro:vt5] [cite:F:18:::::Answer]") { _ in "FAQ" }
-        let video = try XCTUnwrap(result.citations.values.flatMap { $0 }.first { $0.entityId == 42 })
-        let faq = try XCTUnwrap(result.citations.values.flatMap { $0 }.first { $0.entityId == 18 })
+        let video = try XCTUnwrap(result.citations.values.flatMap { $0 }.first { $0.entityId == "42" })
+        let faq = try XCTUnwrap(result.citations.values.flatMap { $0 }.first { $0.entityId == "18" })
 
         XCTAssertEqual(video.kind, .video)
         XCTAssertEqual(video.target(verifiedAttachmentVersion: nil).preferredMedia, .video)
         XCTAssertNil(video.target(verifiedAttachmentVersion: nil).page)
         XCTAssertEqual(faq.kind, .faq)
         XCTAssertEqual(result.citations.count, 1)
-        XCTAssertEqual(result.citations.values.first?.map(\.entityId), [42, 18])
+        XCTAssertEqual(result.citations.values.first?.map(\.entityId), ["42", "18"])
         XCTAssertEqual(result.markdown, "[Video](iris-source://reference/0)")
     }
 

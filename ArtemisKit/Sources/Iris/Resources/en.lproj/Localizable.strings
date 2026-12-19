@@ -79,6 +79,10 @@
 "citationSource" = "Source";
 "citationShowSummary" = "Show source summary";
 "citationAdditionalCount" = "+%d";
-"citationPrevious" = "Previous source";
-"citationNext" = "Next source";
+"citationPrevious" = "Previous citation";
+"citationNext" = "Next citation";
 "citationOpenSource" = "Open source";
+"citationGroupAccessibilityLabel" = "%1$@, plus %2$d more";
+"citationPosition" = "%1$d of %2$d";
+"citationUnit" = "Unit: %@";
+"citationLecture" = "Lecture: %@";

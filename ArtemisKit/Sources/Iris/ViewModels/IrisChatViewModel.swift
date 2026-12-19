@@ -134,11 +134,11 @@ final class IrisChatViewModel {
     func mediaTarget(for citation: IrisCitation) async -> LectureMediaTarget? {
         let request = UUID()
         citationRequest = request
-        guard citation.kind == .slide, citation.page != nil,
+        guard citation.kind == .slide, citation.page != nil, let unitId = Int(citation.entityId),
               let version = citation.attachmentVersion, version > 0 else {
             return citation.target(verifiedAttachmentVersion: nil)
         }
-        let result = await httpService.getMaterialVersion(unitId: citation.entityId)
+        let result = await httpService.getMaterialVersion(unitId: unitId)
         guard citationRequest == request, !Task.isCancelled else { return nil }
         return citation.target(verifiedAttachmentVersion: result.value?.attachmentVersion)
     }

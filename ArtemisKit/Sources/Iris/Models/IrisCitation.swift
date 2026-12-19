@@ -1,6 +1,8 @@
 import Foundation
 import Navigation
 
+/// Follows the web client's reading of `[cite:TYPE:ID:PAGE:START:END:KEYWORD:SUMMARY]` with an optional trailing version field,
+/// so both clients show the same bubbles for the same answer.
 struct IrisCitation {
     enum Kind {
         case slide, video, faq, source
@@ -16,36 +18,42 @@ struct IrisCitation {
     }
 
     let kind: Kind
-    let entityId: Int
+    let entityId: String
     let title: String
     let summary: String
     let page: Int?
     let attachmentVersion: Int?
     let isPinned: Bool
+    /// Only a page or a start time can be navigated to.
+    let hasPosition: Bool
 
-    private init?(type: Substring, id: Substring, body: Substring) {
-        guard let entityId = Int(id), entityId > 0 else { return nil }
-        let versionField = #/v(?<kind>[at])(?<number>[0-9]+)/#
+    private init(type: Substring, id: Substring, fields body: Substring) {
         var fields = body.split(separator: ":", omittingEmptySubsequences: false)
-        var version = fields.count >= 6 ? fields.last?.wholeMatch(of: versionField) : nil
-        // Some historical slide markers omit the empty end timestamp.
-        if fields.count >= 5, fields[1].isEmpty, !fields[2].isEmpty, Double(fields[2]) == nil,
-           let suffix = fields.last?.wholeMatch(of: versionField), suffix.kind == "a",
-           Int(fields[0]) != nil {
-            fields.insert("", at: 2)
-            version = suffix
-        }
-        guard fields.count >= 5 else { return nil }
+        // A version field needs the full field count, and its tag tells it apart from a summary ending in a number.
+        let version = fields.count >= 6 ? fields.last?.wholeMatch(of: #/v(?<kind>[at])(?<number>[0-9]+)/#) : nil
         if version != nil { fields.removeLast() }
-        self.entityId = entityId
-        self.title = fields[3].trimmingCharacters(in: .whitespaces)
-        self.summary = fields.dropFirst(4).joined(separator: ":").trimmingCharacters(in: .whitespaces)
-        self.page = Int(fields[0]).flatMap { $0 > 0 ? $0 : nil }
+        let (page, start, end) = (fields[0], fields[1], fields[2])
+        self.entityId = String(id)
+        self.title = fields[3].trimmingCharacters(in: .whitespacesAndNewlines)
+        self.summary = fields.dropFirst(4).joined(separator: ":").trimmingCharacters(in: .whitespacesAndNewlines)
+        self.page = Int(page).flatMap { $0 > 0 ? $0 : nil }
         self.isPinned = version != nil
         self.attachmentVersion = version.flatMap { $0.kind == "a" ? Int($0.number) : nil }
-        self.kind = type == "F" ? .faq
-            : !fields[1].isEmpty || !fields[2].isEmpty ? .video
-            : !fields[0].isEmpty ? .slide : .source
+        self.hasPosition = !page.isEmpty || !start.isEmpty
+        self.kind = type == "F" ? .faq : !start.isEmpty || !end.isEmpty ? .video : !page.isEmpty ? .slide : .source
+    }
+
+    /// Plain text for copying and sharing. Markers are removed as by `removeCitationBlocks` in the web client,
+    /// except inside code, where they are shown as written.
+    static func removingMarkers(from source: String) -> String {
+        var text = ""
+        var start = source.startIndex
+        for group in groups(in: source) {
+            text += source[start..<group.range.lowerBound]
+            start = group.range.upperBound
+        }
+        text += source[start...]
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     static func render(_ source: String, fallback: (Kind) -> String) -> (markdown: String, citations: [URL: [Self]]) {
@@ -69,14 +77,16 @@ struct IrisCitation {
     }
 
     private static func groups(in source: String) -> [(range: Range<String.Index>, citations: [Self])] {
-        let marker = #/\[cite:(?<type>[LF]):(?<id>[0-9]+):(?<body>[^\[\]\r\n]*)\]/#
+        // Keep in sync with CITATION_REGEX in the web client's iris-citation-text.model.ts.
+        // Keep in sync with CITATION_REGEX in the web client's iris-citation-text.model.ts.
+        let marker = #/\[cite:(?<type>[LF]):(?<id>[^:\[\]]+):(?<fields>(?:[^:\[\]]*:){4}[^\[\]]*)\]/#
         let protected = literalRanges(in: source)
         var groups: [(range: Range<String.Index>, citations: [Self])] = []
         for match in source.matches(of: marker) {
             let offset = source.utf8.distance(from: source.utf8.startIndex, to: match.range.lowerBound)
             let escapes = source[..<match.range.lowerBound].reversed().prefix { $0 == "\\" }.count
-            guard !protected.contains(where: { $0.contains(offset) }), escapes.isMultiple(of: 2),
-                  let citation = Self(type: match.type, id: match.id, body: match.body) else { continue }
+            guard !protected.contains(where: { $0.contains(offset) }), escapes.isMultiple(of: 2) else { continue }
+            let citation = Self(type: match.type, id: match.id, fields: match.fields)
 
             if let index = groups.indices.last {
                 let previous = groups[index].range

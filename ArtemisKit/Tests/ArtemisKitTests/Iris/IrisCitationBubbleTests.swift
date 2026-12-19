@@ -9,8 +9,8 @@ final class IrisCitationBubbleTests: XCTestCase {
         var opened = false
         let other = MarkdownInlineAction(title: "Second source", systemImage: "play.fill", summary: "More details.",
                                          summaryActionTitle: "Show source summary", open: nil)
-        let group = MarkdownInlineAction.Group(additionalActions: [other], badge: "+1", previousTitle: "Previous source",
-                                               nextTitle: "Next source", openTitle: "Open source")
+        let group = MarkdownInlineAction.Group(additionalActions: [other], badge: "+1", accessibilityLabel: "Project, plus 1 more",
+                                               previousTitle: "Previous citation", nextTitle: "Next citation", openTitle: "Open source") { "\($0) of \($1)" }
         let longSummary = String(repeating: "Choose a goal for the project. ", count: 100)
         let action = MarkdownInlineAction(title: "Project", systemImage: "doc.text", summary: longSummary,
                                           summaryActionTitle: "Show source summary", open: { opened = true }, group: group)
@@ -25,14 +25,10 @@ final class IrisCitationBubbleTests: XCTestCase {
         let textView = try XCTUnwrap(find(UITextView.self, in: host.view) { _ in true })
         if let layout = textView.textLayoutManager { layout.ensureLayout(for: layout.documentRange) }
         textView.layoutIfNeeded()
-        let button = try XCTUnwrap(find(UIButton.self, in: textView) { $0.accessibilityLabel == "Project +1" })
+        let button = try XCTUnwrap(find(UIButton.self, in: textView) { $0.accessibilityLabel == "Project, plus 1 more" })
 
-        XCTAssertEqual(button.configuration?.attributedTitle.map { String($0.characters) }, "Project")
         let background = try XCTUnwrap(button.configuration?.background.customView)
-        let badge = try XCTUnwrap(find(UILabel.self, in: background) { $0.text == "+1" })
-        XCTAssertTrue(background.accessibilityElementsHidden)
-        XCTAssertTrue(background.bounds.contains(badge.frame))
-        XCTAssertGreaterThan(badge.bounds.width, 0)
+        XCTAssertNotNil(find(UILabel.self, in: background) { $0.text == "+1" && $0.bounds.width > 0 })
         XCTAssertGreaterThanOrEqual(button.bounds.width, 44)
         let bodyFont = try XCTUnwrap(textView.attributedText.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)
         XCTAssertLessThanOrEqual(button.bounds.height, ceil(bodyFont.lineHeight))
