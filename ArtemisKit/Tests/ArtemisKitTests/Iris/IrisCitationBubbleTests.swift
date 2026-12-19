@@ -27,6 +27,12 @@ final class IrisCitationBubbleTests: XCTestCase {
         textView.layoutIfNeeded()
         let button = try XCTUnwrap(find(UIButton.self, in: textView) { $0.accessibilityLabel == "Project +1" })
 
+        XCTAssertEqual(button.configuration?.attributedTitle.map { String($0.characters) }, "Project")
+        let background = try XCTUnwrap(button.configuration?.background.customView)
+        let badge = try XCTUnwrap(find(UILabel.self, in: background) { $0.text == "+1" })
+        XCTAssertTrue(background.accessibilityElementsHidden)
+        XCTAssertTrue(background.bounds.contains(badge.frame))
+        XCTAssertGreaterThan(badge.bounds.width, 0)
         XCTAssertGreaterThanOrEqual(button.bounds.width, 44)
         let bodyFont = try XCTUnwrap(textView.attributedText.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)
         XCTAssertLessThanOrEqual(button.bounds.height, ceil(bodyFont.lineHeight))
