@@ -50,6 +50,18 @@ final class IrisCitationTests: XCTestCase {
         XCTAssertTrue(started.hasPosition)
     }
 
+    func testFaqCitationNeverOpensLikeTheWebClient() throws {
+        let result = IrisCitation.render("[cite:F:42:1::::Answer] text [cite:L:42:1:::Project:Intro]") { _ in "Source" }
+        let citations = result.citations.values.flatMap { $0 }
+        let faq = try XCTUnwrap(citations.first { $0.kind == .faq })
+        let slide = try XCTUnwrap(citations.first { $0.kind == .slide })
+        let metadata = [42: IrisCitationMetaDTO(entityId: 42, lectureTitle: "Lecture", lectureUnitTitle: "Unit", lectureId: 7, courseId: 1)]
+
+        XCTAssertTrue(faq.hasPosition)
+        XCTAssertNil(faq.lectureMetadata(in: metadata))
+        XCTAssertEqual(slide.lectureMetadata(in: metadata)?.lectureId, 7)
+    }
+
     func testCopiedTextDropsMarkers() {
         XCTAssertEqual(IrisCitation.removingMarkers(from: "Read this.[cite:L:42:1:::Project:Intro:va5] [cite:F:18:::::Answer]\n"), "Read this.")
     }

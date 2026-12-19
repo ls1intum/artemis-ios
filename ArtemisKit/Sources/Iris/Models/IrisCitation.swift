@@ -43,6 +43,12 @@ struct IrisCitation {
         self.kind = type == "F" ? .faq : !start.isEmpty || !end.isEmpty ? .video : !page.isEmpty ? .slide : .source
     }
 
+    /// Like the web client, only lecture citations get metadata, so an FAQ citation never opens.
+    /// An FAQ id may equal a lecture unit id.
+    func lectureMetadata(in metadata: [Int: IrisCitationMetaDTO]) -> IrisCitationMetaDTO? {
+        kind == .faq ? nil : Int(entityId).flatMap { metadata[$0] }
+    }
+
     /// Plain text for copying and sharing. Markers are removed as by `removeCitationBlocks` in the web client,
     /// except inside code, where they are shown as written.
     static func removingMarkers(from source: String) -> String {

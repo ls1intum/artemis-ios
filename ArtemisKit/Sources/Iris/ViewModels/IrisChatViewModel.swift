@@ -196,10 +196,6 @@ final class IrisChatViewModel {
         return citation.target(verifiedAttachmentVersion: result.value?.attachmentVersion)
     }
 
-    func cancelCitationNavigation() {
-        citationRequest = nil
-    }
-
     /// Subscribes to the session's websocket and forwards frames until the
     /// enclosing `.task` is cancelled (the view is actually removed). Driven from
     /// `.task` rather than `onAppear`/`onDisappear`, whose spurious callbacks
