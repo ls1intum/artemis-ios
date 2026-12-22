@@ -327,23 +327,11 @@ extension SendMessageViewModel {
         }
     }
 
+    /// Queues the reply like a message, so that it is sent once there is a connection, also in the background.
     private func sendAnswerMessage(text: String, for message: Message) async -> NetworkResponse {
-        isLoading = true
-        let result = await messagesService.sendAnswerMessage(for: course.id, message: message, content: text)
-        switch result {
-        case .notStarted, .loading:
-            isLoading = false
-        case .success:
-            isLoading = false
-        case .failure(let error):
-            isLoading = false
-            if let apiClientError = error as? APIClientError {
-                delegate.presentError(UserFacingError(error: apiClientError))
-            } else {
-                delegate.presentError(UserFacingError(title: error.localizedDescription))
-            }
-        }
-        return result
+        let isQueued = await delegate.queueAnswer(text, message)
+        isLoading = false
+        return isQueued ? .success : .notStarted
     }
 
     private func editMessage(message: Message) async -> Bool {

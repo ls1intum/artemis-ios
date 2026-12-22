@@ -65,6 +65,8 @@ class ConversationViewModel: BaseViewModel {
     }
 
     var offlineMessages: [ConversationOfflineMessageModel] = []
+    /// The queued replies of the threads shown with this model, by post.
+    var offlineAnswers: [Int64: [MessageOfflineAnswerModel]] = [:]
 
     var filter: MessageRequestFilter = .init() {
         didSet {
@@ -129,6 +131,11 @@ class ConversationViewModel: BaseViewModel {
     let currentUserId: @MainActor () -> Int64?
     /// Whether this model tells the server about messages the user saw. The helper model of a thread view does not.
     let readsVisibleMessages: Bool
+    private let injectedQueuedMessageService: QueuedMessageService?
+    /// Sends the queued messages. Read when needed, so a model that never queues does not create the sender.
+    var queuedMessageService: QueuedMessageService {
+        injectedQueuedMessageService ?? QueuedMessageServiceFactory.shared
+    }
 
     init(
         course: CourseForOverviewDTO,
@@ -137,6 +144,7 @@ class ConversationViewModel: BaseViewModel {
         messagesService: MessagesService = MessagesServiceFactory.shared,
         userSession: UserSession = UserSessionFactory.shared,
         loginSession: MessagesLoginSession? = nil,
+        queuedMessageService: QueuedMessageService? = nil,
         defaultFilter: MessageRequestFilter = .init(),
         skipLoadingData: Bool = false, // Used in case we don't need the Conversation itself (Thread view)
         isReading: @escaping @MainActor (Int64) -> Bool = { DeeplinkHandler.shared.isReading(conversationId: $0) },
@@ -156,6 +164,7 @@ class ConversationViewModel: BaseViewModel {
         self.isReading = isReading
         self.currentUserId = currentUserId ?? { userSession.user?.id }
         self.readsVisibleMessages = readsVisibleMessages ?? !skipLoadingData
+        self.injectedQueuedMessageService = queuedMessageService
 
         super.init()
 
@@ -165,6 +174,11 @@ class ConversationViewModel: BaseViewModel {
             listenForOwnMessages()
         }
         fetchOfflineMessages()
+        // Observed synchronously, so a sent message leaves the lists before a view can show its removed model.
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(queuedMessagesDidChange),
+                                               name: .queuedMessagesDidChange,
+                                               object: nil)
 
         if skipLoadingData {
             return
@@ -228,6 +242,20 @@ extension ConversationViewModel {
             messagesService: messagesService,
             userSession: userSession,
             loginSession: loginSession)
+    }
+
+    /// Loads the queued replies of the thread of `postId`, which the thread then shows.
+    func fetchOfflineAnswers(of postId: Int64) {
+        guard let host = userSession.institution?.baseURL?.host() else {
+            log.verbose("Host is nil")
+            return
+        }
+        do {
+            offlineAnswers[postId] = try messagesRepository.fetchMessageOfflineAnswers(
+                host: host, courseId: course.id, conversationId: Int(conversation.id), messageId: Int(postId))
+        } catch {
+            log.error(error)
+        }
     }
 
     // MARK: Load
@@ -323,6 +351,12 @@ private extension ConversationViewModel {
         } else {
             log.verbose("Host is nil")
         }
+    }
+
+    @objc
+    private func queuedMessagesDidChange(notification: Foundation.Notification) {
+        fetchOfflineMessages()
+        offlineAnswers.keys.forEach(fetchOfflineAnswers(of:))
     }
 
     // Change favorites

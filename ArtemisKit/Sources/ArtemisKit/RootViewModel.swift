@@ -10,6 +10,7 @@ import APIClient
 import Account
 import Common
 import Foundation
+import Messages
 import Navigation
 import Observation
 import PushNotifications
@@ -41,6 +42,7 @@ class RootViewModel {
     @ObservationIgnored private let accountService: AccountService
     @ObservationIgnored private let deeplinkHandler: DeeplinkHandler
     private let removeNotifications: @MainActor () -> Void
+    @ObservationIgnored private let sendQueuedMessages: @MainActor () -> Void
     @ObservationIgnored private let reconnectWebsocket: @MainActor () -> Void
     @ObservationIgnored private let signOutOfSession: @MainActor (UUID?) async -> SignOutResult
     /// Counts the steps of the launch, so that the result of a check or a sign-out that a later step replaced is dropped.
@@ -58,6 +60,7 @@ class RootViewModel {
         deeplinkHandler: DeeplinkHandler? = nil,
         removeNotifications: @escaping @MainActor () -> Void = RootViewModel.removeAllNotifications,
         reconnectWebsocket: @escaping @MainActor () -> Void = { ArtemisStompClient.shared.reconnectNow() },
+        sendQueuedMessages: @escaping @MainActor () -> Void = { QueuedMessageSending.sceneDidBecomeActive() },
         signOut: @escaping @MainActor (UUID?) async -> SignOutResult = { await SignOutService.shared.signOut(of: $0) }
     ) {
         self.userSession = userSession
@@ -66,6 +69,7 @@ class RootViewModel {
         self.deeplinkHandler = deeplinkHandler ?? .shared
         self.removeNotifications = removeNotifications
         self.reconnectWebsocket = reconnectWebsocket
+        self.sendQueuedMessages = sendQueuedMessages
         self.signOutOfSession = signOut
         self.handledSessionState = SessionState(userSession)
 
@@ -77,9 +81,11 @@ class RootViewModel {
     }
 
     /// The websocket can wait up to 30 s for its next reconnect while the app was in the background, so it
-    /// connects at once when the app becomes active again.
+    /// connects at once when the app becomes active again. Queued messages that wait for their next attempt are
+    /// sent as well.
     func sceneDidBecomeActive() {
         reconnectWebsocket()
+        sendQueuedMessages()
         Task { await checkFeaturesAndUpdates() }
     }
 

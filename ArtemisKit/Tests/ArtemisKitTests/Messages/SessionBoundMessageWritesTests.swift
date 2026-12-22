@@ -138,52 +138,34 @@ final class SessionBoundMessageWritesTests: XCTestCase {
         XCTAssertEqual(viewModel.offlineMessages.map(\.text), ["queued"])
     }
 
-    func testQueuedMessageOfAnEndedSessionIsNotSent() async throws {
-        let probe = Probe()
-        // The shared session is never this one, so `APIClient` must refuse the request without sending it.
-        let model = try makeOfflineModel(sessionID: UUID(), send: { _ in
-            await probe.send()
-            return .loading
-        })
+    func testAReplyIsQueuedWithItsRequestAndHandedToTheSender() async throws {
+        let sender = QueuedMessageServiceSpy()
+        let viewModel = makeConversation(queuedMessageService: sender)
+        let post = Message(id: 51)
 
-        await model.offline.sendMessage()
+        let isQueued = await viewModel.queueAnswer(text: "reply", to: post)
 
-        XCTAssertTrue(probe.wasRefusedAsEnded)
-        XCTAssertEqual(RecordingURLProtocol.requests, [], "A queued message must never be sent with the next account")
+        XCTAssertTrue(isQueued)
+        XCTAssertEqual(sender.dispatches, 1)
+        let reply = try XCTUnwrap(viewModel.offlineAnswers[51]?.first)
+        XCTAssertEqual(reply.text, "reply")
+        XCTAssertEqual(reply.route, QueuedMessageRoute(kind: .reply(postId: 51), courseId: courseId, conversationId: courseId))
+        let request = try JSONDecoder().decode(QueuedReplyRequest.self, from: try XCTUnwrap(reply.requestData))
+        XCTAssertEqual(request.content, "reply")
+        XCTAssertEqual(request.post.id, 51)
+        XCTAssertEqual(request.courseId, courseId)
     }
 
-    func testQueuedMessageOfNoSessionIsNotSent() async throws {
-        let probe = Probe()
-        let model = try makeOfflineModel(sessionID: nil, send: { _ in
-            await probe.send()
-            return .loading
-        })
+    func testAReplyIsNotQueuedAfterTheSessionEnded() async throws {
+        let sender = QueuedMessageServiceSpy()
+        let viewModel = makeConversation(queuedMessageService: sender)
+        session.sessionID = UUID()
 
-        await model.offline.sendMessage()
+        let isQueued = await viewModel.queueAnswer(text: "reply", to: Message(id: 51))
 
-        XCTAssertTrue(probe.wasRefusedAsEnded)
-        XCTAssertEqual(RecordingURLProtocol.requests, [])
-    }
-
-    func testSendThatReturnsAfterTheSessionEndedLeavesTheQueueAlone() async throws {
-        let model = try makeOfflineModel(sessionID: session.sessionID, send: { [session] _ in
-            session?.sessionID = UUID()
-            return .done(response: Message(id: 1))
-        })
-
-        await model.offline.sendMessage()
-
-        XCTAssertEqual(model.conversation.offlineMessages.count, 1)
-    }
-
-    func testSentMessageLeavesTheQueueWhileTheSessionLasts() async throws {
-        let model = try makeOfflineModel(sessionID: session.sessionID, send: { _ in
-            .done(response: Message(id: 1))
-        })
-
-        await model.offline.sendMessage()
-
-        XCTAssertTrue(model.conversation.offlineMessages.isEmpty)
+        XCTAssertFalse(isQueued)
+        XCTAssertEqual(sender.dispatches, 0)
+        XCTAssertTrue(try repository.fetchMessageOfflineAnswers(host: host, courseId: courseId, conversationId: courseId, messageId: 51).isEmpty)
     }
 
     // MARK: - Helpers
@@ -210,48 +192,25 @@ final class SessionBoundMessageWritesTests: XCTestCase {
             loginSession: session)
     }
 
-    private func makeConversation() -> ConversationViewModel {
+    private func makeConversation(queuedMessageService: QueuedMessageService = QueuedMessageServiceSpy()) -> ConversationViewModel {
         ConversationViewModel(
             course: CourseForOverviewDTO(course: Course(id: courseId, courseInformationSharingConfiguration: .communicationAndMessaging)),
             conversation: Conversation(conversation: Channel(id: Int64(courseId)))!,
             messagesRepository: repository,
             messagesService: MessagesServiceStub(),
             loginSession: session,
+            queuedMessageService: queuedMessageService,
             skipLoadingData: true)
-    }
-
-    private func makeOfflineModel(sessionID: UUID?,
-                                  send: @escaping @Sendable (String) async -> DataState<Message>)
-    throws -> (offline: ConversationOfflineSectionModel, conversation: ConversationViewModel) {
-        let conversation = makeConversation()
-        let message = try repository.insertConversationOfflineMessage(host: host, courseId: courseId, conversationId: courseId,
-                                                                      date: .distantPast, text: "queued")
-        conversation.offlineMessages = [message]
-        var service = DraftMessagesService(answer: { _ in .loading })
-        service.send = send
-        let model = ConversationOfflineSectionModel(course: conversation.course,
-                                                    conversation: conversation.conversation,
-                                                    message: message,
-                                                    messageQueue: [],
-                                                    delegate: ConversationOfflineSectionModelDelegate(conversation),
-                                                    messagesService: service,
-                                                    sessionID: sessionID)
-        return (model, conversation)
     }
 }
 
-@MainActor
-private final class Probe {
-    private var error: APIClientError?
-
-    func send() async {
-        if case .failure(let error) = await APIClient().sendRequest(SessionProbeRequest()) {
-            self.error = error
-        }
+/// The fields of a queued reply's request that say what is sent where.
+private struct QueuedReplyRequest: Decodable {
+    struct Post: Decodable {
+        let id: Int64
     }
 
-    /// Whether `APIClient` refused the request because its login session is not the current one.
-    var wasRefusedAsEnded: Bool {
-        error == .sessionEnded
-    }
+    let content: String
+    let post: Post
+    let courseId: Int
 }
