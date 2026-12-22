@@ -84,7 +84,8 @@ final class BackgroundQueuedMessageUploader: QueuedMessageUploading {
     func upload(_ request: URLRequest, body: Data, tag: QueuedMessageUploadTag, earliestBeginDate: Date?) throws {
         let file = try QueuedMessageUploadDelegate.bodyFile(of: tag)
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try body.write(to: file, options: .atomic)
+        // Readable while the device is locked, because the system also starts uploads then.
+        try body.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         let task = session.uploadTask(with: request, fromFile: file)
         task.taskDescription = try String(bytes: JSONEncoder().encode(tag), encoding: .utf8)
         task.earliestBeginDate = earliestBeginDate

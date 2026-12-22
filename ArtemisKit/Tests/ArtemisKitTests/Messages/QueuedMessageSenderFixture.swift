@@ -17,7 +17,7 @@ final class QueuedMessageSenderFixture {
     let uploader = QueuedMessageUploaderFake()
     let notifier = QueuedMessageNotifierFake()
     let session = LoginSessionStub()
-    let clock = Date(timeIntervalSinceReferenceDate: 800_000_000)
+    var clock = Date(timeIntervalSinceReferenceDate: 800_000_000)
     let grace = TestGate()
     var conversations: DataState<[Conversation]> = .done(response: [])
     /// Replaces the answer of the conversation list, for example with one that waits until it is cancelled.
@@ -59,7 +59,7 @@ final class QueuedMessageSenderFixture {
                 loads += 1
                 return await loadConversations?() ?? conversations
             },
-            now: { [clock] in clock },
+            now: { [weak self, clock] in self?.clock ?? clock },
             sleep: { [grace] _ in await grace.wait() },
             saveQueueChange: { [weak self] in
                 guard let self, failsSaving else {

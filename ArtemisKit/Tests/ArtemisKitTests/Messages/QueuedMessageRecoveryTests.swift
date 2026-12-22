@@ -188,6 +188,23 @@ final class QueuedMessageRecoveryTests: XCTestCase {
         XCTAssertEqual(fixture.loads, 1, "The load waits ten seconds before it is tried again")
     }
 
+    func testAFailedLoadIsRepeatedAfterTheWaitWithoutAnotherTrigger() async throws {
+        try fixture.queueMessage("old", hasRequest: false)
+        fixture.conversations = .failure(error: UserFacingError(title: "offline"))
+        let service = fixture.makeService()
+        await service.dispatch()
+        XCTAssertEqual(fixture.loads, 1)
+
+        var channel = Channel.mock
+        channel.id = Int64(fixture.conversationId)
+        fixture.conversations = .done(response: [.channel(conversation: channel)])
+        fixture.clock.addTimeInterval(QueuedMessageSchedule.retryStep)
+        await fixture.grace.end()
+
+        try await fixture.poll("the message was uploaded") { fixture.uploader.uploads.count == 1 }
+        XCTAssertEqual(fixture.loads, 2)
+    }
+
     func testALoadThatIsCancelledReleasesTheMessageForLater() async throws {
         try fixture.queueMessage("old", hasRequest: false)
         fixture.loadConversations = {

@@ -169,7 +169,7 @@ private extension QueuedMessageServiceImpl {
         schedule.reserved.remove(clientID)
         loginSession.performIfCurrent(sessionID) {
             guard case let .done(list) = conversations, let message = try? queuedMessage(clientID: clientID) else {
-                schedule.notBefore[clientID] = now().addingTimeInterval(QueuedMessageSchedule.retryStep)
+                loadLater(clientID: clientID)
                 return
             }
             guard message.requestData == nil else {
@@ -186,8 +186,22 @@ private extension QueuedMessageServiceImpl {
                 try saveQueueChange()
             } catch {
                 log.error(error)
-                schedule.notBefore[clientID] = now().addingTimeInterval(QueuedMessageSchedule.retryStep)
+                loadLater(clientID: clientID)
             }
+        }
+    }
+
+    /// Loads the conversation of the message again after a wait. Unlike an upload, which the system starts by itself, a
+    /// load needs another `dispatch()`. A cancelled load gets none, because its background time is over; the next
+    /// trigger, such as becoming active, starts it.
+    func loadLater(clientID: UUID) {
+        schedule.notBefore[clientID] = now().addingTimeInterval(QueuedMessageSchedule.retryStep)
+        guard !Task.isCancelled else {
+            return
+        }
+        Task { [weak self, sleep] in
+            try? await sleep(.seconds(QueuedMessageSchedule.retryStep))
+            await self?.dispatch()
         }
     }
 }
