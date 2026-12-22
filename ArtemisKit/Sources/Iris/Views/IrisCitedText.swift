@@ -11,7 +11,7 @@ struct IrisCitedText: View {
     var body: some View {
         let rendered = IrisCitation.render(text, fallback: fallbackTitle)
         ArtemisMarkdownView(string: rendered.markdown, inlineActions: rendered.citations.compactMapValues(inlineActionGroup))
-            // Only paragraphs show bubbles. A citation in a heading or table stays a link and opens like its bubble.
+            // A block that cannot show bubbles, such as one with a remote image, keeps its citations as links that open like them.
             .environment(\.openURL, OpenURLAction { url in
                 guard let first = rendered.citations[url]?.first else {
                     openURL(url)
