@@ -24,8 +24,8 @@ public class AppDelegate: UIResponder, UIApplicationDelegate {
     var addSessionEndHandler: (@escaping @MainActor @Sendable (UUID) -> Void) -> Void = UserSessionFactory.shared.addSessionEndHandler
     /// Removes the local data of a login session that ended. Replaceable so that tests see what is removed.
     var removeSessionData: @MainActor @Sendable (UUID) -> Void = { MessagesSessionData.removeData(ofEndedSession: $0) }
-    /// Starts sending queued messages at launch. Replaceable so that tests leave the background session and the
-    /// background task scheduler alone.
+    /// Starts sending queued messages at launch. Replaceable so that tests leave the background task
+    /// scheduler alone.
     var startQueuedMessageSending: () -> Void = { QueuedMessageSending.applicationDidFinishLaunching() }
     /// Keeps sending queued messages while the app enters the background. Replaceable for the same reason.
     var continueQueuedMessageSendingInBackground: () -> Void = { QueuedMessageSending.applicationDidEnterBackground() }
@@ -53,19 +53,6 @@ public class AppDelegate: UIResponder, UIApplicationDelegate {
         addSessionEndHandler(removeSessionData)
         startQueuedMessageSending()
         return true
-    }
-
-    /// The system relaunched the app for finished uploads of queued messages.
-    public func application(_ application: UIApplication,
-                            handleEventsForBackgroundURLSession identifier: String,
-                            completionHandler: @escaping () -> Void) {
-        nonisolated(unsafe) let completionHandler = completionHandler
-        let isHandled = QueuedMessageSending.handleEventsForBackgroundURLSession(identifier: identifier) {
-            completionHandler()
-        }
-        if !isHandled {
-            completionHandler()
-        }
     }
 
     public func applicationDidEnterBackground(_ application: UIApplication) {

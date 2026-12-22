@@ -13,27 +13,26 @@ struct QueuedMessageSchedule {
     /// The wait before the next attempt grows by this much with every failed attempt, like Android's linear backoff.
     static let retryStep: TimeInterval = 10
 
-    /// A message to upload, not before `earliestBeginDate`.
-    struct Upload {
+    /// A message to send now.
+    struct Send {
         let message: any QueuedMessage
         let clientID: UUID
         let route: QueuedMessageRoute
-        let earliestBeginDate: Date?
         /// The user sends the message again after it failed finally.
         let isRetry: Bool
     }
 
     /// What to do next for a message that is due.
     enum Work {
-        case upload(Upload)
+        case send(Send)
         /// The message was queued before its request was stored, so its conversation is loaded first.
         case load(clientID: UUID, route: QueuedMessageRoute)
+        /// The message waits for its next attempt.
+        case wait(until: Date)
     }
 
-    /// Messages that an upload or a load of their conversation is sending. Reserved before any suspension.
+    /// Messages that are being sent or whose conversation is being loaded. Reserved before any suspension.
     var reserved: Set<UUID> = []
-    /// Uploads of an earlier launch that the system does not list, by attempt; they may still report their end.
-    var awaitedAttempts: [UUID: UUID] = [:]
     /// Messages that the server refused for the credentials of this session. They wait for the next launch.
     var blockedByAuthentication: Set<UUID> = []
     /// Messages that were not transmitted, and when to try again without counting an attempt.
@@ -62,23 +61,21 @@ struct QueuedMessageSchedule {
             guard !blockedByAuthentication.contains(clientID) else {
                 continue
             }
-            if message.requestData == nil {
-                if notBefore[clientID].map({ $0 <= now }) ?? true {
-                    work.append(.load(clientID: clientID, route: route))
-                }
-                continue
+            if !isRetry, let date = nextAttemptDate(of: message, clientID: clientID), date > now {
+                work.append(.wait(until: date))
+            } else if message.requestData == nil {
+                work.append(.load(clientID: clientID, route: route))
+            } else {
+                work.append(.send(Send(message: message, clientID: clientID, route: route, isRetry: isRetry)))
             }
-            let earliestBeginDate = isRetry ? nil : earliestBeginDate(of: message, clientID: clientID, now: now)
-            work.append(.upload(Upload(message: message, clientID: clientID, route: route, earliestBeginDate: earliestBeginDate, isRetry: isRetry)))
         }
         return work
     }
 
     /// The next attempt waits `retryStep` times the failed attempts after the last failure, like Android.
-    func earliestBeginDate(of message: any QueuedMessage, clientID: UUID, now: Date) -> Date? {
+    private func nextAttemptDate(of message: any QueuedMessage, clientID: UUID) -> Date? {
         let backoff = message.lastFailureDate.map { $0.addingTimeInterval(Self.retryStep * Double(message.failedAttempts)) }
-        let date = [backoff, notBefore[clientID]].compactMap { $0 }.max()
-        return date.flatMap { $0 > now ? $0 : nil }
+        return [backoff, notBefore[clientID]].compactMap { $0 }.max()
     }
 
     /// Changes `message` for the result of an attempt, before it is stored.
@@ -86,7 +83,7 @@ struct QueuedMessageSchedule {
         switch result {
         case .sent:
             break
-        case let .notSent(_, isFinal):
+        case let .notSent(isFinal):
             message.failedAttempts += 1
             message.lastFailureDate = now
             message.hasFailedFinally = message.hasFailedFinally || isFinal || message.failedAttempts >= Self.attemptLimit
@@ -100,10 +97,11 @@ struct QueuedMessageSchedule {
     }
 }
 
-/// A result of an upload that could not be stored yet, with what is needed to store and announce it later.
+/// The end of an attempt, with what is needed to store and announce it, also later if it cannot be stored yet.
 struct UnrecordedResult {
-    let tag: QueuedMessageUploadTag
-    let result: QueuedMessageSendResult
-    let keepsAttempt: Bool
-    let body: Data
+    let clientID: UUID
+    let attemptID: UUID
+    /// The login session that the attempt was made for.
+    let sessionID: UUID
+    let attempt: QueuedMessageAttempt
 }

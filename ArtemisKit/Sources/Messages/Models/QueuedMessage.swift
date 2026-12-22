@@ -47,7 +47,7 @@ protocol QueuedMessage: AnyObject {
     var failedAttempts: Int { get set }
     var lastFailureDate: Date? { get set }
     var hasFailedFinally: Bool { get set }
-    var uploadAttemptID: UUID? { get set }
+    var sendAttemptID: UUID? { get set }
     /// `nil` once the data it belongs to was removed.
     var route: QueuedMessageRoute? { get }
 }

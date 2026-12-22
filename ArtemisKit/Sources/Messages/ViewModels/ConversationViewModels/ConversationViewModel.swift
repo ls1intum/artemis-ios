@@ -132,7 +132,7 @@ class ConversationViewModel: BaseViewModel {
     /// Whether this model tells the server about messages the user saw. The helper model of a thread view does not.
     let readsVisibleMessages: Bool
     private let injectedQueuedMessageService: QueuedMessageService?
-    /// Sends the queued messages. Read when needed, so a model that never queues does not start the background session.
+    /// Sends the queued messages. Read when needed, so a model that never queues does not create the sender.
     var queuedMessageService: QueuedMessageService {
         injectedQueuedMessageService ?? QueuedMessageServiceFactory.shared
     }

@@ -4,7 +4,7 @@ import SwiftyBeaver
 
 /// The drafts and queued messages that the communication module stores for a login session.
 public enum MessagesSessionData {
-    /// Removes the drafts and queued messages of the login session `sessionID`, which ended, and stops their uploads,
+    /// Removes the drafts and queued messages of the login session `sessionID`, which ended, and stops sending them,
     /// so the next account never sees or sends them.
     @MainActor
     public static func removeData(ofEndedSession sessionID: UUID) {

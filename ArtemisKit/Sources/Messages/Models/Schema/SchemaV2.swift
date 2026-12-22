@@ -7,7 +7,7 @@ import Foundation
 import SwiftData
 
 /// Adds what sending a queued message or reply without an open screen needs: a stable id, the request it was queued
-/// for, its failed attempts and the upload that may be sending it.
+/// for, its failed attempts and the attempt that may be sending it.
 enum SchemaV2: VersionedSchema {
     static let versionIdentifier = Schema.Version(2, 0, 0)
 
@@ -91,7 +91,7 @@ enum SchemaV2: VersionedSchema {
         var date: Date
         var text: String
 
-        /// Identifies the message across launches, in uploads and in its failure notification.
+        /// Identifies the message across launches and in its failure notification.
         var clientID: UUID?
         /// The encoded conversation that the request needs, captured when the message was queued.
         var requestData: Data?
@@ -100,8 +100,8 @@ enum SchemaV2: VersionedSchema {
         var lastFailureDate: Date?
         /// The message is sent again only when the user asks for it.
         var hasFailedFinally: Bool = false
-        /// The upload that may be sending the message, saved before it starts.
-        var uploadAttemptID: UUID?
+        /// The attempt that may be sending the message, saved before it starts.
+        var sendAttemptID: UUID?
 
         init(conversation: Conversation, date: Date, text: String, requestData: Data? = nil) {
             self.conversation = conversation
@@ -147,7 +147,7 @@ enum SchemaV2: VersionedSchema {
         var date: Date
         var text: String
 
-        /// Identifies the message across launches, in uploads and in its failure notification.
+        /// Identifies the message across launches and in its failure notification.
         var clientID: UUID?
         /// The encoded message that is answered that the request needs, captured when the message was queued.
         var requestData: Data?
@@ -156,8 +156,8 @@ enum SchemaV2: VersionedSchema {
         var lastFailureDate: Date?
         /// The message is sent again only when the user asks for it.
         var hasFailedFinally: Bool = false
-        /// The upload that may be sending the message, saved before it starts.
-        var uploadAttemptID: UUID?
+        /// The attempt that may be sending the message, saved before it starts.
+        var sendAttemptID: UUID?
 
         init(message: Message, date: Date, text: String = "", requestData: Data? = nil) {
             self.message = message

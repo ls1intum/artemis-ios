@@ -7,7 +7,8 @@ final class QueuedMessageServiceSpy: QueuedMessageService {
     private(set) var dispatches = 0
     private(set) var retries: [UUID] = []
     private(set) var endedSessions: [UUID] = []
-    var hasPending = false
+    /// The message counts as pending until this many dispatches were asked for.
+    var dispatchesUntilSent = 0
 
     func dispatch() async {
         dispatches += 1
@@ -22,81 +23,41 @@ final class QueuedMessageServiceSpy: QueuedMessageService {
     }
 
     func hasPendingMessages() -> Bool {
-        hasPending
+        dispatches < dispatchesUntilSent
     }
 }
 
-/// Records the uploads instead of handing them to a background session. A test finishes them with `finish`.
+/// Records the attempts instead of sending them. A test ends them with the `finish` of the fixture.
 @MainActor
-final class QueuedMessageUploaderFake: QueuedMessageUploading {
-    struct Upload {
-        let request: URLRequest
+final class QueuedMessageTransportFake: QueuedMessageTransport {
+    struct Send {
         let body: Data
-        let tag: QueuedMessageUploadTag
-        let earliestBeginDate: Date?
-    }
+        let route: QueuedMessageRoute
+        let sessionID: UUID
+        fileprivate let end: AsyncStream<QueuedMessageAttempt>.Continuation
 
-    var onCompletion: (@MainActor (QueuedMessageUploadTag, QueuedMessageUploadOutcome) async -> Void)?
-    var onEventsDelivered: (@MainActor () -> Void)?
-    private(set) var uploads: [Upload] = []
-    private(set) var cancelledSessions: [UUID] = []
-    /// The uploads that an earlier launch left running.
-    var pending: [QueuedMessageUploadTag] = []
-    /// Holds `pendingUploads()` until the test releases it.
-    var holdsPendingUploads = false
-    private var heldPendingUploads: CheckedContinuation<Void, Never>?
-
-    /// The attempts whose end the background session reported, also while it is still being handled.
-    var receivedAttempts: Set<UUID> = []
-
-    func hasReceivedCompletion(of attemptID: UUID) -> Bool {
-        receivedAttempts.contains(attemptID)
-    }
-
-    func pendingUploads() async -> [QueuedMessageUploadTag] {
-        if holdsPendingUploads {
-            await withCheckedContinuation { heldPendingUploads = $0 }
+        var text: String {
+            String(bytes: body, encoding: .utf8) ?? ""
         }
-        return pending
     }
 
-    func releasePendingUploads() {
-        holdsPendingUploads = false
-        heldPendingUploads?.resume()
-        heldPendingUploads = nil
+    private(set) var sends: [Send] = []
+    private(set) var cancellations = 0
+
+    func send(_ body: Data, to route: QueuedMessageRoute, sessionID: UUID) -> Task<QueuedMessageAttempt, Never> {
+        let (stream, end) = AsyncStream.makeStream(of: QueuedMessageAttempt.self)
+        sends.append(Send(body: body, route: route, sessionID: sessionID, end: end))
+        return Task {
+            for await attempt in stream {
+                return attempt
+            }
+            cancellations += 1
+            return QueuedMessageAttempt(result: .uncertain)
+        }
     }
 
-    func upload(_ request: URLRequest, body: Data, tag: QueuedMessageUploadTag, earliestBeginDate: Date?) throws {
-        uploads.append(Upload(request: request, body: body, tag: tag, earliestBeginDate: earliestBeginDate))
-    }
-
-    func cancelUploads(ofSession sessionID: UUID) {
-        cancelledSessions.append(sessionID)
-    }
-
-    /// Ends `upload` with the given response, as the background session reports it.
-    func finish(_ upload: Upload,
-                statusCode: Int? = 201,
-                body: String = #"{"id":1}"#,
-                error: URLError? = nil,
-                bytesSent: Int64 = 100,
-                wasRedirected: Bool = false) async {
-        await finish(tag: upload.tag, statusCode: statusCode, body: body, error: error, bytesSent: bytesSent, wasRedirected: wasRedirected)
-    }
-
-    func finish(tag: QueuedMessageUploadTag,
-                statusCode: Int? = 201,
-                body: String = #"{"id":1}"#,
-                error: URLError? = nil,
-                bytesSent: Int64 = 100,
-                wasRedirected: Bool = false) async {
-        receivedAttempts.insert(tag.attemptID)
-        let outcome = QueuedMessageUploadOutcome(statusCode: statusCode,
-                                                 body: Data(body.utf8),
-                                                 error: error,
-                                                 bytesSent: bytesSent,
-                                                 wasRedirected: wasRedirected)
-        await onCompletion?(tag, outcome)
+    func end(_ send: Send, with attempt: QueuedMessageAttempt) {
+        send.end.yield(attempt)
     }
 }
 

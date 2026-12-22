@@ -11,11 +11,9 @@ public enum QueuedMessageSending {
         QueuedMessageBackgroundSending(service: { QueuedMessageServiceFactory.shared }, scheduler: SystemBackgroundTaskScheduling())
     }
 
-    /// Reconnects the background session, registers the background task and sends what is due. Call at launch.
+    /// Registers the background task and sends what is due. Call at launch.
     @MainActor
     public static func applicationDidFinishLaunching() {
-        // Created now, so the uploads of an earlier launch are handed to the sender as soon as the system reports them.
-        _ = QueuedMessageServiceFactory.shared
         live.applicationDidFinishLaunching()
     }
 
@@ -27,19 +25,5 @@ public enum QueuedMessageSending {
     @MainActor
     public static func applicationDidEnterBackground() {
         live.applicationDidEnterBackground()
-    }
-
-    /// Takes the system's handler for the events of the background session of queued messages. Returns `false` for
-    /// another session.
-    @MainActor
-    public static func handleEventsForBackgroundURLSession(
-        identifier: String,
-        completionHandler: @escaping @MainActor @Sendable () -> Void
-    ) -> Bool {
-        guard identifier == QueuedMessageServiceImpl.backgroundSessionIdentifier else {
-            return false
-        }
-        QueuedMessageServiceFactory.uploader.handleEvents(completionHandler: completionHandler)
-        return true
     }
 }

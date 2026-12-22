@@ -3,7 +3,7 @@ import SharedModels
 import XCTest
 @testable import Messages
 
-/// Queued messages and replies are sent by one sender, in the background as well: one upload per message at a time,
+/// Queued messages and replies are sent by one sender, in the background as well: one attempt per message at a time,
 /// in the order of their conversation or thread, retried with a growing wait, and given up with one notification.
 @MainActor
 final class QueuedMessageServiceTests: XCTestCase {
@@ -21,19 +21,17 @@ final class QueuedMessageServiceTests: XCTestCase {
 
     // MARK: - Single flight and order
 
-    func testADispatchedMessageIsUploadedOnceAlthoughDispatchedAgain() async throws {
+    func testADispatchedMessageIsSentOnceAlthoughDispatchedAgain() async throws {
         let service = fixture.makeService()
         try fixture.queueMessage("first")
 
         await service.dispatch()
         await service.dispatch()
 
-        XCTAssertEqual(fixture.uploader.uploads.count, 1)
-        let upload = try XCTUnwrap(fixture.uploader.uploads.first)
-        XCTAssertEqual(upload.request.url?.absoluteString, "https://artemis.example/api/communication/courses/3/messages")
-        XCTAssertEqual(upload.request.value(forHTTPHeaderField: "Cookie"), "jwt=token")
-        XCTAssertFalse(upload.request.httpShouldHandleCookies)
-        XCTAssertEqual(upload.tag.sessionID, fixture.session.sessionID)
+        XCTAssertEqual(fixture.transport.sends.count, 1)
+        let send = try XCTUnwrap(fixture.transport.sends.first)
+        XCTAssertEqual(send.route.resourceName, "api/communication/courses/3/messages")
+        XCTAssertEqual(send.sessionID, fixture.session.sessionID)
     }
 
     func testMessagesOfAConversationAreSentOneAfterAnotherInOrder() async throws {
@@ -42,11 +40,11 @@ final class QueuedMessageServiceTests: XCTestCase {
         try fixture.queueMessage("second", secondsAgo: 1)
 
         await service.dispatch()
-        XCTAssertEqual(fixture.uploadedTexts(), ["first"])
+        XCTAssertEqual(fixture.sentTexts(), ["first"])
 
-        await fixture.uploader.finish(fixture.uploader.uploads[0])
+        try await fixture.finish(0, of: service)
 
-        XCTAssertEqual(fixture.uploadedTexts(), ["first", "second"])
+        XCTAssertEqual(fixture.sentTexts(), ["first", "second"])
         XCTAssertEqual(try fixture.repository.fetchQueuedMessages(host: fixture.host).map(\.text), ["second"])
     }
 
@@ -57,9 +55,9 @@ final class QueuedMessageServiceTests: XCTestCase {
 
         await service.dispatch()
 
-        XCTAssertEqual(Set(fixture.uploadedTexts()), ["message", "reply"])
-        let reply = try XCTUnwrap(fixture.uploader.uploads.first { fixture.text(of: $0) == "reply" })
-        XCTAssertEqual(reply.request.url?.absoluteString, "https://artemis.example/api/communication/courses/3/answer-messages")
+        XCTAssertEqual(Set(fixture.sentTexts()), ["message", "reply"])
+        let reply = try XCTUnwrap(fixture.transport.sends.first { $0.text == "reply" })
+        XCTAssertEqual(reply.route.resourceName, "api/communication/courses/3/answer-messages")
     }
 
     func testAMessageThatFailedFinallyDoesNotHoldBackTheNext() async throws {
@@ -68,9 +66,9 @@ final class QueuedMessageServiceTests: XCTestCase {
         try fixture.queueMessage("second", secondsAgo: 1)
         await service.dispatch()
 
-        await fixture.uploader.finish(fixture.uploader.uploads[0], statusCode: 403, body: "")
+        try await fixture.finish(0, of: service, with: .notSent(isFinal: true))
 
-        XCTAssertEqual(fixture.uploadedTexts(), ["first", "second"])
+        XCTAssertEqual(fixture.sentTexts(), ["first", "second"])
     }
 
     // MARK: - Counting and giving up
@@ -81,18 +79,17 @@ final class QueuedMessageServiceTests: XCTestCase {
         await service.dispatch()
 
         for attempt in 1...7 {
-            let upload = try XCTUnwrap(fixture.uploader.uploads.last)
-            await fixture.uploader.finish(upload, statusCode: 503, body: "")
-            if attempt < 7 {
-                XCTAssertEqual(fixture.uploader.uploads.count, attempt + 1, "Attempt \(attempt) is followed by another one")
-                XCTAssertTrue(fixture.notifier.failures.isEmpty)
-            }
+            XCTAssertTrue(fixture.notifier.failures.isEmpty)
+            XCTAssertEqual(fixture.transport.sends.count, attempt)
+            try await fixture.finish(attempt - 1, of: service, with: .notSent(isFinal: false))
+            fixture.clock.addTimeInterval(QueuedMessageSchedule.retryStep * Double(attempt))
+            await service.dispatch()
         }
 
         let message = try XCTUnwrap(fixture.repository.fetchQueuedMessages(host: fixture.host).first)
         XCTAssertTrue(message.hasFailedFinally)
         XCTAssertEqual(message.failedAttempts, 7)
-        XCTAssertEqual(fixture.uploader.uploads.count, 7)
+        XCTAssertEqual(fixture.transport.sends.count, 7)
         XCTAssertEqual(fixture.notifier.failures, [QueuedMessageNotifierFake.Failure(
             text: "queued",
             route: QueuedMessageRoute(kind: .message, courseId: fixture.courseId, conversationId: fixture.conversationId),
@@ -105,12 +102,28 @@ final class QueuedMessageServiceTests: XCTestCase {
         try fixture.queueMessage("queued")
         await service.dispatch()
 
-        for _ in 1...3 {
-            await fixture.uploader.finish(try XCTUnwrap(fixture.uploader.uploads.last), statusCode: 500, body: "")
+        for attempt in 1...3 {
+            try await fixture.finish(attempt - 1, of: service, with: .notSent(isFinal: false))
+            fixture.clock.addTimeInterval(QueuedMessageSchedule.retryStep * Double(attempt) - 1)
+            await service.dispatch()
+            XCTAssertEqual(fixture.transport.sends.count, attempt, "The wait is not over yet")
+            fixture.clock.addTimeInterval(1)
+            await service.dispatch()
+            XCTAssertEqual(fixture.transport.sends.count, attempt + 1)
         }
+    }
 
-        let waits = fixture.uploader.uploads.map { $0.earliestBeginDate?.timeIntervalSince(fixture.clock) }
-        XCTAssertEqual(waits, [nil, 10, 20, 30])
+    func testTheNextAttemptStartsAfterTheWaitWithoutAnotherTrigger() async throws {
+        let service = fixture.makeService()
+        try fixture.queueMessage("queued")
+        await service.dispatch()
+        try await fixture.finish(0, of: service, with: .notSent(isFinal: false))
+        try await fixture.poll("the sender waits") { fixture.waitDurations.value == [.seconds(10)] }
+
+        fixture.clock.addTimeInterval(QueuedMessageSchedule.retryStep)
+        await fixture.waits.end()
+
+        try await fixture.poll("the message was sent again") { fixture.transport.sends.count == 2 }
     }
 
     func testAClientErrorIsFinalAtOnce() async throws {
@@ -118,31 +131,26 @@ final class QueuedMessageServiceTests: XCTestCase {
         try fixture.queueMessage("queued")
         await service.dispatch()
 
-        await fixture.uploader.finish(fixture.uploader.uploads[0], statusCode: 404, body: "")
+        try await fixture.finish(0, of: service, with: .notSent(isFinal: true))
 
-        XCTAssertEqual(fixture.uploader.uploads.count, 1)
+        XCTAssertEqual(fixture.transport.sends.count, 1)
         XCTAssertEqual(fixture.notifier.failures.count, 1)
         XCTAssertEqual(try fixture.repository.fetchQueuedMessages(host: fixture.host).first?.failedAttempts, 1)
     }
 
-    func testTimeoutsAndRateLimitsAreRetried() async throws {
-        for statusCode in [408, 429] {
-            let result = QueuedMessageSendResult(fixture.outcome(statusCode: statusCode))
-            XCTAssertEqual(result, .notSent(statusCode: statusCode, isFinal: false))
-        }
-    }
-
-    func testAnUploadThatNeverLeftTheDeviceDoesNotCount() async throws {
+    func testAnAttemptThatNeverLeftTheDeviceDoesNotCount() async throws {
         let service = fixture.makeService()
-        try fixture.queueMessage("queued")
+        let message = try fixture.queueMessage("queued")
         await service.dispatch()
 
-        await fixture.uploader.finish(fixture.uploader.uploads[0], statusCode: nil, body: "", error: URLError(.notConnectedToInternet), bytesSent: 0)
+        try await fixture.finish(0, of: service, with: .notTransmitted)
 
-        let message = try XCTUnwrap(fixture.repository.fetchQueuedMessages(host: fixture.host).first)
         XCTAssertEqual(message.failedAttempts, 0)
-        XCTAssertEqual(fixture.uploader.uploads.count, 2, "The message waits for its next attempt")
-        XCTAssertEqual(fixture.uploader.uploads[1].earliestBeginDate?.timeIntervalSince(fixture.clock), 10)
+        XCTAssertNil(message.sendAttemptID, "A later launch must not take it for sent")
+        XCTAssertEqual(fixture.transport.sends.count, 1, "The message waits for its next attempt")
+        fixture.clock.addTimeInterval(QueuedMessageSchedule.retryStep)
+        await service.dispatch()
+        XCTAssertEqual(fixture.transport.sends.count, 2)
     }
 
     func testAMessageThatMayHaveReachedTheServerIsNotSentAgainWithoutTheUser() async throws {
@@ -150,9 +158,9 @@ final class QueuedMessageServiceTests: XCTestCase {
         try fixture.queueMessage("queued")
         await service.dispatch()
 
-        await fixture.uploader.finish(fixture.uploader.uploads[0], statusCode: nil, body: "", error: URLError(.timedOut), bytesSent: 120)
+        try await fixture.finish(0, of: service, with: .uncertain)
 
-        XCTAssertEqual(fixture.uploader.uploads.count, 1)
+        XCTAssertEqual(fixture.transport.sends.count, 1)
         XCTAssertTrue(try XCTUnwrap(fixture.repository.fetchQueuedMessages(host: fixture.host).first).hasFailedFinally)
         XCTAssertEqual(fixture.notifier.failures.count, 1)
     }
@@ -162,31 +170,31 @@ final class QueuedMessageServiceTests: XCTestCase {
         try fixture.queueMessage("queued")
         await service.dispatch()
 
-        await fixture.uploader.finish(fixture.uploader.uploads[0], statusCode: 401, body: "")
+        try await fixture.finish(0, of: service, with: .unauthorized)
         await service.dispatch()
 
         let message = try XCTUnwrap(fixture.repository.fetchQueuedMessages(host: fixture.host).first)
         XCTAssertEqual(message.failedAttempts, 0)
         XCTAssertFalse(message.hasFailedFinally)
         XCTAssertTrue(fixture.notifier.failures.isEmpty)
-        XCTAssertEqual(fixture.uploader.uploads.count, 1)
+        XCTAssertEqual(fixture.transport.sends.count, 1)
     }
 
     func testTheUserSendsAFinallyFailedMessageAgainWithoutASecondNotification() async throws {
         let service = fixture.makeService()
         try fixture.queueMessage("queued")
         await service.dispatch()
-        await fixture.uploader.finish(fixture.uploader.uploads[0], statusCode: 400, body: "")
+        try await fixture.finish(0, of: service, with: .notSent(isFinal: true))
         let clientID = try XCTUnwrap(fixture.repository.fetchQueuedMessages(host: fixture.host).first?.clientID)
 
         await service.retry(clientID: clientID)
-        await fixture.uploader.finish(fixture.uploader.uploads[1], statusCode: 400, body: "")
+        try await fixture.finish(1, of: service, with: .notSent(isFinal: true))
 
-        XCTAssertEqual(fixture.uploader.uploads.count, 2)
+        XCTAssertEqual(fixture.transport.sends.count, 2)
         XCTAssertEqual(fixture.notifier.failures.count, 1)
 
         await service.retry(clientID: clientID)
-        await fixture.uploader.finish(fixture.uploader.uploads[2])
+        try await fixture.finish(2, of: service)
 
         XCTAssertTrue(try fixture.repository.fetchQueuedMessages(host: fixture.host).isEmpty)
         XCTAssertEqual(fixture.notifier.removed, [clientID])
@@ -197,30 +205,30 @@ final class QueuedMessageServiceTests: XCTestCase {
         try fixture.queueMessage("first", secondsAgo: 2)
         try fixture.queueMessage("second", secondsAgo: 1)
         await service.dispatch()
-        await fixture.uploader.finish(fixture.uploader.uploads[0], statusCode: 403, body: "")
-        XCTAssertEqual(fixture.uploadedTexts(), ["first", "second"])
+        try await fixture.finish(0, of: service, with: .notSent(isFinal: true))
+        XCTAssertEqual(fixture.sentTexts(), ["first", "second"])
         let first = try XCTUnwrap(fixture.repository.fetchQueuedMessages(host: fixture.host).first { $0.text == "first" }?.clientID)
 
         await service.retry(clientID: first)
-        XCTAssertEqual(fixture.uploadedTexts(), ["first", "second"], "The conversation sends one message at a time")
+        XCTAssertEqual(fixture.sentTexts(), ["first", "second"], "The conversation sends one message at a time")
 
-        await fixture.uploader.finish(fixture.uploader.uploads[1])
-        XCTAssertEqual(fixture.uploadedTexts(), ["first", "second", "first"])
+        try await fixture.finish(1, of: service)
+        XCTAssertEqual(fixture.sentTexts(), ["first", "second", "first"])
     }
 
     // MARK: - Success and sessions
 
     func testASentMessageLeavesTheQueueAndTellsTheScreens() async throws {
         let service = fixture.makeService()
-        try fixture.queueMessage("queued")
+        let clientID = try XCTUnwrap(try fixture.queueMessage("queued").clientID)
         await service.dispatch()
         let changed = expectation(forNotification: .queuedMessagesDidChange, object: nil)
 
-        await fixture.uploader.finish(fixture.uploader.uploads[0])
+        try await fixture.finish(0, of: service)
 
         await fulfillment(of: [changed], timeout: 1)
         XCTAssertTrue(try fixture.repository.fetchQueuedMessages(host: fixture.host).isEmpty)
-        XCTAssertEqual(fixture.notifier.removed, [fixture.uploader.uploads[0].tag.clientID])
+        XCTAssertEqual(fixture.notifier.removed, [clientID])
     }
 
     func testAReplyThatFailedFinallyOpensItsThread() async throws {
@@ -228,7 +236,7 @@ final class QueuedMessageServiceTests: XCTestCase {
         try fixture.queueReply("reply", to: 11)
         await service.dispatch()
 
-        await fixture.uploader.finish(fixture.uploader.uploads[0], statusCode: 403, body: "")
+        try await fixture.finish(0, of: service, with: .notSent(isFinal: true))
 
         let route = try XCTUnwrap(fixture.notifier.failures.first?.route)
         XCTAssertEqual(route.kind, .reply(postId: 11))
@@ -237,35 +245,38 @@ final class QueuedMessageServiceTests: XCTestCase {
                         .userInfo["target"] as? String, route.target)
     }
 
-    func testAnUploadThatEndsAfterItsSessionEndedChangesNothing() async throws {
+    func testAnAttemptThatEndsAfterItsSessionEndedChangesNothing() async throws {
         let service = fixture.makeService()
         try fixture.queueMessage("queued")
         await service.dispatch()
 
         fixture.session.sessionID = UUID()
-        await fixture.uploader.finish(fixture.uploader.uploads[0], statusCode: 404, body: "")
+        try await fixture.finish(0, of: service, with: .notSent(isFinal: true))
 
         let message = try XCTUnwrap(fixture.repository.fetchQueuedMessages(host: fixture.host).first)
         XCTAssertEqual(message.failedAttempts, 0)
         XCTAssertTrue(fixture.notifier.failures.isEmpty)
     }
 
-    func testNothingIsUploadedWithoutASession() async throws {
+    func testNothingIsSentWithoutASession() async throws {
         let service = fixture.makeService()
         try fixture.queueMessage("queued")
         fixture.session.sessionID = nil
 
         await service.dispatch()
 
-        XCTAssertTrue(fixture.uploader.uploads.isEmpty)
+        XCTAssertTrue(fixture.transport.sends.isEmpty)
     }
 
-    func testTheEndOfASessionCancelsItsUploads() async throws {
+    func testTheEndOfASessionCancelsItsAttempts() async throws {
         let service = fixture.makeService()
-        let sessionID = try XCTUnwrap(fixture.session.sessionID)
+        try fixture.queueMessage("queued")
+        await service.dispatch()
+        XCTAssertTrue(service.hasPendingMessages())
 
-        service.sessionEnded(sessionID)
+        service.sessionEnded(try XCTUnwrap(fixture.session.sessionID))
 
-        XCTAssertEqual(fixture.uploader.cancelledSessions, [sessionID])
+        try await fixture.poll("the attempt was cancelled") { fixture.transport.cancellations == 1 }
+        XCTAssertTrue(service.runningAttempts.isEmpty)
     }
 }

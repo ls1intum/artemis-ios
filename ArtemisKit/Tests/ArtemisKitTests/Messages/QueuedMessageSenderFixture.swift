@@ -4,21 +4,21 @@ import SwiftData
 import XCTest
 @testable import Messages
 
-/// The sender under test with fake uploads, notifications and session, a fixed clock and a grace period that the test
-/// ends.
+/// The sender under test with fake attempts, notifications and session, a fixed clock and waits that the test ends.
 @MainActor
 final class QueuedMessageSenderFixture {
-    let baseURL = URL(string: "https://artemis.example")!
     let host = "artemis.example"
     let courseId = 3
     let conversationId = 7
 
     let repository: MessagesRepository
-    let uploader = QueuedMessageUploaderFake()
+    let transport = QueuedMessageTransportFake()
     let notifier = QueuedMessageNotifierFake()
     let session = LoginSessionStub()
     var clock = Date(timeIntervalSinceReferenceDate: 800_000_000)
-    let grace = TestGate()
+    let waits = TestGate()
+    /// The waits for a next attempt that the sender asked for.
+    let waitDurations = Locked<[Duration]>([])
     var conversations: DataState<[Conversation]> = .done(response: [])
     /// Replaces the answer of the conversation list, for example with one that waits until it is cancelled.
     var loadConversations: (@MainActor () async -> DataState<[Conversation]>)?
@@ -46,12 +46,10 @@ final class QueuedMessageSenderFixture {
     func makeService() -> QueuedMessageServiceImpl {
         QueuedMessageServiceImpl(
             repository: repository,
-            uploader: uploader,
+            transport: transport,
             notifier: notifier,
             loginSession: session,
-            server: { [weak self, baseURL] in
-                self?.isServerAvailable == true ? QueuedMessageServer(baseURL: baseURL, token: "token") : nil
-            },
+            host: { [weak self, host] in self?.isServerAvailable == true ? host : nil },
             loadConversations: { [weak self] _ in
                 guard let self else {
                     return .loading
@@ -60,7 +58,10 @@ final class QueuedMessageSenderFixture {
                 return await loadConversations?() ?? conversations
             },
             now: { [weak self, clock] in self?.clock ?? clock },
-            sleep: { [grace] _ in await grace.wait() },
+            sleep: { [waits, waitDurations] duration in
+                waitDurations.value.append(duration)
+                await waits.wait()
+            },
             saveQueueChange: { [weak self] in
                 guard let self, failsSaving else {
                     try self?.repository.saveQueueChange()
@@ -71,7 +72,7 @@ final class QueuedMessageSenderFixture {
             })
     }
 
-    /// Queues a message whose stored request is its text, so a test reads the text from the upload; `hasRequest` is
+    /// Queues a message whose stored request is its text, so a test reads the text from the attempt; `hasRequest` is
     /// `false` for a message of the old schema.
     @discardableResult
     func queueMessage(_ text: String, secondsAgo: TimeInterval = 0, hasRequest: Bool = true) throws -> ConversationOfflineMessageModel {
@@ -85,24 +86,21 @@ final class QueuedMessageSenderFixture {
                                                   date: clock, text: text, requestData: Data(text.utf8))
     }
 
-    func uploadedTexts() -> [String] {
-        uploader.uploads.map(text(of:))
+    func sentTexts() -> [String] {
+        transport.sends.map(\.text)
     }
 
-    func text(of upload: QueuedMessageUploaderFake.Upload) -> String {
-        String(bytes: upload.body, encoding: .utf8) ?? ""
-    }
-
-    func outcome(statusCode: Int?,
-                 body: String = #"{"id":1}"#,
-                 error: URLError? = nil,
-                 bytesSent: Int64 = 100,
-                 wasRedirected: Bool = false) -> QueuedMessageUploadOutcome {
-        QueuedMessageUploadOutcome(statusCode: statusCode, body: Data(body.utf8), error: error, bytesSent: bytesSent, wasRedirected: wasRedirected)
+    /// Ends the attempt `index` and waits until `service` has handled its end.
+    func finish(_ index: Int, of service: QueuedMessageServiceImpl, with result: QueuedMessageSendResult = .sent, message: Message? = nil) async throws {
+        let send = try XCTUnwrap(transport.sends.indices.contains(index) ? transport.sends[index] : nil)
+        let clientID = try XCTUnwrap(repository.fetchQueuedMessages(host: host).first { $0.requestData == send.body }?.clientID)
+        let handling = service.runningAttempts[clientID]?.handling
+        transport.end(send, with: QueuedMessageAttempt(result: result, message: message))
+        await handling?.value
     }
 }
 
-/// Holds waiting work, such as the grace period for uploads of an earlier launch, until the test ends it.
+/// Holds waiting work, such as the wait for the next attempt, until the test ends it.
 @MainActor
 final class TestGate {
     private var waiters: [CheckedContinuation<Void, Never>] = []

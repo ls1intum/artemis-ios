@@ -8,15 +8,17 @@ import Foundation
 import SwiftyBeaver
 import UIKit
 
-/// Sends queued messages along the life cycle of the app: at launch, when it becomes active, when it moves to the
-/// background, and in a background processing task that the system runs when there is a connection. The uploads
-/// themselves continue while the app is suspended; the processing task is the safety net for messages that have none.
+/// Sends queued messages along the life cycle of the app: at launch, when it becomes active, for the short time that
+/// the system grants after it moved to the background, and in a background processing task that the system runs when
+/// there is a connection. Nothing is sent while the app is suspended.
 @MainActor
 struct QueuedMessageBackgroundSending {
     static let taskIdentifier = "\(Bundle.main.bundleIdentifier ?? "de.tum.cit.ase.artemis").send-queued-messages"
 
     let service: @MainActor () -> QueuedMessageService
     let scheduler: BackgroundTaskScheduling
+    var isInBackground: @MainActor () -> Bool = { UIApplication.shared.applicationState == .background }
+    var sleep: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
 
     func applicationDidFinishLaunching() {
         scheduler.register(identifier: Self.taskIdentifier) { task in
@@ -33,7 +35,8 @@ struct QueuedMessageBackgroundSending {
         }
     }
 
-    /// The safety net is scheduled first, before anything waits, so it exists even if the background time ends at once.
+    /// The processing task is scheduled first, before anything waits, so it exists even if the background time ends at
+    /// once.
     func applicationDidEnterBackground() {
         let service = service()
         if service.hasPendingMessages() {
@@ -41,12 +44,11 @@ struct QueuedMessageBackgroundSending {
         }
         let backgroundTime = BackgroundTime(scheduler: scheduler)
         backgroundTime.identifier = scheduler.beginBackgroundTask {
-            // Cancels the loads of messages without their request, which release them to be sent later.
             backgroundTime.work?.cancel()
             backgroundTime.end()
         }
         backgroundTime.work = Task {
-            await service.dispatch()
+            await sendPendingMessages()
             backgroundTime.end()
         }
     }
@@ -54,18 +56,36 @@ struct QueuedMessageBackgroundSending {
     func handle(_ task: BackgroundProcessingTask) {
         let completion = Completion(task: task)
         let work = Task {
-            await service().dispatch()
-            if service().hasPendingMessages() {
-                submitProcessingTask()
-            }
-            completion.complete(success: true)
+            await sendPendingMessages()
+            finish(completion, success: true)
         }
         task.expirationHandler = {
             Task { @MainActor in
                 work.cancel()
-                completion.complete(success: false)
+                finish(completion, success: false)
             }
         }
+    }
+
+    /// Keeps the app running in the background while messages are being sent or wait for their next attempt, until the
+    /// work is cancelled because the time is over. In the foreground the sender goes on without it.
+    private func sendPendingMessages() async {
+        await service().dispatch()
+        while service().hasPendingMessages(), isInBackground(), !Task.isCancelled {
+            try? await sleep(.seconds(1))
+            await service().dispatch()
+        }
+    }
+
+    /// Asks for another processing task while messages are left, and only then ends this one.
+    private func finish(_ completion: Completion, success: Bool) {
+        guard !completion.isCompleted else {
+            return
+        }
+        if service().hasPendingMessages() {
+            submitProcessingTask()
+        }
+        completion.complete(success: success)
     }
 
     private func submitProcessingTask() {
@@ -99,6 +119,7 @@ struct QueuedMessageBackgroundSending {
     @MainActor
     private final class Completion {
         private var task: BackgroundProcessingTask?
+        var isCompleted: Bool { task == nil }
 
         init(task: BackgroundProcessingTask) {
             self.task = task

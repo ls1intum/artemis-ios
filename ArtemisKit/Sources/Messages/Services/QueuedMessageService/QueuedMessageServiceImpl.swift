@@ -3,7 +3,6 @@
 //  ArtemisKit
 //
 
-import APIClient
 import Common
 import Foundation
 import SharedModels
@@ -12,31 +11,38 @@ import UserStore
 
 @MainActor
 final class QueuedMessageServiceImpl: QueuedMessageService {
-    static let backgroundSessionIdentifier = "\(Bundle.main.bundleIdentifier ?? "de.tum.cit.ase.artemis").queued-messages"
-    /// How long an upload of an earlier launch may take to report its end before its message counts as uncertain.
-    static let markerGracePeriod = Duration.seconds(30)
+    /// An attempt that has not ended yet, and the work that stores its end.
+    struct RunningAttempt {
+        let attempt: Task<QueuedMessageAttempt, Never>
+        let handling: Task<Void, Never>
+    }
 
     let repository: MessagesRepository
-    let uploader: QueuedMessageUploading
     let loginSession: MessagesLoginSession
-    let server: @MainActor () -> QueuedMessageServer?
-    let sleep: @Sendable (Duration) async throws -> Void
+    /// The host of the server of the session, whose queue is sent.
+    let host: @MainActor () -> String?
+    private let transport: QueuedMessageTransport
     private let notifier: QueuedMessageFailureNotifying
     private let loadConversations: @MainActor (Int) async -> DataState<[Conversation]>
     private let now: @MainActor () -> Date
+    private let sleep: @Sendable (Duration) async throws -> Void
     private let saveQueueChange: @MainActor () throws -> Void
 
-    /// The take-over of the uploads of an earlier launch; `nil` until it succeeded, so a failed one is repeated.
-    var preparation: Task<Bool, Never>?
+    /// Whether the attempts of an earlier launch were settled.
+    var isPrepared = false
     var schedule = QueuedMessageSchedule()
+    /// The attempts that have not ended yet, by message.
+    private(set) var runningAttempts: [UUID: RunningAttempt] = [:]
     /// Loads of the conversation of messages queued before their request was stored, by message.
     private var hydrations: [UUID: Task<Void, Never>] = [:]
+    /// Sends again once the wait of the next message is over.
+    private var wakeUp: Task<Void, Never>?
 
     init(repository: MessagesRepository,
-         uploader: QueuedMessageUploading,
+         transport: QueuedMessageTransport,
          notifier: QueuedMessageFailureNotifying,
          loginSession: MessagesLoginSession,
-         server: @escaping @MainActor () -> QueuedMessageServer? = { QueuedMessageServer.current() },
+         host: @escaping @MainActor () -> String? = { UserSessionFactory.shared.institution?.baseURL?.host() },
          loadConversations: @escaping @MainActor (Int) async -> DataState<[Conversation]> = {
              await MessagesServiceFactory.shared.getConversations(for: $0)
          },
@@ -44,32 +50,24 @@ final class QueuedMessageServiceImpl: QueuedMessageService {
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
          saveQueueChange: (@MainActor () throws -> Void)? = nil) {
         self.repository = repository
-        self.uploader = uploader
+        self.transport = transport
         self.notifier = notifier
         self.loginSession = loginSession
-        self.server = server
+        self.host = host
         self.loadConversations = loadConversations
         self.now = now
         self.sleep = sleep
         self.saveQueueChange = saveQueueChange ?? { try repository.saveQueueChange() }
-        uploader.onCompletion = { [weak self] tag, outcome in
-            await self?.handleCompletion(tag: tag, outcome: outcome)
-        }
-        uploader.onEventsDelivered = { [weak self] in
-            self?.expireAwaitedAttempts()
-        }
     }
 
     func dispatch() async {
-        guard await prepare() else {
+        guard prepare() else {
             return
         }
         recordUnrecorded()
-        // Work that was cancelled, such as expired background time, still hands uploads to the system, but starts no
-        // loads that would outlive it.
-        startDueWork(startsLoads: !Task.isCancelled)
+        startDueWork()
         // Waits for the loads of messages without their request, also those another call started, so that background
-        // time lasts until their uploads exist. Cancelling the waiting work cancels the loads.
+        // time lasts until they are being sent. Cancelling the waiting work cancels the loads.
         while !hydrations.isEmpty, !Task.isCancelled {
             let running = Array(hydrations.values)
             await withTaskCancellationHandler {
@@ -79,12 +77,12 @@ final class QueuedMessageServiceImpl: QueuedMessageService {
             } onCancel: {
                 running.forEach { $0.cancel() }
             }
-            startDueWork(startsLoads: !Task.isCancelled)
+            startDueWork()
         }
     }
 
     func retry(clientID: UUID) async {
-        guard await prepare(), let message = try? queuedMessage(clientID: clientID), message.hasFailedFinally else {
+        guard prepare(), let message = try? queuedMessage(clientID: clientID), message.hasFailedFinally else {
             return
         }
         schedule.retryRequested.insert(clientID)
@@ -93,51 +91,77 @@ final class QueuedMessageServiceImpl: QueuedMessageService {
     }
 
     func sessionEnded(_ sessionID: UUID) {
-        uploader.cancelUploads(ofSession: sessionID)
+        runningAttempts.values.forEach { $0.attempt.cancel() }
+        runningAttempts.removeAll()
+        wakeUp?.cancel()
+        wakeUp = nil
         hydrations.values.forEach { $0.cancel() }
         hydrations.removeAll()
         schedule = QueuedMessageSchedule()
     }
 
     func hasPendingMessages() -> Bool {
-        queuedMessages().contains { !$0.hasFailedFinally }
+        !runningAttempts.isEmpty || queuedMessages().contains { !$0.hasFailedFinally }
     }
 }
 
-// MARK: - Uploads
+// MARK: - Sending
 
 private extension QueuedMessageServiceImpl {
-    func startDueWork(startsLoads: Bool) {
-        guard let sessionID = loginSession.sessionID else {
+    /// Starts what is due. Work that was cancelled, such as expired background time, starts nothing that would outlive
+    /// it.
+    func startDueWork() {
+        guard !Task.isCancelled, let sessionID = loginSession.sessionID else {
             return
         }
+        var nextDate: Date?
         for work in schedule.dueWork(in: queuedMessages(), now: now()) {
             switch work {
-            case let .upload(due):
-                upload(due.message, clientID: due.clientID, route: due.route, sessionID: sessionID, earliestBeginDate: due.earliestBeginDate)
-                if due.isRetry, schedule.reserved.contains(due.clientID) {
-                    schedule.retryRequested.remove(due.clientID)
-                }
-            case let .load(clientID, route) where startsLoads:
+            case let .send(due):
+                send(due, sessionID: sessionID)
+            case let .load(clientID, route):
                 schedule.reserved.insert(clientID)
                 hydrations[clientID] = Task {
                     await hydrate(clientID: clientID, route: route, sessionID: sessionID)
                     hydrations[clientID] = nil
                 }
-            case .load:
-                break
+            case let .wait(date):
+                nextDate = min(nextDate ?? date, date)
+            }
+        }
+        scheduleWakeUp(at: nextDate)
+    }
+
+    func scheduleWakeUp(at date: Date?) {
+        wakeUp?.cancel()
+        wakeUp = date.map { date in
+            let duration = Duration.seconds(date.timeIntervalSince(now()))
+            return Task { [weak self, sleep] in
+                do {
+                    try await sleep(duration)
+                } catch {
+                    // Replaced by a newer wait, or the session ended.
+                    return
+                }
+                guard !Task.isCancelled else {
+                    return
+                }
+                // The wait is over, so the work it starts must not end with it.
+                self?.wakeUp = nil
+                await self?.dispatch()
             }
         }
     }
 
-    func upload(_ message: any QueuedMessage, clientID: UUID, route: QueuedMessageRoute, sessionID: UUID, earliestBeginDate: Date?) {
+    func send(_ due: QueuedMessageSchedule.Send, sessionID: UUID) {
+        let (message, clientID) = (due.message, due.clientID)
         loginSession.performIfCurrent(sessionID) {
-            guard let body = message.requestData, let request = server()?.request(for: route) else {
+            guard let body = message.requestData else {
                 return
             }
-            let tag = QueuedMessageUploadTag(clientID: clientID, attemptID: UUID(), sessionID: sessionID)
-            // The attempt is stored before the upload starts, so a later launch knows that it may have been sent.
-            message.uploadAttemptID = tag.attemptID
+            // The attempt is stored right before it starts, so a later launch knows that the message may have been sent.
+            let attemptID = UUID()
+            message.sendAttemptID = attemptID
             do {
                 try saveQueueChange()
             } catch {
@@ -145,19 +169,15 @@ private extension QueuedMessageServiceImpl {
                 return
             }
             schedule.reserved.insert(clientID)
-            do {
-                try uploader.upload(request, body: body, tag: tag, earliestBeginDate: earliestBeginDate)
-            } catch {
-                log.error(error)
-                schedule.reserved.remove(clientID)
-                schedule.notBefore[clientID] = now().addingTimeInterval(QueuedMessageSchedule.retryStep)
-                message.uploadAttemptID = nil
-                do {
-                    try saveQueueChange()
-                } catch {
-                    log.error(error)
-                }
+            if due.isRetry {
+                schedule.retryRequested.remove(clientID)
             }
+            let attempt = transport.send(body, to: due.route, sessionID: sessionID)
+            let handling = Task {
+                let end = UnrecordedResult(clientID: clientID, attemptID: attemptID, sessionID: sessionID, attempt: await attempt.value)
+                await handle(end)
+            }
+            runningAttempts[clientID] = RunningAttempt(attempt: attempt, handling: handling)
         }
     }
 
@@ -178,7 +198,7 @@ private extension QueuedMessageServiceImpl {
             guard let conversation = list.first(where: { $0.id == Int64(route.conversationId) }) else {
                 // The user can no longer post there, which no automatic attempt changes.
                 schedule.retryRequested.remove(clientID)
-                record(.notSent(statusCode: nil, isFinal: true), for: message, clientID: clientID, sessionID: sessionID)
+                record(.notSent(isFinal: true), for: message, clientID: clientID, sessionID: sessionID)
                 return
             }
             do {
@@ -191,18 +211,8 @@ private extension QueuedMessageServiceImpl {
         }
     }
 
-    /// Loads the conversation of the message again after a wait. Unlike an upload, which the system starts by itself, a
-    /// load needs another `dispatch()`. A cancelled load gets none, because its background time is over; the next
-    /// trigger, such as becoming active, starts it.
     func loadLater(clientID: UUID) {
         schedule.notBefore[clientID] = now().addingTimeInterval(QueuedMessageSchedule.retryStep)
-        guard !Task.isCancelled else {
-            return
-        }
-        Task { [weak self, sleep] in
-            try? await sleep(.seconds(QueuedMessageSchedule.retryStep))
-            await self?.dispatch()
-        }
     }
 }
 
@@ -211,19 +221,15 @@ private extension QueuedMessageServiceImpl {
 extension QueuedMessageServiceImpl {
     /// Stores what an attempt changed, and only then tells the user. Returns whether the change was saved.
     @discardableResult
-    func record(_ result: QueuedMessageSendResult,
-                for message: any QueuedMessage,
-                clientID: UUID,
-                sessionID: UUID,
-                keepsAttempt: Bool = false) -> Bool {
+    func record(_ result: QueuedMessageSendResult, for message: any QueuedMessage, clientID: UUID, sessionID: UUID) -> Bool {
         let hadFailedFinally = message.hasFailedFinally
         let route = message.route
         let text = message.text
         schedule.apply(result, to: message, clientID: clientID, now: now())
         if result == .sent {
             repository.delete(queuedMessage: message)
-        } else if !keepsAttempt {
-            message.uploadAttemptID = nil
+        } else {
+            message.sendAttemptID = nil
         }
         do {
             try saveQueueChange()
@@ -240,62 +246,54 @@ extension QueuedMessageServiceImpl {
         return true
     }
 
-    /// Stores a result once the message it belongs to can be read, or drops it once the message is known to be gone or
-    /// to have moved on to a newer attempt. Returns whether it is settled.
-    @discardableResult
-    func settle(_ entry: UnrecordedResult) -> Bool {
-        let clientID = entry.tag.clientID
+    /// Stores the end of an attempt once its message can be read, or drops it once the message is known to be gone or
+    /// to have moved on to a newer attempt. Until then its message stays reserved, so it is never sent again meanwhile.
+    func settle(_ entry: UnrecordedResult) {
+        let clientID = entry.clientID
         let message: (any QueuedMessage)?
         do {
             message = try queuedMessage(clientID: clientID)
         } catch {
             log.error(error)
-            schedule.unrecorded[entry.tag.attemptID] = entry
-            return false
+            schedule.unrecorded[entry.attemptID] = entry
+            return
         }
         guard let message else {
             schedule.reserved.remove(clientID)
-            return true
+            return
         }
-        // The result of an older attempt; the reservation belongs to the current one.
-        guard message.uploadAttemptID == entry.tag.attemptID else {
-            return true
+        // The end of an older attempt; the reservation belongs to the current one.
+        guard message.sendAttemptID == entry.attemptID else {
+            return
         }
-        let route = message.route
-        let isRecorded = loginSession.performIfCurrent(entry.tag.sessionID) {
-            record(entry.result, for: message, clientID: clientID, sessionID: entry.tag.sessionID, keepsAttempt: entry.keepsAttempt)
+        let isRecorded = loginSession.performIfCurrent(entry.sessionID) {
+            record(entry.attempt.result, for: message, clientID: clientID, sessionID: entry.sessionID)
         }
         guard isRecorded != false else {
-            schedule.unrecorded[entry.tag.attemptID] = entry
-            return false
+            schedule.unrecorded[entry.attemptID] = entry
+            return
         }
         schedule.reserved.remove(clientID)
-        if isRecorded == true, entry.result == .sent, route?.kind == .message {
+        if isRecorded == true, let sentMessage = entry.attempt.message {
             // Shows the sent message in an open conversation at once, like a message sent with `MessagesService`.
-            NotificationCenter.default.postSentMessage(from: entry.body)
+            NotificationCenter.default.post(name: .newMessageSent, object: nil, userInfo: ["message": sentMessage])
         }
-        return true
     }
 }
 
 private extension QueuedMessageServiceImpl {
-    func handleCompletion(tag: QueuedMessageUploadTag, outcome: QueuedMessageUploadOutcome) async {
-        guard await prepare() else {
-            // Kept until the queue can be read, so the message is never sent again meanwhile.
-            schedule.reserved.insert(tag.clientID)
-            schedule.unrecorded[tag.attemptID] = UnrecordedResult(tag: tag, result: QueuedMessageSendResult(outcome), keepsAttempt: false, body: outcome.body)
-            return
+    func handle(_ end: UnrecordedResult) async {
+        // After the session ended, the next one may already be sending its own messages.
+        if loginSession.sessionID == end.sessionID {
+            runningAttempts[end.clientID] = nil
         }
-        schedule.awaitedAttempts.removeValue(forKey: tag.attemptID)
-        let entry = UnrecordedResult(tag: tag, result: QueuedMessageSendResult(outcome), keepsAttempt: false, body: outcome.body)
-        if settle(entry) {
-            await dispatch()
-        }
+        settle(end)
+        await dispatch()
     }
 
     func recordUnrecorded() {
         let entries = schedule.unrecorded
         schedule.unrecorded.removeAll()
-        entries.values.forEach { settle($0) }
+        entries.values.forEach(settle)
     }
 }
