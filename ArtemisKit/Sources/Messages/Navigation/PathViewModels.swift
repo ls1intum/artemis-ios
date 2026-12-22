@@ -65,6 +65,7 @@ final class ThreadPathViewModel {
     @ObservationIgnored private(set) var reconnectTask: Task<Void, Never>?
     @ObservationIgnored private var socketSubscription: SocketSubscription?
     private let loader: MessageLoader
+    @ObservationIgnored private var conversationViewModel: ConversationViewModel?
     /// Increases when a load starts or the shown message is deleted, so that only the latest load shows its result and
     /// a load that started before a deletion cannot restore the message.
     private var loadGeneration = 0
@@ -85,6 +86,17 @@ final class ThreadPathViewModel {
     deinit {
         socketTask?.cancel()
         reconnectTask?.cancel()
+    }
+
+    /// The model of the thread's conversation. It is created once, because the view asks for it again whenever the
+    /// message changes, and a new model would not show the queued replies of the thread.
+    func conversationViewModel(course: CourseForOverviewDTO) -> ConversationViewModel {
+        if let conversationViewModel {
+            return conversationViewModel
+        }
+        let model = ConversationViewModel(course: course, conversation: path.conversation, skipLoadingData: true)
+        conversationViewModel = model
+        return model
     }
 
     @MainActor
