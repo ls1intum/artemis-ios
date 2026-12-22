@@ -36,7 +36,6 @@ private final class Removals {
 @Observable
 private final class SessionStub: RootViewModelSession {
     var isLoggedIn = true
-    var user: Account?
     var notificationSetupError: UserFacingError?
 
     func setTokenExpired(expired: Bool) {}
