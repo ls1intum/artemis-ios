@@ -8,6 +8,7 @@
 import APIClient
 import Common
 import Foundation
+import SharedModels
 
 struct IrisChatHttpServiceImpl: IrisChatHttpService {
 
@@ -183,6 +184,13 @@ struct IrisChatHttpServiceImpl: IrisChatHttpService {
     }
 
     // MARK: - Messages
+
+    func getMaterialVersion(unitId: Int) async -> DataState<DTO.LectureUnitMaterialVersions> {
+        await client.call { client in
+            try await client.getLectureUnitMaterialVersions(path: .init(lectureUnitId: Int64(unitId)))
+                .ok.body.json
+        }
+    }
 
     struct GetMessagesRequest: APIRequest {
         typealias Response = [IrisMessageResponseDTO]
