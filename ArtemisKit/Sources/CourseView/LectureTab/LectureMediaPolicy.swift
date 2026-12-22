@@ -5,6 +5,27 @@ import CryptoKit
 enum LectureMediaSource: Equatable {
     case video, web, invalid
 
+    static func attachmentLink(_ link: String) -> String {
+        // Keep absolute links intact so the authenticated loader can validate their origin.
+        if link.hasPrefix("//") || URL(string: link)?.scheme != nil { return link }
+        let path = link.hasPrefix("/") ? String(link.dropFirst()) : link
+        if path.hasPrefix("api/") { return "/" + path }
+        if path.hasPrefix("files/") { return "/api/core/" + path }
+        return "/api/core/files/" + path
+    }
+
+    static func studentAttachmentURL(from url: URL) -> URL? {
+        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return nil }
+        let segments = components.percentEncodedPath.split(separator: "/")
+        let attachment = segments.suffix(4)
+        guard attachment.first == "attachments",
+              let kind = attachment.dropFirst().first, ["attachment-video-units", "attachment-unit"].contains(kind),
+              let unit = attachment.dropFirst(2).first, Int64(unit) != nil,
+              let name = attachment.last, let delimiter = components.percentEncodedPath.lastIndex(of: "/") else { return nil }
+        components.percentEncodedPath = components.percentEncodedPath[..<delimiter] + "/student/" + name
+        return components.url
+    }
+
     static func classify(_ url: URL, mimeType: String? = nil) -> Self {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: true),
               ["http", "https"].contains(components.scheme?.lowercased() ?? ""),

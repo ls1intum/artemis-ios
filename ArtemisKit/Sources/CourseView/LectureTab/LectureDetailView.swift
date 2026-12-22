@@ -341,6 +341,7 @@ struct LectureUnitContent: View {
     var visibleSlideNumbers: [Int]?
     var studentVersion: String?
     var refreshSlide: (() async -> DataState<LectureSlideAccess>)?
+    var preferredMedia: LectureMediaTarget.Media?
 
     var body: some View {
         switch unit {
@@ -352,7 +353,8 @@ struct LectureUnitContent: View {
                 originalSlideNumber: originalSlideNumber,
                 visibleSlideNumbers: visibleSlideNumbers,
                 studentVersion: studentVersion,
-                refreshSlide: refreshSlide
+                refreshSlide: refreshSlide,
+                preferredMedia: preferredMedia
             )
         case .text(let text): TextUnitContent(textUnit: text)
         case .online(let online): OnlineUnitContent(onlineUnit: online)
