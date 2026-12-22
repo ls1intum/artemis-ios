@@ -8,6 +8,7 @@
 import Common
 import Foundation
 import Navigation
+import SharedModels
 import SwiftUI
 
 @MainActor
@@ -16,6 +17,10 @@ final class IrisChatViewModel {
     let sessionPath: IrisSessionPath
     private let httpService: IrisChatHttpService
 
+    @ObservationIgnored private var historyRequest: UUID?
+    @ObservationIgnored private var citationRequest: UUID?
+
+    private(set) var citations: [Int: IrisCitationMetaDTO] = [:]
     var messages: DataState<[IrisMessageResponseDTO]> = .loading
     var stages: [IrisStageDTO] = []
     var sessionTitle: String?
@@ -141,30 +146,57 @@ final class IrisChatViewModel {
         self.pendingContext = sessionPath.contextSource.map(SessionContext.init(source:))
     }
 
+    /// Also catches up after returning from the background, because the websocket does not replay missed replies.
+    /// A failure is shown only while no conversation is visible, so a flaky network on resume never wipes the chat.
     func loadMessages() async {
-        let result = await httpService.getMessages(sessionId: sessionPath.sessionId)
-        switch result {
-        case .done(let response):
-            listRevision += 1
-            messages = .done(response: response)
-        case .failure(let error):
-            messages = .failure(error: error)
-        case .loading:
-            messages = .loading
+        let request = UUID()
+        let revisions = messageRevisions
+        historyRequest = request
+        let result = await httpService.getChatSession(courseId: sessionPath.courseId, sessionId: sessionPath.sessionId)
+        guard historyRequest == request, !Task.isCancelled else { return }
+        if case .done(let session) = result, session.id == sessionPath.sessionId {
+            mergeCitations(session.citationInfo, preferExisting: messageRevisions != revisions)
+            applyHistory(session.messages ?? [], since: revisions)
+            return
+        }
+
+        // Older servers still provide the standalone messages endpoint.
+        let fallback = await httpService.getMessages(sessionId: sessionPath.sessionId)
+        guard historyRequest == request, !Task.isCancelled else { return }
+        if case .done(let response) = fallback {
+            applyHistory(response, since: revisions)
+        } else if messageRevisions == revisions, messages.value == nil {
+            messages = fallback
         }
     }
 
-    /// Silent catch-up refresh for returning from the background, where a reply
-    /// published over the STOMP topic while we were disconnected is otherwise
-    /// lost (topics aren't replayed on reconnect). Unlike `loadMessages`, it
-    /// never overwrites loaded messages with a `.loading`/`.failure` state — a
-    /// flaky network on resume must not wipe the visible chat. The server list
-    /// is authoritative; the live stream dedupes via `upsert`.
-    func refreshMessages() async {
-        if case .done(let response) = await httpService.getMessages(sessionId: sessionPath.sessionId) {
-            listRevision += 1
-            messages = .done(response: response)
+    private func applyHistory(_ response: [IrisMessageResponseDTO], since revisions: [Int: Int]) {
+        // The server is authoritative, except for a message that changed while the request ran, like a rating or a live reply.
+        // Kept as they are: re-upserting would count as a newer state of each message.
+        let newer = (messages.value ?? []).filter { $0.id.map { messageRevisions[$0] != revisions[$0] } ?? false }
+        let newerById = Dictionary(newer.compactMap { message in message.id.map { ($0, message) } }) { _, last in last }
+        let returnedIds = Set(response.compactMap(\.id))
+        listRevision += 1
+        messages = .done(response: response.map { $0.id.flatMap { newerById[$0] } ?? $0 }
+                         + newer.filter { $0.id.map { !returnedIds.contains($0) } ?? false })
+    }
+
+    private func mergeCitations(_ incoming: [IrisCitationMetaDTO]?, preferExisting: Bool = false) {
+        for citation in incoming ?? [] where !preferExisting || citations[citation.entityId] == nil {
+            citations[citation.entityId] = citation
         }
+    }
+
+    func mediaTarget(for citation: IrisCitation) async -> LectureMediaTarget? {
+        let request = UUID()
+        citationRequest = request
+        guard citation.kind == .slide, citation.page != nil, let unitId = Int(citation.entityId),
+              let version = citation.attachmentVersion, version > 0 else {
+            return citation.target(verifiedAttachmentVersion: nil)
+        }
+        let result = await httpService.getMaterialVersion(unitId: unitId)
+        guard citationRequest == request, !Task.isCancelled else { return nil }
+        return citation.target(verifiedAttachmentVersion: result.value?.attachmentVersion.map(Int.init))
     }
 
     /// Subscribes to the session's websocket and forwards frames until the
@@ -316,16 +348,19 @@ final class IrisChatViewModel {
         if let id = message.id {
             messageRevisions[id, default: 0] += 1
         }
-        if let id = message.id, let index = messages.value?.firstIndex(where: { $0.id == id }) {
-            messages.value?[index] = message
+        var current = messages.value ?? []
+        if let id = message.id, let index = current.firstIndex(where: { $0.id == id }) {
+            current[index] = message
         } else {
-            messages.value?.append(message)
+            current.append(message)
         }
+        messages = .done(response: current)
     }
 
     /// Merges only the fields the server actually sent. `STATUS` payloads omit
     /// most fields (see `IrisChatWebsocketDTO`); writing nil would wipe state.
     private func updateMeta(from dto: IrisChatWebsocketDTO) {
+        mergeCitations(dto.citationInfo)
         if let stages = dto.stages {
             self.stages = stages
         }
