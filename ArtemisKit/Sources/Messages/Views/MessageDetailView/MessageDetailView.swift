@@ -52,7 +52,9 @@ struct MessageDetailView: View {
                         viewModel: SendMessageViewModel(
                             course: viewModel.course,
                             conversation: viewModel.conversation,
-                            configuration: .answerMessage(message, reloadMessage),
+                            // The reply is queued; the thread reloads once it was sent, so a reload while offline
+                            // never replaces the thread with an error.
+                            configuration: .answerMessage(message, { viewModel.shouldScrollToId = "bottom" }),
                             delegate: SendMessageViewModelDelegate(viewModel),
                             presentKeyboardOnAppear: presentKeyboardOnAppear
                         )
@@ -86,8 +88,19 @@ struct MessageDetailView: View {
             }
         }
         .task {
+            if let messageId {
+                viewModel.fetchOfflineAnswers(of: messageId)
+            }
             if message.value == nil {
                 await reloadMessage()
+            }
+        }
+        .onChange(of: queuedReplyCount) { oldCount, newCount in
+            // A queued reply was sent, so the thread loads it from the server.
+            if newCount < oldCount {
+                Task {
+                    await reloadMessage()
+                }
             }
         }
         .reportsVisibleCommunication(message.value.map { .thread(conversationId: viewModel.conversation.id, postId: $0.id) })
@@ -127,6 +140,10 @@ struct MessageDetailView: View {
 }
 
 private extension MessageDetailView {
+    var queuedReplyCount: Int {
+        messageId.flatMap { viewModel.offlineAnswers[$0]?.count } ?? 0
+    }
+
     func top(message: BaseMessage) -> some View {
         MessageCell(
             conversationViewModel: viewModel,
@@ -185,6 +202,9 @@ private extension MessageDetailView {
                         isHeaderVisible: isHeaderVisible,
                         roundBottomCorners: needsRoundedCorners)
                     .id(index == totalMessages - 1 ? nil : answerMessage.id)
+                }
+                if let replies = viewModel.offlineAnswers[message.id], !replies.isEmpty {
+                    ConversationOfflineSection(conversationViewModel: viewModel, messages: replies)
                 }
                 Spacer()
                     .id("bottom")

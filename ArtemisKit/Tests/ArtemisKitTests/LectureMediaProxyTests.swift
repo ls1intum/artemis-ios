@@ -251,6 +251,8 @@ final class MediaHTTPFixture: @unchecked Sendable {
     var requests: [String] = []
     var redirectURL: URL?
     var responses: [String: Data] = [:]
+    /// Closes every connection after it received the request, as if the answer got lost.
+    var losesAnswers = false
     private var connections: [NWConnection] = []
 
     init(listener: NWListener) { self.listener = listener }
@@ -292,6 +294,7 @@ final class MediaHTTPFixture: @unchecked Sendable {
                 self.receive(connection, buffer: buffer); return
             }
             self.requests.append(request)
+            if self.losesAnswers { connection.cancel(); return }
             let path = String(request.split(separator: " ")[1]).components(separatedBy: "?")[0]
             if let response = self.responses[path] {
                 connection.send(content: response, completion: .contentProcessed { _ in connection.cancel() })

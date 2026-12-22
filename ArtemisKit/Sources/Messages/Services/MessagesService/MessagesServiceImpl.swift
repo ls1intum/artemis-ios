@@ -333,7 +333,7 @@ struct MessagesServiceImpl: MessagesService {
         return .done(response: message)
     }
 
-    struct SendMessageRequest: APIRequest {
+    struct SendMessageRequest: APIRequest, Decodable {
         typealias Response = Message
 
         let courseId: Int
@@ -368,7 +368,7 @@ struct MessagesServiceImpl: MessagesService {
         }
     }
 
-    struct SendAnswerMessageRequest: APIRequest {
+    struct SendAnswerMessageRequest: APIRequest, Decodable {
         typealias Response = RawResponse
 
         let resolvesPost: Bool
