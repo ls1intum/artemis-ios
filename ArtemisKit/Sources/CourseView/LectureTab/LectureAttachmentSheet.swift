@@ -1,3 +1,4 @@
+import Navigation
 import SwiftUI
 import SharedModels
 import DesignLibrary
@@ -27,6 +28,7 @@ struct LectureAttachmentSheet: View {
     var originalSlideNumber: Int?
     var visibleSlideNumbers: [Int]?
     var studentVersion: String?
+    var prefersStudentCopy = false
     var refreshSlide: (() async -> DataState<LectureSlideAccess>)?
     var loadFile: (String, String?) async -> DataState<LectureAttachmentFile> = { link, name in
         await LectureServiceFactory.shared.getAttachmentFile(link: link, name: name)
@@ -76,9 +78,10 @@ struct LectureAttachmentSheet: View {
         if let lectureId, let lectureName {
             result = await loadFile("/api/core/files/attachments/lectures/\(lectureId)/merge-pdf", lectureName)
         } else if let link = selection.studentVersion ?? selection.attachment?.link, !link.isEmpty {
-            // Preserve absolute links for origin validation in the authenticated loader.
-            let normalized = link.hasPrefix("/api/core/files/") || URL(string: link)?.scheme != nil ? link : "/api/core/files/\(link)"
-            result = await loadFile(normalized, selection.attachment?.name)
+            let normalized = LectureMediaSource.attachmentLink(link)
+            let studentLink = prefersStudentCopy && selection.studentVersion == nil
+                ? URL(string: normalized).flatMap(LectureMediaSource.studentAttachmentURL(from:))?.relativeString : nil
+            result = await loadFile(studentLink ?? normalized, selection.attachment?.name)
         } else {
             result = .failure(error: UserFacingError(title: String(localized: .lectureAttachmentNoDownloadLink)))
         }
@@ -154,6 +157,7 @@ struct AttachmentUnitContent: View {
     var visibleSlideNumbers: [Int]?
     var studentVersion: String?
     var refreshSlide: (() async -> DataState<LectureSlideAccess>)?
+    var preferredMedia: LectureMediaTarget.Media?
 
     var body: some View {
         if let lectureId, let lectureName {
@@ -169,7 +173,8 @@ struct AttachmentUnitContent: View {
                 refreshSlide: refreshSlide
             )
         } else if let unit = attachmentUnit {
-            switch AttachmentUnitPresentation(unit: unit, targetsSlide: explicitPage != nil || originalSlideNumber != nil || refreshSlide != nil) {
+            let targetsSlide = preferredMedia == .slides || explicitPage != nil || originalSlideNumber != nil || refreshSlide != nil
+            switch AttachmentUnitPresentation(unit: unit, targetsSlide: targetsSlide) {
             case .slides(let attachment):
                 LectureAttachmentSheet(
                     attachment: attachment,
@@ -178,6 +183,7 @@ struct AttachmentUnitContent: View {
                     originalSlideNumber: originalSlideNumber,
                     visibleSlideNumbers: visibleSlideNumbers,
                     studentVersion: studentVersion,
+                    prefersStudentCopy: preferredMedia == .slides,
                     refreshSlide: refreshSlide
                 )
             case .video(let slides):

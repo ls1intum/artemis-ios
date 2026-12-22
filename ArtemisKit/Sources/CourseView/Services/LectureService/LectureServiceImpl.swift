@@ -100,8 +100,9 @@ final class LectureServiceImpl: LectureService {
             do {
                 (data, response) = try await loader.data(from: url)
             } catch LectureMediaError.response(403) where !studentVersion {
+                guard !Task.isCancelled, snapshot.isCurrent else { throw LectureMediaError.sessionChanged }
+                guard let studentURL = LectureMediaSource.studentAttachmentURL(from: url) else { throw LectureMediaError.response(403) }
                 studentVersion = true
-                let studentURL = url.deletingLastPathComponent().appending(path: "student").appending(path: url.lastPathComponent)
                 (data, response) = try await loader.data(from: studentURL)
             }
             try Task.checkCancellation()

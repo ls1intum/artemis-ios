@@ -80,4 +80,35 @@ final class LectureMediaTests: XCTestCase {
         let link = LectureHandler.build(from: URL(string: "https://example.org/courses/1/lectures/2?lectureUnitId=5&page=3")!)
         XCTAssertEqual(link?.target, LectureMediaTarget(unitId: 5, page: 3))
     }
+
+    func testAttachmentLinksNormalizeArtemisFilePathsExactlyOnce() {
+        let path = "attachments/attachment-video-units/5/student/slides%20one.pdf"
+        for link in [path, "/" + path, "files/" + path, "/files/" + path, "api/core/files/" + path, "/api/core/files/" + path] {
+            XCTAssertEqual(LectureMediaSource.attachmentLink(link), "/api/core/files/" + path)
+        }
+        let absolute = "https://example.org/api/core/files/" + path
+        XCTAssertEqual(LectureMediaSource.attachmentLink(absolute), absolute)
+    }
+
+    func testStudentDownloadUsesTheUnitEndpointAndKeepsTheEncodedFilename() throws {
+        for kind in ["attachment-video-units", "attachment-unit"] {
+            let prefix = "/api/core/files/attachments/\(kind)/5"
+            let url = try XCTUnwrap(URL(string: prefix + "/slides%20one.pdf?version=2"))
+            let student = try XCTUnwrap(LectureMediaSource.studentAttachmentURL(from: url))
+
+            XCTAssertEqual(student.relativeString, prefix + "/student/slides%20one.pdf?version=2")
+            XCTAssertNil(LectureMediaSource.studentAttachmentURL(from: student))
+        }
+        let merged = try XCTUnwrap(URL(string: "/api/core/files/attachments/lectures/5/merge-pdf"))
+        XCTAssertNil(LectureMediaSource.studentAttachmentURL(from: merged))
+    }
+
+    func testSlideCitationUsesAttachmentSheetAndVideoCitationUsesPage() {
+        let slide = LectureMediaPath(courseId: 1, lectureId: 2, target: .init(unitId: 5, page: 3, preferredMedia: .slides))
+        let video = LectureMediaPath(courseId: 1, lectureId: 2, target: .init(unitId: 5, preferredMedia: .video))
+
+        XCTAssertTrue(slide.presentsAttachmentSheet)
+        XCTAssertEqual(slide.target?.page, 3)
+        XCTAssertFalse(video.presentsAttachmentSheet)
+    }
 }

@@ -215,7 +215,7 @@ struct IrisChatView: View {
             // reaches the live stream. Re-fetch the persisted messages on return to
             // the foreground to catch up (upsert dedupes against the live stream).
             if newPhase == .active {
-                Task { await viewModel.refreshMessages() }
+                Task { await viewModel.loadMessages() }
             }
         }
         .onChange(of: viewModel.sessionTitle) { _, newTitle in

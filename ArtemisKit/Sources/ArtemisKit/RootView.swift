@@ -24,12 +24,17 @@ public struct RootView: View {
 
     public var body: some View {
         Group {
-            if viewModel.isLoading {
+            switch viewModel.launchState {
+            case .checking, .signingOut:
                 Image("Artemis-Logo", bundle: .module)
                     .resizable()
                     .scaledToFit()
                     .frame(width: .extraLargeImage)
-            } else {
+            case .failed:
+                LaunchFailureView(signOutError: viewModel.signOutError,
+                                  retry: viewModel.retryAccountCheck,
+                                  signOut: viewModel.signOut)
+            case .finished:
                 if viewModel.isLoggedIn {
                     if viewModel.didSetupNotifications {
                         contentView
