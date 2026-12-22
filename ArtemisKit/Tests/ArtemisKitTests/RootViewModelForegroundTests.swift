@@ -1,8 +1,6 @@
 import Common
-import Observation
 import SharedModels
 import SharedServices
-import UserStore
 import XCTest
 @testable import ArtemisKit
 
@@ -10,10 +8,11 @@ import XCTest
 /// were missing right when the user looked at the app again.
 @MainActor
 final class RootViewModelForegroundTests: XCTestCase {
-    func testBecomingActiveReconnectsTheWebsocket() {
+    func testBecomingActiveReconnectsTheWebsocket() throws {
         var reconnects = 0
         let model = RootViewModel(
-            userSession: SessionStub(),
+            // Logged out, so that the model sends no request when it becomes active.
+            userSession: try FakeRootSession(isLoggedIn: false, hasNotificationSetup: false),
             accountService: AccountServiceStub(),
             removeNotifications: {},
             reconnectWebsocket: { reconnects += 1 }
@@ -23,20 +22,6 @@ final class RootViewModelForegroundTests: XCTestCase {
         model.sceneDidBecomeActive()
 
         XCTAssertEqual(reconnects, 1)
-    }
-}
-
-/// A logged-out session, so that the model sends no request when it becomes active.
-@Observable
-private final class SessionStub: RootViewModelSession {
-    var isLoggedIn = false
-    var user: Account?
-    var notificationSetupError: UserFacingError?
-
-    func setTokenExpired(expired: Bool) {}
-
-    func getCurrentNotificationDeviceConfiguration() -> NotificationDeviceConfiguration? {
-        nil
     }
 }
 
