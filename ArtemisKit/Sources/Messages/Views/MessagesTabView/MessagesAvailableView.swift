@@ -81,6 +81,10 @@ public struct MessagesAvailableView: View {
                 Group {
                     if let path = navController.selectedPath as? ConversationPath {
                         ConversationPathView(path: path)
+                            // Also when it appears, because a link can select the conversation and name a thread.
+                            .onChange(of: navController.pendingThread, initial: true) {
+                                navController.openPendingThread()
+                            }
                             .id(path.id)
                     } else {
                         SelectDetailView()
