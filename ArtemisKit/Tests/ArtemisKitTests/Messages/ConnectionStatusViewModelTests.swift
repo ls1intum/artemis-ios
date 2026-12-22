@@ -1,5 +1,7 @@
 import APIClient
+import Common
 import Observation
+import SharedModels
 import XCTest
 @testable import Messages
 
@@ -91,6 +93,43 @@ final class ConnectionStatusViewModelTests: XCTestCase {
 
         await waitUntil("the bar appears") { [viewModel = viewModel!] in viewModel.isConnecting }
         XCTAssertEqual(sleeper.requested, [.seconds(2)], "One outage has one delay")
+    }
+
+    func testBarShowsAFailedReloadWhileConnected() {
+        XCTAssertEqual(viewModel.status(for: nil), .hidden)
+        XCTAssertEqual(viewModel.status(for: .upToDate), .hidden)
+        XCTAssertEqual(viewModel.status(for: .outdated), .outdated)
+        XCTAssertEqual(viewModel.status(for: .updating), .updating)
+    }
+
+    func testMissingConnectionComesBeforeAFailedReload() async {
+        states.yield(.disconnected)
+        await waitUntil("the delay starts") { [sleeper = sleeper!] in sleeper.requested.count == 1 }
+        sleeper.elapse()
+        await waitUntil("the bar appears") { [viewModel = viewModel!] in viewModel.isConnecting }
+
+        XCTAssertEqual(viewModel.status(for: .outdated), .connecting)
+        XCTAssertEqual(viewModel.status(for: .updating), .connecting)
+    }
+
+    func testBarFollowsTheFailedReloadAndRetryOfAConversation() async throws {
+        let conversation = try ConversationViewModel(
+            course: MessagesServiceStub.course,
+            conversation: MessagesServiceStub.conversation,
+            messagesRepository: MessagesRepository(inMemory: true),
+            messagesService: ReconcileMessagesService(pages: { _ in .failure(error: UserFacingError(title: "offline")) },
+                                                      forwarded: .done(response: [])),
+            skipLoadingData: true)
+        conversation.requestReconcile()
+        await conversation.reconcileTask?.value
+
+        // The conversation and a thread opened from it share this view model and pass its status to their bars.
+        XCTAssertEqual(viewModel.status(for: conversation.dataStatus), .outdated)
+
+        conversation.retryReconcile()
+        XCTAssertEqual(viewModel.status(for: conversation.dataStatus), .updating)
+        await conversation.reconcileTask?.value
+        XCTAssertEqual(viewModel.status(for: conversation.dataStatus), .outdated)
     }
 }
 
