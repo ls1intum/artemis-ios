@@ -573,6 +573,28 @@
         }
       }
     },
+    "connectionStatusOutdated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't update. Tap to retry."
+          }
+        }
+      }
+    },
+    "connectionStatusUpdating" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating…"
+          }
+        }
+      }
+    },
     "conversation" : {
       "extractionState" : "manual",
       "localizations" : {

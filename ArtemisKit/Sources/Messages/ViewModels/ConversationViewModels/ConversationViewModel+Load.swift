@@ -43,6 +43,10 @@ extension ConversationViewModel {
                 page -= 1
             }
             diff = 0
+            if !keepingOldMessages {
+                // The whole set is then the server's current state, also if a reload after a reconnect had failed.
+                dataStatus = .upToDate
+            }
             await loadForwardedMessages()
         case let .failure(error: error):
             presentError(userFacingError: error)
