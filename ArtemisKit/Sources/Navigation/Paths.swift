@@ -139,6 +139,19 @@ public struct ConversationPath: Hashable, Sendable {
         self.coursePath = coursePath
         self.filterToUnresolved = filterToUnresolved
     }
+
+    /// Two paths lead to the same screen if they name the same conversation in the same course with the same filter.
+    /// The loaded conversation and course are only what is known about it so far, so a path that a notification opens
+    /// by id equals the row of that conversation in the list, and the list can show it as selected.
+    public static func == (lhs: ConversationPath, rhs: ConversationPath) -> Bool {
+        lhs.id == rhs.id && lhs.coursePath.id == rhs.coursePath.id && lhs.filterToUnresolved == rhs.filterToUnresolved
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(coursePath.id)
+        hasher.combine(filterToUnresolved)
+    }
 }
 
 public struct ThreadPath: Hashable, Sendable {
