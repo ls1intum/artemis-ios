@@ -26,10 +26,10 @@ final class RootViewModelForegroundTests: XCTestCase {
     }
 
     /// A queued message whose next attempt is due was only sent at the next launch or event.
-    func testBecomingActiveSendsQueuedMessages() {
+    func testBecomingActiveSendsQueuedMessages() throws {
         var dispatches = 0
         let model = RootViewModel(
-            userSession: SessionStub(),
+            userSession: try FakeRootSession(isLoggedIn: false, hasNotificationSetup: false),
             accountService: AccountServiceStub(),
             removeNotifications: {},
             reconnectWebsocket: {},
