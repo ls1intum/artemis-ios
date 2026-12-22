@@ -53,6 +53,11 @@ final class SocketConnectionHandler {
         ArtemisStompClient.shared.connectionEvents()
     }
 
+    /// The state of the websocket connection: the current one first, then every change. Every call returns a stream of its own.
+    func connectionStates() -> AsyncStream<ArtemisStompConnectionState> {
+        ArtemisStompClient.shared.connectionStates()
+    }
+
     func subscribeToChannelNotifications(courseId: Int) -> SocketSubscription {
         hold(WebSocketTopic.makeChannelNotifications(courseId: courseId), deliver: messageDelivery())
     }

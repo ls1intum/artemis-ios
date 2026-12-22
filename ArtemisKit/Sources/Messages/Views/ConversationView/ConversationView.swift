@@ -98,6 +98,7 @@ public struct ConversationView: View {
                 }
             }
         }
+        .connectionStatusBar()
         .safeAreaBar(edge: .bottom) {
             if viewModel.isAllowedToPost {
                 SendMessageView(viewModel: viewModel.makeMessageComposer())

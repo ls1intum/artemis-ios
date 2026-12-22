@@ -40,6 +40,7 @@ public struct MessagesAvailableView: View {
             }
             .scrollContentBackground(.hidden)
             .listSectionSpacing(.compact)
+            .connectionStatusBar()
             .refreshable {
                 await viewModel.loadConversations()
             }
