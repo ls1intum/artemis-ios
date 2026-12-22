@@ -6,6 +6,7 @@
 //  Copyright © 2023 orgName. All rights reserved.
 //
 
+import Account
 import Common
 import Foundation
 import Navigation
@@ -21,20 +22,29 @@ import UserStore
 @Observable
 class RootViewModel {
 
-    var isLoading = true
+    /// Whether the launch has checked the account. Only a login without a stored account waits for the check, because
+    /// the screens need the account; every other launch shows its screen at once.
+    var launchState = LaunchState.checking
+    /// Why the last sign-out from the launch screen failed, if it did.
+    var signOutError: UserFacingError?
     var isLoggedIn = false
     var didSetupNotifications = false
     var updateRequirement: UpdateRequirement = .upToDate
 
     /// Whether the content that links navigate to is shown.
     var isContentReady: Bool {
-        !isLoading && isLoggedIn && didSetupNotifications
+        launchState == .finished && isLoggedIn && didSetupNotifications
     }
 
     @ObservationIgnored private let userSession: RootViewModelSession
     @ObservationIgnored private let accountService: AccountService
     @ObservationIgnored private let deeplinkHandler: DeeplinkHandler
     private let removeNotifications: @MainActor () -> Void
+    @ObservationIgnored private let signOutOfSession: @MainActor (UUID?) async -> SignOutResult
+    /// Counts the steps of the launch, so that the result of a check or a sign-out that a later step replaced is dropped.
+    @ObservationIgnored private var launchStep = 0
+    /// The check of the account or the sign-out that the launch screen waits for.
+    @ObservationIgnored private(set) var launchTask: Task<Void, Never>?
 
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
     /// The values of the session that were last handled, so that a change of another value of the session is ignored.
@@ -44,13 +54,15 @@ class RootViewModel {
         userSession: RootViewModelSession = UserSessionFactory.shared,
         accountService: AccountService = AccountServiceFactory.shared,
         deeplinkHandler: DeeplinkHandler? = nil,
-        removeNotifications: @escaping @MainActor () -> Void = RootViewModel.removeAllNotifications
+        removeNotifications: @escaping @MainActor () -> Void = RootViewModel.removeAllNotifications,
+        signOut: @escaping @MainActor (UUID?) async -> SignOutResult = { await SignOutService.shared.signOut(of: $0) }
     ) {
         self.userSession = userSession
         self.accountService = accountService
         // Default arguments are evaluated outside the main actor, so the shared handler is read here.
         self.deeplinkHandler = deeplinkHandler ?? .shared
         self.removeNotifications = removeNotifications
+        self.signOutOfSession = signOut
         self.handledSessionState = SessionState(userSession)
 
         start()
@@ -80,6 +92,55 @@ class RootViewModel {
             updateRequirement = .upToDate
         }
     }
+
+    /// Checks the account again after the server could not be reached.
+    func retryAccountCheck() {
+        guard launchState == .failed else {
+            return
+        }
+        signOutError = nil
+        checkAccount()
+    }
+
+    /// Signs out from the launch screen, which the user cannot leave while the server cannot be reached.
+    func signOut() {
+        guard launchState == .failed else {
+            return
+        }
+        let step = beginLaunchStep(.signingOut)
+        let sessionID = userSession.sessionID
+        signOutError = nil
+        launchTask = Task {
+            let result = await signOutOfSession(sessionID)
+            // The end of the session may have finished the launch already.
+            guard step == launchStep else {
+                return
+            }
+            // Another login began meanwhile; its screens follow, whatever the sign-out of the earlier one reported.
+            guard userSession.sessionID == sessionID else {
+                finishLaunch()
+                return
+            }
+            switch result {
+            case .signedOut:
+                finishLaunch()
+            case .failed(let error):
+                signOutError = error
+                launchState = .failed
+            }
+        }
+    }
+}
+
+enum LaunchState: Equatable {
+    /// The account is being loaded, and the screens wait for it.
+    case checking
+    /// The account could not be loaded, so the screens cannot be shown yet.
+    case failed
+    /// The user signs out from the launch screen.
+    case signingOut
+    /// The launch screen is done; the login, the notification setup or the content follows.
+    case finished
 }
 
 private extension RootViewModel {
@@ -110,22 +171,50 @@ private extension RootViewModel {
             }
         }
 
-        Task(priority: .high) {
-            let user = await accountService.getAccount()
-
-            switch user {
-            case .loading, .failure:
-                userSession.setTokenExpired(expired: false)
-            case .done:
-                // The account service stores the account only for the login that loaded it, so it is not stored here.
-                isLoggedIn = userSession.isLoggedIn
-                didSetupNotifications = userSession.getCurrentNotificationDeviceConfiguration() != nil
+        if userSession.isLoggedIn && userSession.user == nil {
+            checkAccount()
+        } else {
+            if userSession.isLoggedIn {
+                // Updates the stored account; the screens show the stored one meanwhile.
+                Task(priority: .high) { [accountService] in
+                    _ = await accountService.getAccount()
+                }
             }
-            isLoading = false
-            reportContentReadiness()
+            finishLaunch()
         }
 
         updateDeviceToken()
+    }
+
+    /// Loads the account, which the account service stores for the login it was loaded in.
+    func checkAccount() {
+        let step = beginLaunchStep(.checking)
+        let sessionID = userSession.sessionID
+        launchTask = Task(priority: .high) {
+            _ = await accountService.getAccount()
+            // A logout or a sign-out may have finished the launch while the account was loading.
+            guard step == launchStep else {
+                return
+            }
+            if userSession.sessionID == sessionID && userSession.isLoggedIn && userSession.user == nil {
+                launchState = .failed
+            } else {
+                finishLaunch()
+            }
+        }
+    }
+
+    func beginLaunchStep(_ state: LaunchState) -> Int {
+        launchStep += 1
+        launchState = state
+        return launchStep
+    }
+
+    func finishLaunch() {
+        isLoggedIn = userSession.isLoggedIn
+        didSetupNotifications = userSession.getCurrentNotificationDeviceConfiguration() != nil
+        _ = beginLaunchStep(.finished)
+        reportContentReadiness()
     }
 
     func sessionChanged(from previousState: SessionState) {
@@ -136,9 +225,13 @@ private extension RootViewModel {
             }
         }
         // A link of the ended session must not open in the next one. The previous session state tells whether it ended,
-        // because isLoggedIn of the view model is still false while the launch is running.
+        // because isLoggedIn of the view model is still false while the launch is waiting for the account.
         if previousState.isLoggedIn && !userSession.isLoggedIn {
             deeplinkHandler.discardPendingLink()
+        }
+        if !userSession.isLoggedIn {
+            // The login screen follows, whatever the launch screen was waiting for.
+            _ = beginLaunchStep(.finished)
         }
         isLoggedIn = userSession.isLoggedIn
         didSetupNotifications = userSession.getCurrentNotificationDeviceConfiguration() != nil

@@ -36,6 +36,7 @@ let package = Package(
                 "Messages",
                 "Navigation",
                 "Notifications",
+                .product(name: "Account", package: "artemis-ios-core-modules"),
                 .product(name: "Login", package: "artemis-ios-core-modules"),
                 .product(name: "ProfileInfo", package: "artemis-ios-core-modules")
             ]),
