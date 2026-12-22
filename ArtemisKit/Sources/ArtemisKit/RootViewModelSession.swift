@@ -10,7 +10,8 @@ import UserStore
 protocol RootViewModelSession: AnyObject {
     var isLoggedIn: Bool { get }
     var sessionID: UUID? { get }
-    var user: Account? { get set }
+    /// Read only: the account service stores the account, for the login that loaded it.
+    var user: Account? { get }
     var notificationSetupError: UserFacingError? { get set }
 
     func setTokenExpired(expired: Bool)
