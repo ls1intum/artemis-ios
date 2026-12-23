@@ -48,6 +48,7 @@ struct MessageCell: View {
                     .messageUrlHandler(conversationViewModel: conversationViewModel,
                                        cellViewModel: viewModel)
                     .environment(\.imagePreviewsEnabled, viewModel.conversationPath == nil)
+                    .environment(\.imagePreviewShareControl, conversationViewModel.conversation.imageShareControl)
                 editedLabel
                 resolvedIndicator
                 ForwardedMessageView(viewModel: conversationViewModel,

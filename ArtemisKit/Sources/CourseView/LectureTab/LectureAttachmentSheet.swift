@@ -47,7 +47,12 @@ struct LectureAttachmentSheet: View {
                                  progress: snapshot?.progress(identity: preview.identity + (file.studentVersion ? "/student" : "/original")),
                                  requiresExactPage: originalSlideNumber != nil || refreshSlide != nil)
             } else {
-                QuickLookController(url: url)
+                QuickLookController(url: url, showsShareButton: false)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            GuardedShareButton(file: url, origin: .courseMaterial)
+                        }
+                    }
             }
         }
         .task { await loadAttachment() }

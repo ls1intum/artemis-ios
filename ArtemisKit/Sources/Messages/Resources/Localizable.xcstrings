@@ -2609,6 +2609,17 @@
         }
       }
     },
+    "sharedImage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image"
+          }
+        }
+      }
+    },
     "shareConversationLink" : {
       "extractionState" : "manual",
       "localizations" : {
