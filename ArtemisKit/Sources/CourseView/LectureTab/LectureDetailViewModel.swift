@@ -82,6 +82,14 @@ class LectureDetailViewModel: BaseViewModel {
         }
     }
 
+    /// The link of the lecture once it is loaded.
+    var webLink: SharedWebLink? {
+        guard let lecture = lecture.value, let webLinks = ArtemisWebLinks() else {
+            return nil
+        }
+        return SharedWebLink(title: lecture.title, url: webLinks.lecture(id: lectureId, courseId: courseId))
+    }
+
     var shouldShowDownloadCompletePDFButton: Bool {
         !visibleLectureUnitsWithPDF.isEmpty
     }

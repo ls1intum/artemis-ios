@@ -1,4 +1,5 @@
 import Foundation
+import Navigation
 import SharedModels
 import Common
 import SharedServices
@@ -17,6 +18,10 @@ class CourseViewModel: BaseViewModel {
 
     var isMessagesVisible: Bool {
         course.courseInformationSharingConfiguration != .disabled
+    }
+
+    var webLink: SharedWebLink? {
+        ArtemisWebLinks().map { SharedWebLink(title: course.title, url: $0.course(id: course.id)) }
     }
 
     init(course: CourseForOverviewDTO,

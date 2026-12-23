@@ -77,6 +77,9 @@ public struct ExerciseDetailView: View {
                             .font(.headline)
                     }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    WebLinkShareButton(link: viewModel.webLink)
+                }
             }
             .overlay(alignment: .bottomTrailing) {
                 feedback(exercise: exercise)

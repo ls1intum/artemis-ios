@@ -8,6 +8,7 @@
 import Common
 import DesignLibrary
 import Foundation
+import Navigation
 import SharedModels
 import SharedServices
 import UserStore
@@ -37,6 +38,14 @@ final class ExerciseDetailViewModel {
     private let reviewService: ReviewService
     private let participationDidChange: @MainActor () async -> Void
     var scorePrecision = 1
+
+    /// The link of the exercise once it is loaded.
+    var webLink: SharedWebLink? {
+        guard let exercise = exercise.value, let webLinks = ArtemisWebLinks(session: userSession) else {
+            return nil
+        }
+        return SharedWebLink(title: exercise.baseExercise.title, url: webLinks.exercise(id: exerciseId, courseId: courseId))
+    }
 
     init(
         courseId: Int,

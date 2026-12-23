@@ -147,6 +147,11 @@ public struct ConversationView: View {
                     } label: {
                         Label(.searchConversationMessages, systemImage: "magnifyingglass")
                     }
+                    if let link = viewModel.webLink {
+                        ShareLink(item: link.text, subject: Text(verbatim: link.title ?? "")) {
+                            Label(.shareConversationLink, systemImage: "square.and.arrow.up")
+                        }
+                    }
                     Picker(selection: $viewModel.filter.selectedFilter) {
                         Text(.allFilter)
                             .tag("all")
