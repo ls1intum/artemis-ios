@@ -64,11 +64,26 @@ extension CourseForEnrollmentDTO {
         return title
     }
 
+    /// The prerequisites that say something, which are the ones with a title or a description.
+    var listedPrerequisites: [CoursePrerequisiteDTO] {
+        (prerequisites ?? []).filter { $0.shownTitle != nil || $0.shownDescription != nil }
+    }
+
     /// What the instructors want to be confirmed, in Markdown.
     var confirmationMessage: String? {
         guard let enrollmentConfirmationMessage, !enrollmentConfirmationMessage.allSatisfy(\.isWhitespace) else {
             return nil
         }
         return enrollmentConfirmationMessage
+    }
+}
+
+extension CoursePrerequisiteDTO {
+    var shownTitle: String? {
+        title.flatMap { $0.allSatisfy(\.isWhitespace) ? nil : $0 }
+    }
+
+    var shownDescription: String? {
+        description.flatMap { $0.allSatisfy(\.isWhitespace) ? nil : $0 }
     }
 }
