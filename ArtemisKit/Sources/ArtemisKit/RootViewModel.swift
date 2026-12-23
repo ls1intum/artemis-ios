@@ -12,6 +12,7 @@ import Common
 import Foundation
 import Messages
 import Navigation
+import Notifications
 import Observation
 import PushNotifications
 import ProfileInfo
@@ -44,6 +45,7 @@ class RootViewModel {
     private let removeNotifications: @MainActor () -> Void
     @ObservationIgnored private let sendQueuedMessages: @MainActor () -> Void
     @ObservationIgnored private let reconnectWebsocket: @MainActor () -> Void
+    @ObservationIgnored private let removePastDueNotifications: @MainActor () -> Void
     @ObservationIgnored private let signOutOfSession: @MainActor (UUID?) async -> SignOutResult
     /// Counts the steps of the launch, so that the result of a check or a sign-out that a later step replaced is dropped.
     @ObservationIgnored private var launchStep = 0
@@ -61,6 +63,7 @@ class RootViewModel {
         removeNotifications: @escaping @MainActor () -> Void = RootViewModel.removeAllNotifications,
         reconnectWebsocket: @escaping @MainActor () -> Void = { ArtemisStompClient.shared.reconnectNow() },
         sendQueuedMessages: @escaping @MainActor () -> Void = { QueuedMessageSending.sceneDidBecomeActive() },
+        removePastDueNotifications: @escaping @MainActor () -> Void = { Task { await NotificationBadge().removePastDue() } },
         signOut: @escaping @MainActor (UUID?) async -> SignOutResult = { await SignOutService.shared.signOut(of: $0) }
     ) {
         self.userSession = userSession
@@ -70,6 +73,7 @@ class RootViewModel {
         self.removeNotifications = removeNotifications
         self.reconnectWebsocket = reconnectWebsocket
         self.sendQueuedMessages = sendQueuedMessages
+        self.removePastDueNotifications = removePastDueNotifications
         self.signOutOfSession = signOut
         self.handledSessionState = SessionState(userSession)
 
@@ -82,10 +86,11 @@ class RootViewModel {
 
     /// The websocket can wait up to 30 s for its next reconnect while the app was in the background, so it
     /// connects at once when the app becomes active again. Queued messages that wait for their next attempt are
-    /// sent as well.
+    /// sent as well, and notifications of exercises that are due by now are removed.
     func sceneDidBecomeActive() {
         reconnectWebsocket()
         sendQueuedMessages()
+        removePastDueNotifications()
         Task { await checkFeaturesAndUpdates() }
     }
 

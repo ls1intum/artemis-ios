@@ -68,6 +68,18 @@ final class BadgeRecordingNotifications: DeliveredNotifications, @unchecked Send
         return UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
     }
 
+    /// The notification of an update in course 3 that is of no use after `dueDate`.
+    static func courseUpdate(_ identifier: String, dueDate: Date? = nil) -> UNNotificationRequest {
+        let dueDateField = dueDate.map { ",\"dueDate\":\($0.timeIntervalSinceReferenceDate)" } ?? ""
+        let content = UNMutableNotificationContent()
+        // The core modules keep this userInfo key internal; "courseUpdateInfo" is the key they store the info under.
+        content.userInfo = [
+            "target": "courses/3/exercises/5",
+            "courseUpdateInfo": Data("{\"courseId\":3\(dueDateField)}".utf8)
+        ]
+        return UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+    }
+
     /// A notification that is not about a message, such as the session expiry reminder.
     static func other(_ identifier: String) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()

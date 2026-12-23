@@ -47,6 +47,18 @@ public struct NotificationBadge: Sendable {
         await update(excluding: Set(identifiers))
     }
 
+    /// Removes the notifications of course updates that are of no use any more, such as a released exercise after its due
+    /// date. The badge does not count them.
+    public func removePastDue(at date: Date = .now) async {
+        let identifiers = await notifications.deliveredRequests()
+            .filter { PushNotificationResponseHandler.getCourseUpdateInfo(userInfo: $0.content.userInfo)?.isPastDue(at: date) == true }
+            .map(\.identifier)
+        guard !identifiers.isEmpty else {
+            return
+        }
+        notifications.removeDeliveredNotifications(withIdentifiers: identifiers)
+    }
+
     /// Sets the badge to the message notifications in Notification Center, so that it no longer counts those the user
     /// cleared there, which iOS does not report to the app.
     public func update() async {

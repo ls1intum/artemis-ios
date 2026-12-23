@@ -69,6 +69,22 @@ final class NotificationBadgeTests: XCTestCase {
         XCTAssertEqual(content.badge, 2)
     }
 
+    func testRemovesOnlyCourseUpdatesThatArePastDue() async {
+        let now = Date(timeIntervalSinceReferenceDate: 1_000)
+        let notifications = BadgeRecordingNotifications(delivered: [
+            BadgeRecordingNotifications.courseUpdate("past", dueDate: now.addingTimeInterval(-1)),
+            BadgeRecordingNotifications.courseUpdate("future", dueDate: now.addingTimeInterval(1)),
+            BadgeRecordingNotifications.courseUpdate("without"),
+            BadgeRecordingNotifications.message("message"),
+            BadgeRecordingNotifications.other("reminder")
+        ])
+
+        await NotificationBadge(notifications: notifications).removePastDue(at: now)
+
+        XCTAssertEqual(notifications.removed, ["past"])
+        XCTAssertTrue(notifications.setBadges.isEmpty)
+    }
+
     func testOtherNotificationKeepsItsBadge() async throws {
         let notifications = BadgeRecordingNotifications(delivered: [BadgeRecordingNotifications.message("a")])
         let content = try XCTUnwrap(BadgeRecordingNotifications.other("reminder").content.mutableCopy() as? UNMutableNotificationContent)

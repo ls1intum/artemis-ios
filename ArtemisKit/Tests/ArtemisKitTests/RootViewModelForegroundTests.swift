@@ -16,7 +16,8 @@ final class RootViewModelForegroundTests: XCTestCase {
             accountService: AccountServiceStub(),
             removeNotifications: {},
             reconnectWebsocket: { reconnects += 1 },
-            sendQueuedMessages: {}
+            sendQueuedMessages: {},
+            removePastDueNotifications: {}
         )
         XCTAssertEqual(reconnects, 0)
 
@@ -33,12 +34,30 @@ final class RootViewModelForegroundTests: XCTestCase {
             accountService: AccountServiceStub(),
             removeNotifications: {},
             reconnectWebsocket: {},
-            sendQueuedMessages: { dispatches += 1 }
+            sendQueuedMessages: { dispatches += 1 },
+            removePastDueNotifications: {}
         )
 
         model.sceneDidBecomeActive()
 
         XCTAssertEqual(dispatches, 1)
+    }
+
+    /// The notification of a released exercise stayed after its due date.
+    func testBecomingActiveRemovesPastDueNotifications() throws {
+        var removals = 0
+        let model = RootViewModel(
+            userSession: try FakeRootSession(isLoggedIn: false, hasNotificationSetup: false),
+            accountService: AccountServiceStub(),
+            removeNotifications: {},
+            reconnectWebsocket: {},
+            sendQueuedMessages: {},
+            removePastDueNotifications: { removals += 1 }
+        )
+
+        model.sceneDidBecomeActive()
+
+        XCTAssertEqual(removals, 1)
     }
 }
 
