@@ -22,15 +22,23 @@ public final class NotificationCompletion: @unchecked Sendable {
     }
 
     private let state: OSAllocatedUnfairLock<State>
+    private let original: UNNotificationContent
+    private let mayDeliver: @Sendable (UNNotificationContent) -> Bool
     private let willDeliver: @Sendable (UNNotificationContent, Set<String>) -> UNNotificationContent
 
-    /// - Parameter willDeliver: Called once, right before the delivery, with the content and the identifiers of the
-    /// notifications that it replaces. Returns the content to deliver. A preparation that goes on after the expiry thus
-    /// changes nothing any more.
+    /// - Parameters:
+    ///   - mayDeliver: Whether the transformed content may still be shown. Preparing it takes time, in which the user may
+    ///   log out. The original content, which tells nothing, is delivered instead.
+    ///   - willDeliver: Called once, right before the transformed content is delivered, with it and the identifiers of the
+    ///   notifications that it replaces. Returns the content to deliver. A preparation that goes on after the expiry thus
+    ///   changes nothing any more.
     public init(original: UNNotificationContent,
+                mayDeliver: @escaping @Sendable (UNNotificationContent) -> Bool = { _ in true },
                 willDeliver: @escaping @Sendable (UNNotificationContent, Set<String>) -> UNNotificationContent = { content, _ in content },
                 contentHandler: @escaping (UNNotificationContent) -> Void) {
         let snapshot = original.copy() as? UNNotificationContent ?? original
+        self.original = snapshot
+        self.mayDeliver = mayDeliver
         self.willDeliver = willDeliver
         state = OSAllocatedUnfairLock(uncheckedState: State(contentHandler: contentHandler, latestContent: snapshot))
     }
@@ -59,6 +67,10 @@ public final class NotificationCompletion: @unchecked Sendable {
             return (handler, snapshot ?? state.latestContent, state.replacedIdentifiers)
         }
         if let delivery {
+            guard mayDeliver(delivery.content) else {
+                delivery.handler(original)
+                return
+            }
             delivery.handler(willDeliver(delivery.content, delivery.replacedIdentifiers))
         }
     }
