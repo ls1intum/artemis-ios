@@ -58,6 +58,26 @@ final class NotificationCompletionTests: XCTestCase {
         XCTAssertEqual(recorder.contents.map(\.body), ["with communication info"])
     }
 
+    /// A preparation that went on after the expiry removed the notification that had replaced this one.
+    func testReplacedNotificationsAreRemovedOnlyWithTheDelivery() {
+        let replaced = Locked<[Set<String>]>([])
+        let completion = NotificationCompletion(original: content("original"),
+                                                willDeliver: { content, identifiers in
+                                                    replaced.value.append(identifiers)
+                                                    return content
+                                                },
+                                                contentHandler: Recorder().record)
+        completion.update(content("merged"), replacing: ["first"])
+        completion.update(content("merged"), replacing: ["second"])
+        XCTAssertEqual(replaced.value, [])
+
+        completion.complete()
+        completion.update(content("late"), replacing: ["third"])
+        completion.complete(with: content("late"))
+
+        XCTAssertEqual(replaced.value, [["first", "second"]])
+    }
+
     func testExpiryAfterCompletionDoesNothing() {
         let recorder = Recorder()
         let completion = NotificationCompletion(original: content("original"), contentHandler: recorder.record)
