@@ -45,6 +45,20 @@ public struct NotificationBadge: Sendable {
         await update(excluding: Set(identifiers))
     }
 
+    /// Removes the delivered notifications of the conversations `conversationIds`, because they were read, and sets the
+    /// badge like `remove(_:)`.
+    public func remove(ofConversations conversationIds: Set<Int64>) async {
+        let identifiers = await notifications.deliveredRequests()
+            .filter { request in
+                guard let conversationId = PushNotificationResponseHandler.getConversationId(from: request.content.userInfo) else {
+                    return false
+                }
+                return conversationIds.contains(Int64(conversationId))
+            }
+            .map(\.identifier)
+        await remove(identifiers)
+    }
+
     /// Sets the badge to the message notifications in Notification Center, so that it no longer counts those the user
     /// cleared there, which iOS does not report to the app.
     public func update() async {
