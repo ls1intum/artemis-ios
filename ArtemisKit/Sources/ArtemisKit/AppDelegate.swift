@@ -73,7 +73,7 @@ public class AppDelegate: UIResponder, UIApplicationDelegate {
 
     private func registerForPushNotifications() {
         UNUserNotificationCenter.current().delegate = self
-        PushNotificationHandler.registerNotificationCategories()
+        PushNotificationHandler.registerNotificationCategories(includingCourseActions: true)
     }
 }
 
@@ -156,7 +156,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping @Sendable () -> Void
     ) {
-        let targetURL = PushNotificationResponseHandler.getTarget(userInfo: response.notification.request.content.userInfo)
+        let targetURL = Self.targetURL(of: response.notification.request, actionIdentifier: response.actionIdentifier)
         // The action reads the login session, which belongs to the main actor, so it is built there.
         nonisolated(unsafe) let response = response
         Task { @MainActor in
@@ -165,6 +165,16 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
                                 action: { self.notificationAction(for: response, sessionID: $0) },
                                 completionHandler: completionHandler)
         }
+    }
+
+    /// The path that a response to the notification `request` opens, unless it runs an action in the background.
+    nonisolated static func targetURL(of request: UNNotificationRequest, actionIdentifier: String) -> String? {
+        let userInfo = request.content.userInfo
+        if actionIdentifier == PushNotificationActionIdentifiers.openCourse,
+           let info = PushNotificationResponseHandler.getCourseUpdateInfo(userInfo: userInfo) {
+            return info.coursePath
+        }
+        return PushNotificationResponseHandler.getTarget(userInfo: userInfo)
     }
 
     /// Runs the action of a response to the notification `request`, or opens `targetURL`. A tap or an action on a
@@ -229,7 +239,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     private func notificationAction(for response: UNNotificationResponse, sessionID: UUID) -> NotificationAction? {
         let userInfo = response.notification.request.content.userInfo
         guard let communicationInfo = PushNotificationResponseHandler.getCommunicationInfo(userInfo: userInfo) else {
-            return nil
+            return courseUpdateAction(for: response.notification.request, actionIdentifier: response.actionIdentifier, sessionID: sessionID)
         }
 
         switch response.actionIdentifier {
@@ -247,6 +257,17 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         default:
             return nil
         }
+    }
+
+    /// The action of a response to a course update, or `nil` if the response should open a deep link.
+    func courseUpdateAction(for request: UNNotificationRequest, actionIdentifier: String, sessionID: UUID) -> NotificationAction? {
+        guard actionIdentifier == PushNotificationActionIdentifiers.markAsRead,
+              PushNotificationResponseHandler.getCourseUpdateInfo(userInfo: request.content.userInfo) != nil else {
+            return nil
+        }
+        let badge = notificationBadge
+        let identifier = request.identifier
+        return .removeNotification(sessionID: sessionID) { await badge.remove([identifier]) }
     }
 }
 

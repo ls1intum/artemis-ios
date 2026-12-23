@@ -40,6 +40,8 @@ class NotificationService: UNNotificationServiceExtension {
                 .extractNotification(from: payloadString, iv: initVector) ?? bestAttemptContent
             completion.update(extracted)
 
+            await NotificationBadge().removePastDue()
+
             // The server pushes an announcement that mentions the user twice, but it must appear once.
             let merged = await Self.merge(extracted, identifier: identifier, waits: true, completion: completion)
             var content = await Self.addCommunicationInfo(to: merged)

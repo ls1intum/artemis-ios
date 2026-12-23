@@ -71,6 +71,15 @@ public struct NotificationAction: Sendable {
         }
     }
 
+    /// Removes the notification of a course update without opening it. The server does not know its read state.
+    @MainActor
+    public static func removeNotification(sessionID: UUID?, remove: @escaping @Sendable () async -> Void) -> NotificationAction {
+        NotificationAction(session: NotificationActionSession(sessionID: sessionID), keep: nil) {
+            await remove()
+            return .done
+        }
+    }
+
     @MainActor
     public static func saveMessage(info: PushNotificationCommunicationInfo, sessionID: UUID?) -> NotificationAction {
         NotificationAction(session: NotificationActionSession(sessionID: sessionID), keep: nil) {
