@@ -8,24 +8,27 @@
 import Common
 import CourseRegistration
 import DesignLibrary
+import Navigation
 import ProfileInfo
 import Search
 import SharedModels
 import SwiftUI
 
 struct CourseGrid: View {
-    private static let layout = [GridItem(.adaptive(minimum: 380, maximum: .infinity), spacing: .l, alignment: .center)]
+    private static let layout = [GridItem(.adaptive(minimum: 380, maximum: .infinity), spacing: .l, alignment: .top)]
     let namespace: Namespace.ID
 
+    @Environment(NavigationController.self) private var navigationController
     @FeatureAvailability(.globalSearch) private var globalSearchAvailable
 
     @Bindable var viewModel: DashboardViewModel
     @State private var isCourseRegistrationPresented = false
+    @State private var didEnroll = false
     @FocusState private var searchFocused
 
     var body: some View {
         DataStateView(data: $viewModel.coursesForDashboard) {
-            await viewModel.loadCourses()
+            await loadCourses()
         } content: { _ in
             ScrollView {
                 if !viewModel.searchText.isEmpty || searchFocused {
@@ -74,20 +77,37 @@ struct CourseGrid: View {
             .globalSearchable(searchText: $viewModel.searchText)
             .searchFocused($searchFocused)
             .refreshable {
-                await viewModel.loadCourses()
+                await loadCourses()
             }
         }
-        .sheet(isPresented: $isCourseRegistrationPresented) {
+        .sheet(isPresented: $isCourseRegistrationPresented, onDismiss: reloadAfterEnrollment) {
             CourseRegistrationView {
-                isCourseRegistrationPresented = false
-                viewModel.coursesForDashboard = .loading
-                Task {
-                    await viewModel.loadCourses()
+                didEnroll = true
+                if isCourseRegistrationPresented {
+                    isCourseRegistrationPresented = false
+                } else {
+                    // The user closed the sheet before the server answered.
+                    reloadAfterEnrollment()
                 }
             }
         }
         .task {
-            await viewModel.loadCourses()
+            await loadCourses()
+        }
+    }
+
+    private func loadCourses() async {
+        await viewModel.loadCourses(isCovered: { navigationController.selectedCourse != nil || isCourseRegistrationPresented })
+    }
+
+    /// Waits for the sheet to close, because an alert about a failure cannot be shown before.
+    private func reloadAfterEnrollment() {
+        guard didEnroll else {
+            return
+        }
+        didEnroll = false
+        Task {
+            await loadCourses()
         }
     }
 }
