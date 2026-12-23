@@ -23,6 +23,17 @@
         }
       }
     },
+    "course_registration_course_without_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Course without title"
+          }
+        }
+      }
+    },
     "course_registration_no_course_available" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30,6 +41,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No courses available for enrollment"
+          }
+        }
+      }
+    },
+    "course_registration_no_semester" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without semester"
           }
         }
       }

@@ -1,3 +1,4 @@
+import ArtemisMarkdown
 import SwiftUI
 import SharedModels
 import DesignLibrary
@@ -20,7 +21,7 @@ public struct CourseRegistrationView: View {
                             systemImage: "graduationcap")
                     } else {
                         ForEach(registrableCourses) { semesterCourse in
-                            Section(semesterCourse.semester) {
+                            Section(semesterCourse.title) {
                                 ForEach(semesterCourse.courses) { course in
                                     CourseRegistrationListCell(viewModel: viewModel, course: course)
                                 }
@@ -62,44 +63,111 @@ private struct CourseRegistrationListCell: View {
     let viewModel: CourseRegistrationViewModel
 
     @State private var showSignUpAlert = false
+    @State private var confirmationMessage: ConfirmationMessage?
+    @State private var isConfirmed = false
 
     let course: CourseForEnrollmentDTO
 
     var body: some View {
-        if let title = course.title {
-            VStack(alignment: .leading, spacing: .m) {
-                Text(title)
-                    .font(.title2)
+        VStack(alignment: .leading, spacing: .m) {
+            Text(course.displayTitle)
+                .font(.title2)
 
-                if let description = course.description {
-                    Text(description)
-                        .font(.caption)
-                }
+            if let description = course.description {
+                Text(description)
+                    .font(.caption)
+            }
 
-                HStack {
-                    Spacer()
-                    Button(.courseRegistrationRegisterButton) {
-                        showSignUpAlert = true
-                    }
+            HStack {
+                Spacer()
+                Button(.courseRegistrationRegisterButton, action: askForConfirmation)
                     .buttonStyle(ArtemisButton())
-                    Spacer()
+                Spacer()
+            }
+        }
+        .padding(.m)
+        .frame(maxWidth: .infinity)
+        .cardModifier()
+        .alert(String(localized: .courseRegistrationSignUpDialogMessage), isPresented: $showSignUpAlert, actions: {
+            Button(.confirm, action: signUp)
+            Button(.cancel, role: .cancel) {
+                showSignUpAlert = false
+            }
+        })
+        .sheet(item: $confirmationMessage, onDismiss: signUpIfConfirmed) { message in
+            EnrollmentConfirmationView(courseTitle: course.displayTitle, message: message.markdown) {
+                isConfirmed = true
+            }
+        }
+    }
+
+    private func askForConfirmation() {
+        if let markdown = course.confirmationMessage {
+            confirmationMessage = ConfirmationMessage(markdown: markdown)
+        } else {
+            showSignUpAlert = true
+        }
+    }
+
+    /// Waits for the sheet to close, because an alert about a failure cannot be shown before.
+    private func signUpIfConfirmed() {
+        guard isConfirmed else {
+            return
+        }
+        isConfirmed = false
+        signUp()
+    }
+
+    private func signUp() {
+        Task {
+            await viewModel.signUpForCourse(course)
+        }
+    }
+}
+
+private struct ConfirmationMessage: Identifiable {
+    let markdown: String
+
+    var id: String {
+        markdown
+    }
+}
+
+private struct EnrollmentConfirmationView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    let courseTitle: String
+    let message: String
+    let confirm: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: .l) {
+                    ArtemisMarkdownView(string: message)
+                    Text(.courseRegistrationSignUpDialogMessage)
+                        .bold()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .contentMargins(.l, for: .scrollContent)
+            .navigationTitle(courseTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(.cancel) {
+                        dismiss()
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(.confirm) {
+                        confirm()
+                        dismiss()
+                    }
                 }
             }
-            .padding(.m)
-            .frame(maxWidth: .infinity)
-            .cardModifier()
-            .alert(String(localized: .courseRegistrationSignUpDialogMessage), isPresented: $showSignUpAlert, actions: {
-                Button(.confirm) {
-                    viewModel.isLoading = true
-                    Task {
-                        await viewModel.signUpForCourse(course)
-                    }
-                }
-                Button(.cancel, role: .cancel) {
-                    showSignUpAlert = false
-                }
-            })
         }
+        .presentationDetents([.medium, .large])
     }
 }
 

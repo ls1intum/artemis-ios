@@ -18,6 +18,10 @@ class CourseRegistrationViewModel {
 
     @ObservationIgnored var successCompletion: () -> Void
 
+    @ObservationIgnored private var startedLoads = 0
+    /// The newest load whose courses are shown.
+    @ObservationIgnored private var shownLoad = 0
+
     @ObservationIgnored private let courseRegistrationService: CourseRegistrationService
 
     init(
@@ -32,22 +36,33 @@ class CourseRegistrationViewModel {
         await loadCourses()
     }
 
+    /// Loads the courses. Once courses are shown, a failure keeps them and is reported in an alert.
     func loadCourses() async {
-        let courses = await courseRegistrationService.fetchRegistrableCourses()
-        switch courses {
+        startedLoads += 1
+        let load = startedLoads
+
+        let result = await courseRegistrationService.fetchRegistrableCourses()
+
+        guard !Task.isCancelled, load > shownLoad else {
+            return
+        }
+        switch result {
         case .failure(let error):
-            registrableCourses = .failure(error: error)
-        case .loading:
-            registrableCourses = .loading
-        case .done(response: let result):
-            let courses = Dictionary(grouping: result, by: { $0.semester ?? "" }).map { semester, courses in
-                SemesterCourses(semester: semester, courses: courses)
+            if registrableCourses.value == nil {
+                registrableCourses = .failure(error: error)
+            } else {
+                self.error = error
             }
-            registrableCourses = .done(response: courses)
+        case .loading:
+            break
+        case .done(let courses):
+            registrableCourses = .done(response: SemesterCourses.grouping(courses))
+            shownLoad = load
         }
     }
 
     func signUpForCourse(_ course: CourseForEnrollmentDTO) async {
+        isLoading = true
         let result = await courseRegistrationService.registerInCourse(courseId: course.id)
         isLoading = false
 
@@ -55,20 +70,9 @@ class CourseRegistrationViewModel {
         case .success:
             successCompletion()
         case .failure(let error):
-            let userFacingError = UserFacingError(title: error.localizedDescription)
-            registrableCourses = .failure(error: userFacingError)
-            self.error = userFacingError
+            self.error = UserFacingError(title: error.localizedDescription)
         default:
             return
         }
-    }
-}
-
-struct SemesterCourses: Identifiable {
-    let semester: String
-    let courses: [CourseForEnrollmentDTO]
-
-    var id: Int {
-        semester.hash
     }
 }
