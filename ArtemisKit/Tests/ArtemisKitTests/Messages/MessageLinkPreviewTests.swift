@@ -41,6 +41,11 @@ final class MessageLinkPreviewTests: XCTestCase {
         XCTAssertEqual(urls("[the docs](https://example.com/docs) are good"), ["https://example.com/docs"])
     }
 
+    func testLinkKeepsTheParenthesesThatAreOpenedInIt() {
+        XCTAssertEqual(urls("[Foo](https://en.wikipedia.org/wiki/Foo_(bar)) (or https://example.com/a)"),
+                       ["https://en.wikipedia.org/wiki/Foo_(bar)", "https://example.com/a"])
+    }
+
     func testLinkInPointyBracketsWasRemovedFromThePreviews() {
         XCTAssertEqual(urls("<https://example.com/a> and https://example.com/b"), ["https://example.com/b"])
     }

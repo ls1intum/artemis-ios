@@ -49,6 +49,9 @@ private struct CourseToolbarViewModifier: ViewModifier {
                 }
                 .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .topBarTrailing) {
+                    CourseShareButton(placement: .navBar, sizeClass: sizeClass)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     NotificationToolbarButton(placement: .navBar, sizeClass: sizeClass)
                 }
             }
