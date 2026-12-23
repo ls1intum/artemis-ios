@@ -13,11 +13,14 @@ import PushNotifications
 class NotificationService: UNNotificationServiceExtension {
 
     private var completion: NotificationCompletion?
+    private var preparation: Task<Void, Never>?
 
     override func didReceive(_ request: UNNotificationRequest,
                              withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void) {
         let identifier = request.identifier
-        let completion = NotificationCompletion(original: request.content, willDeliver: { content, replacedIdentifiers in
+        let completion = NotificationCompletion(original: request.content, mayDeliver: { content in
+            PushNotificationResponseHandler.belongsToStoredSession(userInfo: content.userInfo)
+        }, willDeliver: { content, replacedIdentifiers in
             UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: Array(replacedIdentifiers))
             return NotificationDuplicates.shared.deliver(content, identifier: identifier)
         }, contentHandler: contentHandler)
@@ -32,7 +35,7 @@ class NotificationService: UNNotificationServiceExtension {
             return
         }
 
-        Task {
+        preparation = Task {
             let extracted = await PushNotificationHandler
                 .extractNotification(from: payloadString, iv: initVector) ?? bestAttemptContent
             completion.update(extracted)
@@ -42,10 +45,16 @@ class NotificationService: UNNotificationServiceExtension {
             var content = await Self.addCommunicationInfo(to: merged)
             completion.update(content)
 
+            // Last, because it has to be loaded. If the time runs out, the notification appears without it.
+            await PushNotificationHandler.addAttachment(to: content)
+            completion.update(content)
+
             // The other push may have appeared while this one was prepared.
             let remerged = await Self.merge(content, identifier: identifier, waits: false, completion: completion)
             if remerged !== content {
                 content = await Self.addCommunicationInfo(to: remerged)
+                completion.update(content)
+                await PushNotificationHandler.addAttachment(to: content)
             }
             completion.complete(with: content)
         }
@@ -82,5 +91,6 @@ class NotificationService: UNNotificationServiceExtension {
         // Called just before the extension will be terminated by the system.
         // Deliver the latest transformed content, otherwise the original push payload would be used.
         completion?.complete()
+        preparation?.cancel()
     }
 }

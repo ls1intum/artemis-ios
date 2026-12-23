@@ -78,6 +78,23 @@ final class NotificationCompletionTests: XCTestCase {
         XCTAssertEqual(replaced.value, [["first", "second"]])
     }
 
+    /// The text of an account appeared although the user logged out while its picture was loaded.
+    func testDeliversTheOriginalWhenTheLoginEndedMeanwhile() {
+        for finish in [{ $0.complete(with: self.content("final")) }, { $0.complete() }] as [(NotificationCompletion) -> Void] {
+            let recorder = Recorder()
+            let isLoggedIn = Locked(true)
+            let completion = NotificationCompletion(original: content("original"),
+                                                    mayDeliver: { _ in isLoggedIn.value },
+                                                    contentHandler: recorder.record)
+            completion.update(content("decrypted"))
+            isLoggedIn.value = false
+
+            finish(completion)
+
+            XCTAssertEqual(recorder.contents.map(\.body), ["original"])
+        }
+    }
+
     func testExpiryAfterCompletionDoesNothing() {
         let recorder = Recorder()
         let completion = NotificationCompletion(original: content("original"), contentHandler: recorder.record)
