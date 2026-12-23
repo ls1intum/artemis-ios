@@ -23,15 +23,20 @@ public struct BackToRootButton: View {
     }
 
     public var body: some View {
-        // Only show this button in the NavBar if we are on compact width,
-        // Otherwise we have a separate bar with a back button
-        if placement != .navBar || sizeClass == .compact || !iPad {
+        if Self.isVisible(placement: placement, sizeClass: sizeClass, isPad: iPad) {
             Button {
                 navController.popToRoot()
             } label: {
                 backButtonLabel
             }
+            .accessibilityLabel(Text(.backToCourses))
         }
+    }
+
+    /// Only show this button in the NavBar if we are on compact width,
+    /// Otherwise we have a separate bar with a back button
+    static func isVisible(placement: Placement, sizeClass: UserInterfaceSizeClass?, isPad: Bool) -> Bool {
+        placement != .navBar || sizeClass == .compact || !isPad
     }
 
     @ViewBuilder private var backButtonLabel: some View {

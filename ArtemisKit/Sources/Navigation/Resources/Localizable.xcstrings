@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "backToCourses" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to courses"
+          }
+        }
+      }
+    },
     "linkCannotBeOpened" : {
       "extractionState" : "manual",
       "localizations" : {

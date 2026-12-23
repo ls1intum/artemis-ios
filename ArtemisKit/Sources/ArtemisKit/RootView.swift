@@ -84,6 +84,7 @@ extension RootView {
             }
             .fullScreenCover(item: Bindable(navigationController).selectedCourse) { coursePath in
                 CoursePathView(path: coursePath)
+                    .offeringWayBack()
                     .navigationTransition(.zoom(sourceID: coursePath.id, in: namespace))
                     .disableSwipeDownToDismiss()
                     .modifier(OtherServerLinkAlertModifier(navigationController: navigationController, isPresenter: true))
