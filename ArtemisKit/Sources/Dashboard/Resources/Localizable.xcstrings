@@ -12,6 +12,17 @@
         }
       }
     },
+    "courseWithoutTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Course without title"
+          }
+        }
+      }
+    },
     "dashboardNextExerciseLabel" : {
       "extractionState" : "manual",
       "localizations" : {

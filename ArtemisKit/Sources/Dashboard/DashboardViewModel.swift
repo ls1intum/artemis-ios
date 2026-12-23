@@ -1,9 +1,9 @@
 import Common
-import Extensions
 import Foundation
 import SharedModels
 import SharedServices
 import SwiftUI
+import UserStore
 
 @MainActor
 @Observable
@@ -16,7 +16,7 @@ class DashboardViewModel {
             coursesForDashboard.value?.courses ?? []
         } else {
             coursesForDashboard.value?.courses?.filter {
-                ($0.course.title ?? "").localizedStandardContains(searchText)
+                $0.course.displayTitle.localizedStandardContains(searchText)
             } ?? []
         }
     }
@@ -37,26 +37,57 @@ class DashboardViewModel {
         guard let courses = coursesForDashboard.value?.courses, courses.count > 3 else {
             return []
         }
-        return courses.filter { recentCourseIds.contains($0.id) }
+        return recentCourseIds.compactMap { id in
+            courses.first { $0.id == id }
+        }
     }
 
     var error: UserFacingError?
     var showError = false
 
-    private let courseService: CourseService
+    @ObservationIgnored private var startedLoads = 0
+    /// The newest load whose courses are shown.
+    @ObservationIgnored private var shownLoad = 0
 
-    init(courseService: CourseService = CourseServiceFactory.shared) {
+    private let courseService: CourseService
+    private let sessionID: () -> UUID?
+
+    init(courseService: CourseService = CourseServiceFactory.shared,
+         sessionID: @escaping () -> UUID? = { UserSessionFactory.shared.sessionID }) {
         self.courseService = courseService
+        self.sessionID = sessionID
     }
 
-    func loadCourses() async {
-        coursesForDashboard = await courseService.getCourses().map { coursesDTO in
-            // Sort courses alpabetically
-            var response = coursesDTO
-            response.courses = response.courses?.sorted {
-                $0.course.title ?? "" < $1.course.title ?? ""
+    /// Loads the courses. Once courses are shown, a failure keeps them and is reported in an alert, unless
+    /// another screen covers the courses by then or the user has signed out.
+    func loadCourses(isCovered: () -> Bool = { false }) async {
+        startedLoads += 1
+        let load = startedLoads
+        let session = sessionID()
+
+        let result = await courseService.getCourses()
+
+        guard !Task.isCancelled, load > shownLoad else {
+            return
+        }
+        switch result {
+        case .loading:
+            break
+        case .failure(let error):
+            guard coursesForDashboard.value != nil else {
+                coursesForDashboard = .failure(error: error)
+                return
             }
-            return response
+            if !isCovered() && sessionID() == session {
+                self.error = error
+                showError = true
+            }
+        case .done(var response):
+            response.courses?.sort {
+                $0.course.displayTitle.localizedStandardCompare($1.course.displayTitle) == .orderedAscending
+            }
+            coursesForDashboard = .done(response: response)
+            shownLoad = load
         }
     }
 
@@ -70,6 +101,16 @@ class DashboardViewModel {
             recentCourseIds.removeLast()
         }
         recentCourseIds.insert(courseId, at: 0)
+    }
+}
+
+extension Course {
+    /// The title, or a placeholder for a course without one.
+    var displayTitle: String {
+        guard let title, !title.allSatisfy(\.isWhitespace) else {
+            return String(localized: .courseWithoutTitle)
+        }
+        return title
     }
 }
 
