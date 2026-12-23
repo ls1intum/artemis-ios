@@ -80,6 +80,9 @@ struct CopyrightWarning<Link: View>: View {
                     Toggle(.copyrightPermission, isOn: $hasPermission)
                     shareLink
                         .disabled(!hasPermission)
+                        // A form does not dim the label of a disabled share link.
+                        .foregroundStyle(hasPermission ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                        .tint(hasPermission ? nil : Color(.tertiaryLabel))
                 }
             }
             .navigationTitle(.copyrightWarningTitle)
