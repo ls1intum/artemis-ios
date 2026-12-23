@@ -93,6 +93,17 @@ final class CourseRegistrationViewModelTests: XCTestCase {
         XCTAssertEqual(messages, [nil, nil, "**Really?**"])
     }
 
+    func testOnlyPrerequisitesWithATextAreListed() throws {
+        let listed = try courses("""
+        [{"id": 1}, {"id": 2, "prerequisites": [
+            {"id": 7, "title": "Recursion", "masteryThreshold": 80, "optional": false},
+            {"id": 8, "title": " ", "masteryThreshold": 80, "optional": false},
+            {"id": 9, "description": "Write tests", "masteryThreshold": 80, "optional": true}]}]
+        """).map { $0.listedPrerequisites.map(\.id) }
+
+        XCTAssertEqual(listed, [[], [7, 9]])
+    }
+
     func testRejectedEnrollmentKeepsTheList() async throws {
         let course = try courses(#"[{"id": 1, "title": "Course"}]"#)
         await load(0, .done(response: course))

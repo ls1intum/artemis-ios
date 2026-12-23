@@ -78,6 +78,10 @@ private struct CourseRegistrationListCell: View {
                     .font(.caption)
             }
 
+            if !course.listedPrerequisites.isEmpty {
+                PrerequisiteList(prerequisites: course.listedPrerequisites)
+            }
+
             HStack {
                 Spacer()
                 Button(.courseRegistrationRegisterButton, action: askForConfirmation)
@@ -121,6 +125,32 @@ private struct CourseRegistrationListCell: View {
     private func signUp() {
         Task {
             await viewModel.signUpForCourse(course)
+        }
+    }
+}
+
+private struct PrerequisiteList: View {
+    let prerequisites: [CoursePrerequisiteDTO]
+
+    var body: some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: .m) {
+                ForEach(prerequisites) { prerequisite in
+                    VStack(alignment: .leading, spacing: .s) {
+                        if let title = prerequisite.shownTitle {
+                            Text(title)
+                                .font(.headline)
+                        }
+                        if let description = prerequisite.shownDescription {
+                            ArtemisMarkdownView(string: description)
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, .m)
+        } label: {
+            Text(.courseRegistrationPrerequisites)
         }
     }
 }
