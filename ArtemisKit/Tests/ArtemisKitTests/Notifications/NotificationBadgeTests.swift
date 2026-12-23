@@ -57,6 +57,18 @@ final class NotificationBadgeTests: XCTestCase {
         XCTAssertEqual(content.badge, 2)
     }
 
+    func testNotificationThatTakesThePlaceOfAnotherCountsOnce() async throws {
+        let notifications = BadgeRecordingNotifications(delivered: [
+            BadgeRecordingNotifications.message("mention"),
+            BadgeRecordingNotifications.message("b")
+        ], keepsRemovedListed: true)
+        let content = try XCTUnwrap(BadgeRecordingNotifications.message("new").content.mutableCopy() as? UNMutableNotificationContent)
+
+        await NotificationBadge(notifications: notifications).setBadge(of: content, identifier: "new", replacing: ["mention"])
+
+        XCTAssertEqual(content.badge, 2)
+    }
+
     func testOtherNotificationKeepsItsBadge() async throws {
         let notifications = BadgeRecordingNotifications(delivered: [BadgeRecordingNotifications.message("a")])
         let content = try XCTUnwrap(BadgeRecordingNotifications.other("reminder").content.mutableCopy() as? UNMutableNotificationContent)

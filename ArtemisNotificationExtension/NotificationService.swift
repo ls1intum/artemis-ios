@@ -16,7 +16,11 @@ class NotificationService: UNNotificationServiceExtension {
 
     override func didReceive(_ request: UNNotificationRequest,
                              withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void) {
-        let completion = NotificationCompletion(original: request.content, contentHandler: contentHandler)
+        let identifier = request.identifier
+        let completion = NotificationCompletion(original: request.content, willDeliver: { content, replacedIdentifiers in
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: Array(replacedIdentifiers))
+            return NotificationDuplicates.shared.deliver(content, identifier: identifier)
+        }, contentHandler: contentHandler)
         self.completion = completion
 
         // Decrypt notification and deliver it
@@ -28,27 +32,50 @@ class NotificationService: UNNotificationServiceExtension {
             return
         }
 
-        let identifier = request.identifier
         Task {
-            let content = await PushNotificationHandler
+            let extracted = await PushNotificationHandler
                 .extractNotification(from: payloadString, iv: initVector) ?? bestAttemptContent
+            completion.update(extracted)
+
+            // The server pushes an announcement that mentions the user twice, but it must appear once.
+            let merged = await Self.merge(extracted, identifier: identifier, waits: true, completion: completion)
+            var content = await Self.addCommunicationInfo(to: merged)
             completion.update(content)
 
-            // iOS sets the app badge from the content of a delivered notification.
-            await NotificationBadge().setBadge(of: content, identifier: identifier)
-            completion.update(content)
-
-            // Add communication notification info. This also changes `content` in place, so publish it again.
-            let intent = await PushNotificationHandler.getCommunicationIntent(for: content)
-            completion.update(content)
-            // If the communication info cannot be added, the already transformed content is still delivered below.
-            if let intent, let communicationContent = try? content.updating(from: intent) {
-                completion.complete(with: communicationContent)
-                return
+            // The other push may have appeared while this one was prepared.
+            let remerged = await Self.merge(content, identifier: identifier, waits: false, completion: completion)
+            if remerged !== content {
+                content = await Self.addCommunicationInfo(to: remerged)
             }
-
             completion.complete(with: content)
         }
+    }
+
+    /// Merges `content` with the delivered notification of the same message, which is removed once this one is delivered.
+    private static func merge(_ content: UNMutableNotificationContent,
+                              identifier: String,
+                              waits: Bool,
+                              completion: NotificationCompletion) async -> UNMutableNotificationContent {
+        let notificationCenter = UNUserNotificationCenter.current()
+        let merged = await NotificationDuplicates.shared.merge(content, identifier: identifier, waits: waits) {
+            await notificationCenter.deliveredRequests()
+        }
+        completion.update(merged.content, replacing: merged.replacedIdentifiers)
+        // iOS sets the app badge from the content of a delivered notification.
+        await NotificationBadge().setBadge(of: merged.content, identifier: identifier, replacing: merged.replacedIdentifiers)
+        completion.update(merged.content)
+        return merged.content
+    }
+
+    /// Adds the sender and the conversation, or returns `content` if it is about no message.
+    private static func addCommunicationInfo(to content: UNMutableNotificationContent) async -> UNMutableNotificationContent {
+        // This also changes the texts of `content` in place.
+        guard let intent = await PushNotificationHandler.getCommunicationIntent(for: content),
+              // If the sender cannot be added, the notification still shows its texts.
+              let communicationContent = try? content.updating(from: intent) else {
+            return content
+        }
+        return communicationContent.mutableCopy() as? UNMutableNotificationContent ?? content
     }
 
     override func serviceExtensionTimeWillExpire() {
