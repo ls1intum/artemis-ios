@@ -15,7 +15,10 @@ final class LiveQuizStartTests: XCTestCase {
 
         await viewModel.joinBatch(password: "1234")
 
-        guard case .liveQuiz = viewModel.participation.value else { return XCTFail("The questions are not loaded") }
+        guard case .liveQuiz = viewModel.participation.value else {
+            XCTFail("The questions are not loaded")
+            return
+        }
         XCTAssertNil(viewModel.batchStartError)
     }
 
