@@ -51,6 +51,8 @@ class QuizParticipationViewModel: QuizViewModel {
     private var waitForSolutionsTask: Task<Void, Never>?
     /// The last request with answers. The save at the end of the quiz waits for it, so that an older state never arrives last.
     private var runningSave: Task<Void, Never>?
+    /// Whether the last failed request was the submission and not a save.
+    private var failedToSubmit = false
     /// A submission is final, so the answers cannot be changed any more while it is sent.
     private(set) var isSubmitting = false
 
@@ -174,7 +176,7 @@ class QuizParticipationViewModel: QuizViewModel {
     }
 
     func startAutoSave() {
-        guard isLiveQuiz, !hasSubmitted, submissionSuccessful != true else { return }
+        guard isLiveQuiz, !hasSubmitted, !waitingForResults, submissionSuccessful != true else { return }
         autoSaveTimer?.invalidate()
         autoSaveTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] timer in
             guard let self else {
@@ -280,6 +282,18 @@ class QuizParticipationViewModel: QuizViewModel {
         }
     }
 
+    /// Repeats the request that failed. A failed save stays a save, because a submission is final.
+    func retry() async {
+        submissionSuccessful = nil
+        if !isLiveQuiz || failedToSubmit {
+            await submit()
+        } else if waitingForResults {
+            await saveAtQuizEnd()
+        } else {
+            await send(submit: false)
+        }
+    }
+
     /// Saves the changes since the last save. The server still accepts them for a few seconds after the end of the quiz.
     private func saveAtQuizEnd() async {
         await runningSave?.value
@@ -321,7 +335,12 @@ class QuizParticipationViewModel: QuizViewModel {
                 autoSubmitTimer = nil
                 startWaitingForSolutions()
             }
-        default: submissionSuccessful = false
+        default:
+            // A save that fails after the submission does not matter any more.
+            guard submissionSuccessful != true else { return }
+            submissionSuccessful = false
+            failedToSubmit = submit
+            startAutoSave()
         }
     }
 
