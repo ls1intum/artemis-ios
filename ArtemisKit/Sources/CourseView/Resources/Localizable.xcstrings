@@ -1101,6 +1101,17 @@
         }
       }
     },
+    "quizTrainingLabel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quiz training"
+          }
+        }
+      }
+    },
     "releaseDate" : {
       "extractionState" : "manual",
       "localizations" : {
