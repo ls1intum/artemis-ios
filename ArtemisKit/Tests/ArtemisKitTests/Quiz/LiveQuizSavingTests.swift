@@ -90,7 +90,7 @@ final class LiveQuizSavingTests: XCTestCase {
         XCTAssertNotNil(viewModel.autoSaveTimer)
     }
 
-    func testRetryAfterAFailedSubmissionSubmits() async {
+    func testRetryAfterAFailedSubmissionSubmits() async throws {
         service.responses = [.failure(error: UserFacingError(title: "offline"))]
         let viewModel = makeViewModel()
         await viewModel.submit()
@@ -99,11 +99,11 @@ final class LiveQuizSavingTests: XCTestCase {
         await viewModel.retry()
 
         XCTAssertEqual(service.requests.map(\.submit), [true, true])
-        XCTAssertEqual(viewModel.submissionSuccessful, true)
+        XCTAssertTrue(try XCTUnwrap(viewModel.submissionSuccessful))
         XCTAssertNil(viewModel.autoSaveTimer)
     }
 
-    func testRetryAfterTheEndSavesTheAnswers() async {
+    func testRetryAfterTheEndSavesTheAnswers() async throws {
         service.responses = [.failure(error: UserFacingError(title: "offline"))]
         let viewModel = makeViewModel()
         viewModel.saveAnswer(answer("last change"))
@@ -113,7 +113,7 @@ final class LiveQuizSavingTests: XCTestCase {
         await viewModel.retry()
 
         XCTAssertEqual(service.requests.map(\.submit), [false, false])
-        XCTAssertEqual(viewModel.submissionSuccessful, true)
+        XCTAssertTrue(try XCTUnwrap(viewModel.submissionSuccessful))
     }
 
     func testClosingTheQuizEndsItsTimersAndReleasesIt() async {
