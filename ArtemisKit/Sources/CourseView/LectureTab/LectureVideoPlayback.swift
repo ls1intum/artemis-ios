@@ -1,6 +1,7 @@
 import AVKit
 import Common
 import Foundation
+import SwiftyBeaver
 
 @MainActor
 @Observable
