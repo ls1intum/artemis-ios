@@ -79,7 +79,7 @@ final class LiveQuizStartTests: XCTestCase {
     }
 
     func testSolutionsShowTheAnswersOfTheStudent() async throws {
-        let answer = #"{"type":"short-answer","quizQuestion":{"id":7},"submittedTexts":[{"text":"Paris","spot":{"id":71}}]}"#
+        let answer = #"{"type":"short-answer","quizQuestion":{"type":"short-answer","id":7},"submittedTexts":[{"text":"Paris","spot":{"id":71}}]}"#
         service.participation = .done(response: try participation("""
         {"quizQuestionsType":"after-quiz-end","submissions":[{"submittedAnswers":[\(answer)],"results":[{"id":1,"score":50}]}]}
         """))
