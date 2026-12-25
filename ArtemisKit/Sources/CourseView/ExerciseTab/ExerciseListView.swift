@@ -143,7 +143,9 @@ private extension ExerciseListView {
             return range != nil
         }
     }
+}
 
+extension ExerciseListView {
     var exerciseGroups: ([ExerciseGroup], ExerciseGroupsInfo) {
         guard let exercises = viewModel.exercisesOverview.value?.exercises else {
             return ([], .init(currentDueCount: 0, futureCount: 0, pastCount: 0))
@@ -186,7 +188,7 @@ private extension ExerciseListView {
             return ExerciseGroup(type: group.key, exercises: exercises)
         }
 
-        let currentCount = groups.first(where: { $0.type == .current || $0.type == .dueSoon })?.exercises.count ?? 0
+        let currentCount = groups.filter { $0.type == .current || $0.type == .dueSoon }.reduce(0) { $0 + $1.exercises.count }
         let futureCount = groups.first(where: { $0.type == .future })?.exercises.count ?? 0
         let pastCount = groups.first(where: { $0.type == .past })?.exercises.count ?? 0
         let info = ExerciseGroupsInfo(currentDueCount: currentCount, futureCount: futureCount, pastCount: pastCount)
@@ -195,7 +197,7 @@ private extension ExerciseListView {
     }
 }
 
-private struct ExerciseGroupsInfo {
+struct ExerciseGroupsInfo {
     let currentDueCount: Int
     let futureCount: Int
     let pastCount: Int
@@ -208,7 +210,7 @@ struct ExerciseListSection: View {
 
     @State private var isExpanded: Bool
 
-    fileprivate init(course: CourseForOverviewDTO, exerciseGroup: ExerciseGroup, groupsInfo: ExerciseGroupsInfo) {
+    init(course: CourseForOverviewDTO, exerciseGroup: ExerciseGroup, groupsInfo: ExerciseGroupsInfo) {
         self.course = course
         self.exerciseGroup = exerciseGroup
 
@@ -251,7 +253,7 @@ struct ExerciseListSection: View {
 }
 
 struct WeeklyExerciseView: View {
-    fileprivate let weeklyExercise: WeeklyExercise
+    let weeklyExercise: WeeklyExercise
     let course: CourseForOverviewDTO
 
     var body: some View {
@@ -262,7 +264,7 @@ struct WeeklyExerciseView: View {
     }
 }
 
-private struct WeeklyExerciseId: Identifiable, Hashable {
+struct WeeklyExerciseId: Identifiable, Hashable {
     let week: Int?
     let year: Int?
 
@@ -299,12 +301,12 @@ private struct WeeklyExerciseId: Identifiable, Hashable {
     }
 }
 
-private struct WeeklyExercise: Identifiable, Hashable {
+struct WeeklyExercise: Identifiable, Hashable {
     let id: WeeklyExerciseId
     var exercises: [Exercise]
 }
 
-private struct ExerciseGroup: Identifiable, Hashable, Comparable {
+struct ExerciseGroup: Identifiable, Hashable, Comparable {
     static func < (lhs: ExerciseGroup, rhs: ExerciseGroup) -> Bool {
         lhs.type < rhs.type
     }
@@ -322,7 +324,7 @@ private struct ExerciseGroup: Identifiable, Hashable, Comparable {
             var year: Int?
             if let dueDate = exercise.baseExercise.dueDate {
                 week = Calendar.current.component(.weekOfYear, from: dueDate)
-                year = Calendar.current.component(.year, from: dueDate)
+                year = Calendar.current.component(.yearForWeekOfYear, from: dueDate)
             }
 
             let weeklyExerciseId = WeeklyExerciseId(week: week, year: year)
