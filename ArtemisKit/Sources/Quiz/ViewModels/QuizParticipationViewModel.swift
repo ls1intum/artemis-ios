@@ -14,9 +14,12 @@ import SwiftyBeaver
 @MainActor
 @Observable
 class QuizParticipationViewModel: QuizViewModel {
+    typealias Subscribe = @MainActor (_ topic: String) -> AsyncStream<(any Sendable)?>
+
     let exercise: QuizExercise
     let courseId: Int
     private let quizService: QuizService
+    private let subscribe: Subscribe
 
     var participation: DataState<DTO.StudentQuizParticipation> = .loading
     var loadingQuizStart = false
@@ -33,16 +36,21 @@ class QuizParticipationViewModel: QuizViewModel {
 
     var answers = [DTO.SubmittedAnswerFromLiveClient]()
 
-    init(exercise: QuizExercise, courseId: Int, quizService: QuizService = QuizServiceFactory.shared) {
+    init(exercise: QuizExercise,
+         courseId: Int,
+         quizService: QuizService = QuizServiceFactory.shared,
+         subscribe: @escaping Subscribe = { ArtemisStompClient.shared.subscribe(to: $0) }) {
         self.exercise = exercise
         self.courseId = courseId
         self.quizService = quizService
+        self.subscribe = subscribe
         isLiveQuiz = exercise.canStartLiveQuiz || exercise.canResumeQuiz && !exercise.canStartPractice
     }
 
-    private let stompClient = ArtemisStompClient.shared
     private var syncQuizTask: Task<Void, Never>?
     private var waitForSolutionsTask: Task<Void, Never>?
+    /// The last request with answers. The save at the end of the quiz waits for it, so that an older state never arrives last.
+    private var runningSave: Task<Void, Never>?
 
     var questionCount: Int {
         switch participation.value {
@@ -109,7 +117,7 @@ class QuizParticipationViewModel: QuizViewModel {
     func startWaitingForQuizStart() {
         guard syncQuizTask == nil else { return }
         syncQuizTask = Task {
-            let stream = stompClient.subscribe(to: "/topic/courses/\(courseId)/quizExercises")
+            let stream = subscribe("/topic/courses/\(courseId)/quizExercises")
 
             for await message in stream {
                 log.debug("Received Socket update for start")
@@ -126,7 +134,7 @@ class QuizParticipationViewModel: QuizViewModel {
     func startWaitingForBatchStart(batchId: Int64?) {
         guard syncQuizTask == nil, let batchId else { return }
         syncQuizTask = Task {
-            let stream = stompClient.subscribe(to: "/topic/courses/\(courseId)/quizExercises/\(batchId)")
+            let stream = subscribe("/topic/courses/\(courseId)/quizExercises/\(batchId)")
 
             for await message in stream {
                 log.debug("Received Socket update for start")
@@ -142,7 +150,7 @@ class QuizParticipationViewModel: QuizViewModel {
     func startWaitingForSolutions() {
         guard waitForSolutionsTask == nil else { return }
         waitForSolutionsTask = Task {
-            let stream = stompClient.subscribe(to: "/user/topic/exercise/\(exercise.id)/participation")
+            let stream = subscribe("/user/topic/exercise/\(exercise.id)/participation")
 
             for await message in stream {
                 log.debug("Received Socket update for solution")
@@ -171,8 +179,10 @@ class QuizParticipationViewModel: QuizViewModel {
                 timer.invalidate()
                 return
             }
-            Task(priority: .utility) {
-                await self.submitAnswers(submit: false)
+            MainActor.assumeIsolated {
+                self.runningSave = Task(priority: .utility) {
+                    await self.submitAnswers(submit: false)
+                }
             }
         }
     }
@@ -193,10 +203,12 @@ class QuizParticipationViewModel: QuizViewModel {
                 self.autoSaveTimer?.invalidate()
                 self.autoSaveTimer = nil
 
-                // Live mode -> wait for solutions if not yet available
+                // Live mode -> save the last changes and wait for solutions if not yet available
                 if self.isLiveQuiz && !self.hasSubmitted {
                     self.waitingForResults = true
-                    self.submissionSuccessful = true
+                    Task {
+                        await self.saveAtQuizEnd()
+                    }
                 }
 
                 // Unsubmitted practice mode -> submit at deadline
@@ -257,18 +269,36 @@ class QuizParticipationViewModel: QuizViewModel {
         if isLiveQuiz {
             autoSaveTimer?.invalidate()
             autoSaveTimer = nil
-            await submitAnswers(submit: true)
+            let submission = Task {
+                await submitAnswers(submit: true)
+            }
+            runningSave = submission
+            await submission.value
         } else {
             await submitAnswersForPractice()
         }
     }
 
+    /// Saves the changes since the last save. The server still accepts them for a few seconds after the end of the quiz.
+    private func saveAtQuizEnd() async {
+        await runningSave?.value
+        guard submissionSuccessful != true else { return }
+        if !savedResults {
+            await submitAnswers(submit: false)
+        }
+        if savedResults {
+            submissionSuccessful = true
+        }
+    }
+
     private func submitAnswers(submit: Bool) async {
+        let sentAnswers = answers
         let submission = await quizService.saveOrSubmitForLiveMode(
-            exerciseId: exercise.id, submit: submit, answers: answers)
+            exerciseId: exercise.id, submit: submit, answers: sentAnswers)
         switch submission {
         case .done(let response):
-            savedResults = true
+            // Changes that were made during the request are not saved yet.
+            savedResults = answers == sentAnswers
             if response.submitted == true {
                 submissionSuccessful = true
                 waitingForResults = true
