@@ -43,7 +43,8 @@ final class CourseRefreshTests: XCTestCase {
         await model.refreshLectures()
 
         guard case .failure = model.exercisesOverview, case .failure = model.lecturesOverview else {
-            return XCTFail("The error states are missing")
+            XCTFail("The error states are missing")
+            return
         }
         XCTAssertFalse(model.showError, "The error state already shows the error")
     }
