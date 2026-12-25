@@ -60,6 +60,7 @@ final class CourseRefreshTests: XCTestCase {
 
     private func makeModel() throws -> CourseViewModel {
         let course = try JSONDecoder().decode(CourseForOverviewDTO.self, from: Data(#"{"id": 1, "title": "Course"}"#.utf8))
-        return CourseViewModel(course: course, availableTabs: CourseAvailableTabsDTO(), courseService: OfflineService())
+        return CourseViewModel(course: course, availableTabs: CourseAvailableTabsDTO(), courseService: OfflineService(),
+                               reviewService: ReviewServiceFixture())
     }
 }

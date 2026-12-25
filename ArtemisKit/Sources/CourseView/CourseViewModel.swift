@@ -12,6 +12,9 @@ class CourseViewModel: BaseViewModel {
     var exercisesOverview: DataState<CourseExercisesForOverviewDTO> = .loading
     var lecturesOverview: DataState<[Lecture]> = .loading
 
+    /// Count the refreshes, so that a late answer never replaces a newer one.
+    @ObservationIgnored private var exercisesRefresh = 0
+    @ObservationIgnored private var lecturesRefresh = 0
     private let courseService: CourseService
     private let reviewService: ReviewService
 
@@ -32,15 +35,22 @@ class CourseViewModel: BaseViewModel {
 
 extension CourseViewModel {
     func refreshExercises() async {
+        exercisesRefresh += 1
+        let refresh = exercisesRefresh
         let overview = await courseService.getExerciseOverview(courseId: course.id)
         if let precision = try? await reviewService.getScorePrecision(courseId: course.id) {
             scorePrecision = precision
         }
+        guard refresh == exercisesRefresh else { return }
         show(overview, in: \.exercisesOverview)
     }
 
     func refreshLectures() async {
-        show(await courseService.getLectureOverview(courseId: course.id), in: \.lecturesOverview)
+        lecturesRefresh += 1
+        let refresh = lecturesRefresh
+        let overview = await courseService.getLectureOverview(courseId: course.id)
+        guard refresh == lecturesRefresh else { return }
+        show(overview, in: \.lecturesOverview)
     }
 
     /// A failed refresh keeps what is already shown and is reported in an alert, unless the refresh was cancelled.
