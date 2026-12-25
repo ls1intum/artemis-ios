@@ -38,10 +38,11 @@ extension CourseViewModel {
         exercisesRefresh += 1
         let refresh = exercisesRefresh
         let overview = await courseService.getExerciseOverview(courseId: course.id)
-        if let precision = try? await reviewService.getScorePrecision(courseId: course.id) {
+        let precision = try? await reviewService.getScorePrecision(courseId: course.id)
+        guard refresh == exercisesRefresh else { return }
+        if let precision {
             scorePrecision = precision
         }
-        guard refresh == exercisesRefresh else { return }
         show(overview, in: \.exercisesOverview)
     }
 
