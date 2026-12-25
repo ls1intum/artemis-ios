@@ -87,8 +87,9 @@ struct DNDDropLocations: View {
         if let dropLocations = question.dropLocations,
            let dragItems = question.dragItems {
             GeometryReader { geo in
-                ForEach(dropLocations, id: \.id) { location in
+                ForEach(Array(dropLocations.enumerated()), id: \.element.id) { index, location in
                     DropLocation(questionId: question.id,
+                                 number: index + 1,
                                  dragItems: dragItems,
                                  location: location,
                                  scaleX: geo.size.width,
@@ -105,6 +106,7 @@ struct DropLocation: View {
     @Environment(QuizViewModel.self) private var viewModel
 
     let questionId: Int64?
+    let number: Int
     let dragItems: [DTO.DragItem]
     let location: DTO.DropLocation
     let scaleX: CGFloat
@@ -138,6 +140,8 @@ struct DropLocation: View {
                 .disabled(viewModel.locksAnswerEditing)
             }
         }
+        // A location with an item is read as its item.
+        .accessibilityLabel(Text(.trainingDropTarget(number)), isEnabled: selectedItem == nil)
         .popover(isPresented: $selected, attachmentAnchor: .point(.bottom), arrowEdge: .top) {
             DragItemPicker(questionId: questionId,
                            items: unusedItems,

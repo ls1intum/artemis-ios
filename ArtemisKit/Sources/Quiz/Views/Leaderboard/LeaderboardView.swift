@@ -89,7 +89,7 @@ private struct LeaderboardEntryView: View {
 
     var body: some View {
         HStack(spacing: .l) {
-            if let rank = entry.rank {
+            if let rank = entry.rank, rank > 0 {
                 Text("#\(rank)")
                     .font(.largeTitle.bold().monospacedDigit())
             }

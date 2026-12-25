@@ -32,6 +32,9 @@ public struct QuizParticipationView: View {
             .task(id: "startParticipation") {
                 await viewModel.startParticipation()
             }
+            .task(id: "refreshAfterReconnects") {
+                await viewModel.refreshAfterReconnects()
+            }
             .navigationTitle(viewModel.exercise.title ?? "")
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -68,6 +71,8 @@ public struct QuizParticipationView: View {
 }
 
 private struct QuizParticipation: View {
+    @Environment(QuizParticipationViewModel.self) private var viewModel
+
     @State private var startDate = Date.now
     let participation: DTO.StudentQuizParticipation
 
@@ -76,7 +81,7 @@ private struct QuizParticipation: View {
         case .liveQuiz(let quiz):
             let duration = Double(quiz.exercise?.duration ?? 0)
             let batch = quiz.exercise?.quizBatches?.last
-            let startTime = batch?.ended ?? false ? startDate : batch?.startTime
+            let startTime = startTime(of: batch)
             if let questions = quiz.exercise?.quizQuestions {
                 QuizView(startTime: startTime,
                          endTime: startTime?.addingTimeInterval(duration),
@@ -87,7 +92,7 @@ private struct QuizParticipation: View {
         case .afterQuizEnd(let quiz):
             let duration = Double(quiz.exercise?.duration ?? 0)
             let batch = quiz.exercise?.quizBatches?.last
-            let startTime = batch?.ended ?? false ? startDate : batch?.startTime
+            let startTime = startTime(of: batch)
             if let questions = quiz.exercise?.quizQuestions {
                 QuizView(startTime: startTime,
                          endTime: startTime?.addingTimeInterval(duration),
@@ -98,5 +103,10 @@ private struct QuizParticipation: View {
         default:
             StartQuizView()
         }
+    }
+
+    /// Practice starts when the quiz is opened, a live quiz when the server says so.
+    private func startTime(of batch: DTO.QuizBatch?) -> Date? {
+        viewModel.isLiveQuiz ? batch?.startTime.map(viewModel.deviceDate) : startDate
     }
 }
