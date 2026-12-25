@@ -78,11 +78,17 @@ final class ExerciseDetailViewModel {
         scorePrecision = ReviewScore.clampedPrecision(details.course?.accuracyOfScores)
     }
 
-    func refreshExercise() async {
-        exercise = await exerciseService.getExercise(exerciseId: exerciseId)
-        if let exercise = exercise.value {
+    /// A failed request keeps the exercise that is shown.
+    @discardableResult
+    func refreshExercise() async -> DataState<Exercise> {
+        let refreshed = await exerciseService.getExercise(exerciseId: exerciseId)
+        if let exercise = refreshed.value {
+            self.exercise = refreshed
             setParticipationAndResultId(from: exercise)
+        } else if exercise.value == nil {
+            exercise = refreshed
         }
+        return refreshed
     }
 
     /// The student has left the participation of the exercise. Starting it created a participation on the server, so the
@@ -97,8 +103,10 @@ final class ExerciseDetailViewModel {
     }
 
     func loadRenderedProblemStatement(darkMode: Bool) async {
-        if exercise.value?.baseExercise.problemStatement == nil {
-            await refreshExercise()
+        if exercise.value?.baseExercise.problemStatement == nil,
+           case .failure(let error) = await refreshExercise() {
+            setRenderedProblemStatement(.failure(error: error), darkMode: darkMode)
+            return
         }
         guard let problemStatement = exercise.value?.baseExercise.problemStatement else {
             problemStatementRendered = .done(response: "") // Empty problem statement
@@ -107,10 +115,14 @@ final class ExerciseDetailViewModel {
 
         let problemService = ProblemStatementServiceFactory.shared
         let result = await problemService.getRenderedProblemStatement(for: problemStatement, darkMode: darkMode)
+        setRenderedProblemStatement(result, darkMode: darkMode)
+    }
+
+    private func setRenderedProblemStatement(_ rendered: DataState<String>, darkMode: Bool) {
         if darkMode {
-            problemStatementRenderedDark = result
+            problemStatementRenderedDark = rendered
         } else {
-            problemStatementRendered = result
+            problemStatementRendered = rendered
         }
     }
 
@@ -177,6 +189,12 @@ extension ExerciseDetailViewModel {
         case .quiz, .text: true
         default: false
         }
+    }
+
+    /// A text exercise can only be started before its due date. A participation can always be opened, also to read it.
+    var isTextParticipationAvailable: Bool {
+        guard case .text(let text) = exercise.value else { return false }
+        return participationId != nil || (text.dueDate ?? .distantFuture) > .now
     }
 }
 
