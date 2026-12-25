@@ -29,11 +29,28 @@ class SearchTabViewModel {
     var searchResults: DataState<[SearchResultDTO]> = .loading
     var isLoading = false
 
-    init(courseId: Int, irisEnabled: Bool, defaultScope: SearchScope = .course, limitResults: Int? = nil) {
+    /// The server is asked for a term of this length or for suggestions without a term.
+    private static let minimumTermLength = 3
+
+    var isSearchTermTooShort: Bool {
+        !searchTerm.isEmpty && searchTerm.count < Self.minimumTermLength
+    }
+
+    private let service: SearchService
+    private let debounce: Duration
+
+    init(courseId: Int,
+         irisEnabled: Bool,
+         defaultScope: SearchScope = .course,
+         limitResults: Int? = nil,
+         service: SearchService = SearchServiceFactory.shared,
+         debounce: Duration = .milliseconds(350)) {
         self.courseId = courseId
         self.irisEnabled = irisEnabled
         self.scope = defaultScope
         self.limitResults = limitResults
+        self.service = service
+        self.debounce = debounce
     }
 
     private var updateSearchTask: Task<(), Never>?
@@ -45,13 +62,14 @@ class SearchTabViewModel {
             // The observation fires on whichever thread changed the value.
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                let debounce = debounce
                 updateSearchTask?.cancel()
                 updateSearchTask = Task { [weak self] in
                     do {
-                        try await Task.sleep(nanoseconds: 350_000_000)
+                        try await Task.sleep(for: debounce)
                         await self?.performSearch()
                     } catch {
-                        // task cancelled -> new change was triggered within 350ms
+                        // task cancelled -> new change was triggered within the debounce time
                     }
                 }
             }
@@ -59,28 +77,31 @@ class SearchTabViewModel {
     }
 
     func performSearch() async {
-        guard searchTerm.count >= 3 || searchTerm.isEmpty else {
-            // Only search if there are 3+ characters (or 0 for suggestion)
-            observeChanges()
+        // Changes during the request have to start a new one.
+        observeChanges()
+
+        guard !isSearchTermTooShort else {
+            isLoading = false
             return
         }
 
         isLoading = true
 
-        let service = SearchServiceFactory.shared
+        let request = searchRequest
+        let results = await service.search(for: request.type?.apiFilterTypes,
+                                           in: request.courseId,
+                                           searchTerm: request.searchTerm)
 
-        let results = await service.search(for: selectedFilters.first?.apiFilterTypes,
-                                           in: scope == .course ? courseId : nil,
-                                           searchTerm: searchTerm)
+        // A newer search replaces this one.
+        guard !Task.isCancelled, request == searchRequest else { return }
 
         searchResults = results.map {
+            let displayable = $0.filter(\.isDisplayable)
             if let limitResults {
-                return Array($0.prefix(limitResults))
+                return Array(displayable.prefix(limitResults))
             }
-            return $0
+            return displayable
         }
-
-        observeChanges()
         isLoading = false
     }
 }

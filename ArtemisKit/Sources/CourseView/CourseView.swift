@@ -17,6 +17,8 @@ public struct CourseView: View {
     @State private var viewModel: CourseViewModel
     @FeatureAvailability(.globalSearch) private var searchEnabled
 
+    @State private var showFaq = false
+
     private let courseId: Int
 
     public var body: some View {
@@ -95,6 +97,17 @@ public struct CourseView: View {
         // Add a file and image picker here, inside the navigation it doesn't work sometimes
         .supportsFilePicker()
         .supportsImagePicker()
+        .onChange(of: navigationController.courseTab, initial: true) { oldValue, newValue in
+            // Without space for the FAQ tab, for example a search result still has to lead to the FAQs.
+            guard newValue == .faq, viewModel.availableTabs.faq, !potentiallyVisibleTabs.contains(.faq) else { return }
+            navigationController.courseTab = Self.tab(behindFaq: oldValue, visibleTabs: potentiallyVisibleTabs)
+            showFaq = true
+        }
+        .sheet(isPresented: $showFaq) {
+            FaqListView(course: viewModel.course, showToolbar: false)
+                .presentationBackground(Color(uiColor: .systemBackground))
+                .handlesContentLinks()
+        }
         .onChange(of: potentiallyVisibleTabs) {
             if !potentiallyVisibleTabs.contains(navigationController.courseTab) {
                 navigationController.courseTab = potentiallyVisibleTabs.first ?? .exercise
@@ -104,6 +117,11 @@ public struct CourseView: View {
 }
 
 extension CourseView {
+    /// The tab that stays selected below the FAQs when they have no tab of their own.
+    static func tab(behindFaq previousTab: TabIdentifier, visibleTabs: [TabIdentifier]) -> TabIdentifier {
+        visibleTabs.contains(previousTab) ? previousTab : visibleTabs.first ?? .exercise
+    }
+
     init(course: CourseForOverviewDTO, availableTabs: CourseAvailableTabsDTO) {
         self.init(viewModel: CourseViewModel(course: course, availableTabs: availableTabs), courseId: course.id)
     }
