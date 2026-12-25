@@ -106,6 +106,8 @@ private final class HydrationLectureService: LectureService {
     @MainActor
     func getAttachmentFile(link: String, name: String?) async -> DataState<LectureAttachmentFile> { .failure(error: UserFacingError(title: "unused")) }
     @MainActor
+    func getVideoStream(lectureUnitId: Int64) async -> DataState<URL> { .failure(error: UserFacingError(title: "unused")) }
+    @MainActor
     func updateLectureUnitCompletion(lectureId: Int, lectureUnitId: Int64, completed: Bool) async -> NetworkResponse { .success }
     @MainActor
     func getAssociatedChannel(for lectureId: Int, in courseId: Int) async -> DataState<Channel> { .failure(error: UserFacingError(title: "unused")) }

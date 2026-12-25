@@ -55,6 +55,40 @@ final class LectureServiceImpl: LectureService {
         }
     }
 
+    struct GetVideoStreamRequest: APIRequest {
+        typealias Response = RawResponse
+
+        let lectureUnitId: Int64
+
+        var method: HTTPMethod {
+            .get
+        }
+
+        var resourceName: String {
+            "api/lecture/lecture-units/\(lectureUnitId)/playlist"
+        }
+    }
+
+    func getVideoStream(lectureUnitId: Int64) async -> DataState<URL> {
+        let result = await client.sendRequest(GetVideoStreamRequest(lectureUnitId: lectureUnitId))
+
+        switch result {
+        case .success((let response, _)):
+            guard let url = Self.streamURL(from: response.rawData) else {
+                return .failure(error: UserFacingError(title: LectureMediaError.invalidURL.localizedDescription))
+            }
+            return .done(response: url)
+        case .failure(let error):
+            return .failure(error: UserFacingError(error: error))
+        }
+    }
+
+    static func streamURL(from body: String) -> URL? {
+        guard let url = URL(string: body.trimmingCharacters(in: .whitespacesAndNewlines)),
+              LectureMediaSource.classify(url) == .video else { return nil }
+        return url
+    }
+
     struct UpdateLectureUnitCompletionRequest: APIRequest {
         typealias Response = RawResponse
 

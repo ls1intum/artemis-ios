@@ -9,18 +9,24 @@ import WebKit
 struct LectureVideoContent: View {
     let unit: AttachmentVideoUnit
     let videoSource: URL
-    let identity: String
+    /// The address that the instructor entered, which the browser can open.
+    let page: URL
+    let streamDidFail: @MainActor () -> Void
     @Environment(\.scenePhase) private var scenePhase
     @State private var playback: LectureVideoPlayback
     @State private var providerPlayback = LectureProviderPlayback()
-    @State private var snapshot = LectureMediaSession.capture()
-    @State private var sessionValid = true
+    private let snapshot: LectureMediaSession?
+    @State private var sessionValid: Bool
 
-    init(unit: AttachmentVideoUnit, videoSource: URL, identity: String) {
+    init(unit: AttachmentVideoUnit, videoSource: URL, page: URL, identity: String,
+         snapshot: LectureMediaSession?, streamDidFail: @escaping @MainActor () -> Void) {
         self.unit = unit
         self.videoSource = videoSource
-        self.identity = identity
-        _playback = State(initialValue: LectureVideoPlayback(source: videoSource, identity: identity))
+        self.page = page
+        self.snapshot = snapshot
+        self.streamDidFail = streamDidFail
+        _sessionValid = State(initialValue: snapshot?.isCurrent == true)
+        _playback = State(initialValue: LectureVideoPlayback(source: videoSource, identity: identity, snapshot: snapshot))
     }
 
     var body: some View {
@@ -68,12 +74,15 @@ struct LectureVideoContent: View {
                     }
                 }
                 if sessionValid {
-                    Link(destination: videoSource) { Label(.openInBrowser, systemImage: "safari") }
+                    Link(destination: page) { Label(.openInBrowser, systemImage: "safari") }
                 }
             }
         }
         .task {
             if LectureMediaSource.classify(videoSource) == .video { await playback.prepareIfNeeded() }
+        }
+        .onChange(of: playback.state) { previous, state in
+            if case .failed = state, previous == .loading, snapshot?.isCurrent == true { streamDidFail() }
         }
         .onAppear { playback.viewDidAppear() }
         .onDisappear { playback.viewDidDisappear(); providerPlayback.pause() }
