@@ -86,6 +86,7 @@ public struct FaqListView: View {
         .task {
             await viewModel.loadFaq()
         }
+        .alert(isPresented: $viewModel.showRefreshError, error: viewModel.refreshError, actions: {})
     }
 
     @ViewBuilder

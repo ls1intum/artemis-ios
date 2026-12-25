@@ -38,6 +38,32 @@ struct FaqServiceImpl: FaqService {
         }
     }
 
+    struct GetFaqsForManagementRequest: APIRequest {
+        typealias Response = [FaqDTO]
+
+        let courseId: Int
+
+        var method: HTTPMethod {
+            return .get
+        }
+
+        var resourceName: String {
+            return "api/communication/courses/\(courseId)/faqs/for-management"
+        }
+    }
+
+    func getFaqsForManagement(for courseId: Int) async -> DataState<[FaqDTO]> {
+        let result = await client.sendRequest(GetFaqsForManagementRequest(courseId: courseId))
+
+        switch result {
+        case .success((let response, _)):
+            return .done(response: response)
+        case .failure:
+            // Older servers do not have this endpoint and return the FAQs in every state to tutors from the general one.
+            return await getFaqs(for: courseId)
+        }
+    }
+
     struct GetFaqRequest: APIRequest {
         typealias Response = FaqDTO
 
