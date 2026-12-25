@@ -92,6 +92,7 @@ public struct CourseView: View {
         .environment(\.availableTabs, viewModel.availableTabs)
         .tabViewSearchActivation(.searchTabSelection)
         .courseToolbar(title: viewModel.course.title ?? String(localized: .loading))
+        .alert(isPresented: Bindable(viewModel).showError, error: viewModel.error, actions: {})
         // Add a file and image picker here, inside the navigation it doesn't work sometimes
         .supportsFilePicker()
         .supportsImagePicker()
