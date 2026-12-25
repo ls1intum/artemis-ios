@@ -61,7 +61,8 @@ extension QuizParticipationViewModel {
             if case .afterQuizEnd = answer.value { return false }
             return true
         case .afterQuizEnd:
-            if case .afterQuizEnd = answer.value { return false }
+            // The evaluation can have arrived as a message, while this answer was still without it.
+            if case .afterQuizEnd = answer.value { return hasSubmitted && !waitingForResults }
             return true
         default:
             return false

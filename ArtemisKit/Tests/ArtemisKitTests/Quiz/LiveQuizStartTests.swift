@@ -67,6 +67,26 @@ final class LiveQuizStartTests: XCTestCase {
         }
     }
 
+    func testALateAnswerWithoutEvaluationDoesNotReplaceTheResults() async throws {
+        let answer = #"{"type":"short-answer","submittedTexts":[]}"#
+        service.participation = .done(response: try participation("""
+        {"quizQuestionsType":"after-quiz-end","submissions":[{"submittedAnswers":[\(answer)],"results":[{}]}]}
+        """))
+        service.holdsStart = true
+        let viewModel = makeViewModel()
+        let refresh = Task { await viewModel.startParticipation() }
+        await waitUntil("The request runs") { self.service.heldStart != nil }
+
+        // The message with the evaluation arrives first.
+        viewModel.participation = .done(response: try participation(#"{"quizQuestionsType":"after-quiz-end"}"#))
+        viewModel.lastSubmissionResults = .done(response: [])
+        service.releaseStart()
+        await refresh.value
+
+        XCTAssertTrue(viewModel.hasSubmitted)
+        XCTAssertFalse(viewModel.waitingForResults)
+    }
+
     func testAnOverdueStartIsLoadedOnceMore() async throws {
         service.participation = .done(response: try waitingParticipation(start: .now.addingTimeInterval(-60)))
         let viewModel = makeViewModel()
