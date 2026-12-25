@@ -672,6 +672,17 @@
         }
       }
     },
+    "manualResult" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual result"
+          }
+        }
+      }
+    },
     "messagesTabLabel" : {
       "extractionState" : "manual",
       "localizations" : {
