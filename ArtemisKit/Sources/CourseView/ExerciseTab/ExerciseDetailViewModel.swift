@@ -124,12 +124,12 @@ final class ExerciseDetailViewModel {
             return
         }
         guard let problemStatement = exercise.value?.baseExercise.problemStatement else {
-            problemStatementRendered = .done(response: "") // Empty problem statement
+            setRenderedProblemStatement(.done(response: ""), darkMode: darkMode)
             return
         }
 
         let result = await problemStatementService.getRenderedProblemStatement(for: problemStatement, darkMode: darkMode)
-        if let current = exercise.value?.baseExercise.problemStatement, current != problemStatement {
+        guard exercise.value?.baseExercise.problemStatement == problemStatement else {
             // The exercise was refreshed while its former problem statement was rendered.
             await loadRenderedProblemStatement(darkMode: darkMode)
             return
