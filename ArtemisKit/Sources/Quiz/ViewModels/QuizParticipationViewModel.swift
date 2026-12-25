@@ -15,11 +15,16 @@ import SwiftyBeaver
 @Observable
 class QuizParticipationViewModel: QuizViewModel {
     typealias Subscribe = @MainActor (_ topic: String) -> AsyncStream<(any Sendable)?>
+    typealias ConnectionStates = @MainActor () -> AsyncStream<ArtemisStompConnectionState>
+
+    /// The time that the message about the start of the quiz may take, as in the web client.
+    private static let startMessageTimeout: TimeInterval = 5
 
     let exercise: QuizExercise
     let courseId: Int
-    private let quizService: QuizService
+    let quizService: QuizService
     private let subscribe: Subscribe
+    private let connectionStates: ConnectionStates
 
     var participation: DataState<DTO.StudentQuizParticipation> = .loading
     var loadingQuizStart = false
@@ -32,6 +37,9 @@ class QuizParticipationViewModel: QuizViewModel {
 
     var autoSubmitTimer: Timer?
 
+    /// Asks for the questions in case the message about the start of the quiz got lost.
+    private(set) var startRefreshTimer: Timer?
+
     var selectedQuestion = 0
 
     var answers = [DTO.SubmittedAnswerFromLiveClient]()
@@ -39,11 +47,13 @@ class QuizParticipationViewModel: QuizViewModel {
     init(exercise: QuizExercise,
          courseId: Int,
          quizService: QuizService = QuizServiceFactory.shared,
-         subscribe: @escaping Subscribe = { ArtemisStompClient.shared.subscribe(to: $0) }) {
+         subscribe: @escaping Subscribe = { ArtemisStompClient.shared.subscribe(to: $0) },
+         connectionStates: @escaping ConnectionStates = { ArtemisStompClient.shared.connectionStates() }) {
         self.exercise = exercise
         self.courseId = courseId
         self.quizService = quizService
         self.subscribe = subscribe
+        self.connectionStates = connectionStates
         isLiveQuiz = exercise.canStartLiveQuiz || exercise.canResumeQuiz && !exercise.canStartPractice
     }
 
@@ -54,29 +64,12 @@ class QuizParticipationViewModel: QuizViewModel {
     /// Whether the last failed request was the submission and not a save.
     private var failedToSubmit = false
     private var isClosed = false
+    /// How far the clock of the server is ahead of the clock of the device.
+    private var serverTimeOffset: TimeInterval = 0
+    private var isServerTimeLoaded = false
+    private var didRefreshOverdueStart = false
     /// A submission is final, so the answers cannot be changed any more while it is sent.
     private(set) var isSubmitting = false
-
-    var questionCount: Int {
-        switch participation.value {
-        case .liveQuiz(let p): p.exercise?.quizQuestions?.count ?? 0
-        case .afterQuizEnd(let p): p.exercise?.quizQuestions?.count ?? 0
-        default: 0
-        }
-    }
-
-    func getAnswer(for questionId: Int64?) -> DTO.SubmittedAnswerFromLiveClient? {
-        answers.first {
-            switch $0 {
-            case let .dragAndDrop(dnd):
-                return dnd.quizQuestion?.id == questionId
-            case let .shortAnswer(sa):
-                return sa.quizQuestion?.id == questionId
-            case let .multipleChoice(mc):
-                return mc.quizQuestion?.id == questionId
-            }
-        }
-    }
 
     // MARK: Lifecycle
 
@@ -86,41 +79,85 @@ class QuizParticipationViewModel: QuizViewModel {
             loadingQuizStart = false
         }
 
+        async let serverTime: Void = loadServerTime()
         let participation = await quizService.startParticipation(exerciseId: exercise.id)
+        await serverTime
+        // Something newer can have arrived as a message in the meantime.
+        guard !isClosed, !isOutdated(participation) else { return }
 
-        // Extract previous submission when quiz is re-opened
-        if exercise.canResumeQuiz && !exercise.canStartPractice,
-           case let .liveQuiz(quiz) = participation.value,
-           let submission = quiz.submissions?.last,
-           let oldAnswers = submission.submittedAnswers {
-            answers = oldAnswers.map { $0.asAnswerFromLiveClient() }
-
-            if submission.submitted == true || quiz.exercise?.quizBatches?.last?.ended == true {
-                submissionSuccessful = true
-                waitingForResults = true
+        if isLiveQuiz {
+            switch participation.value {
+            case .liveQuiz(let quiz):
+                resume(quiz)
+            case .afterQuizEnd(let quiz):
+                showSolutions(of: quiz)
+            default: break
             }
         }
 
         self.participation = participation
+        scheduleStartRefresh()
     }
 
-    func joinBatch(password: String? = nil) async {
-        let response = await quizService.joinBatch(exerciseId: exercise.id, password: password)
+    private func loadServerTime() async {
+        guard !isServerTimeLoaded else { return }
+        let requestDate = Date.now
+        guard case .done(let serverTime) = await quizService.loadServerTime() else { return }
+        // The server read its clock about halfway between the request and the response.
+        let middle = requestDate.addingTimeInterval(Date.now.timeIntervalSince(requestDate) / 2)
+        serverTimeOffset = serverTime.timeIntervalSince(middle)
+        isServerTimeLoaded = true
+    }
 
-        switch response {
-        case .done(let response):
-            startWaitingForBatchStart(batchId: response.id)
-            if password == nil {
-                await startParticipation()
+    /// The moment on the clock of the device at which the clock of the server shows `serverDate`.
+    func deviceDate(of serverDate: Date) -> Date {
+        serverDate.addingTimeInterval(-serverTimeOffset)
+    }
+
+    private func scheduleStartRefresh() {
+        startRefreshTimer?.invalidate()
+        startRefreshTimer = nil
+        guard !isClosed,
+              case .beforeQuizStart = participation.value,
+              let startTime = participation.value?.quizBatches.last?.startTime else { return }
+        let refreshDate = deviceDate(of: startTime).addingTimeInterval(Self.startMessageTimeout)
+        if refreshDate <= .now {
+            // The message can have been sent before anything waited for it. One more request is enough to find out.
+            guard !didRefreshOverdueStart else { return }
+            didRefreshOverdueStart = true
+        }
+        let timer = Timer(fire: refreshDate, interval: 0, repeats: false) { [weak self] _ in
+            // The timer is added to the main run loop below, so it fires on the main thread.
+            MainActor.assumeIsolated {
+                guard let self, case .beforeQuizStart = self.participation.value else { return }
+                Task {
+                    await self.startParticipation()
+                }
             }
-        case .failure(let error):
-            batchStartError = error.localizedDescription
-        default: break
+        }
+        startRefreshTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    /// Messages that are sent while there is no connection are lost, so what they would have told is loaded after a reconnect.
+    func refreshAfterReconnects() async {
+        var wasInterrupted = false
+        for await state in connectionStates() {
+            switch state {
+            case .connected:
+                if wasInterrupted && isWaitingForMessage {
+                    await startParticipation()
+                }
+                wasInterrupted = false
+            case .disconnected:
+                wasInterrupted = true
+            case .connecting: break
+            }
         }
     }
 
     func startWaitingForQuizStart() {
-        guard syncQuizTask == nil else { return }
+        guard syncQuizTask == nil, !isClosed else { return }
         syncQuizTask = Task {
             let stream = subscribe("/topic/courses/\(courseId)/quizExercises")
 
@@ -137,7 +174,7 @@ class QuizParticipationViewModel: QuizViewModel {
     }
 
     func startWaitingForBatchStart(batchId: Int64?) {
-        guard syncQuizTask == nil, let batchId else { return }
+        guard syncQuizTask == nil, !isClosed, let batchId else { return }
         syncQuizTask = Task {
             let stream = subscribe("/topic/courses/\(courseId)/quizExercises/\(batchId)")
 
@@ -244,6 +281,8 @@ class QuizParticipationViewModel: QuizViewModel {
         autoSaveTimer = nil
         autoSubmitTimer?.invalidate()
         autoSubmitTimer = nil
+        startRefreshTimer?.invalidate()
+        startRefreshTimer = nil
         waitForSolutionsTask?.cancel()
         waitForSolutionsTask = nil
         onSyncDisappear()
@@ -252,38 +291,6 @@ class QuizParticipationViewModel: QuizViewModel {
         if isLiveQuiz && !hasSubmitted && !savedResults && submissionSuccessful != true {
             await send(submit: false)
         }
-    }
-
-    // MARK: Navigation
-
-    func saveAnswer(_ answer: DTO.SubmittedAnswerFromLiveClient) {
-        if let existingIndex = answers.firstIndex(where: {
-            switch ($0, answer) {
-            case let (.dragAndDrop(dnd), .dragAndDrop(new)):
-                return dnd.quizQuestion?.id == new.quizQuestion?.id
-            case let (.shortAnswer(sa), .shortAnswer(new)):
-                return sa.quizQuestion?.id == new.quizQuestion?.id
-            case let (.multipleChoice(mc), .multipleChoice(new)):
-                return mc.quizQuestion?.id == new.quizQuestion?.id
-            default: return false
-            }
-        }) {
-            if answers[existingIndex] != answer {
-                savedResults = false
-            }
-            answers[existingIndex] = answer
-        } else {
-            savedResults = false
-            answers.append(answer)
-        }
-    }
-
-    func nextQuestion() {
-        selectedQuestion = (selectedQuestion + 1) % questionCount
-    }
-
-    func previousQuestion() {
-        selectedQuestion = (selectedQuestion - 1 + questionCount) % questionCount
     }
 
     // MARK: Submit

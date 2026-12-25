@@ -60,6 +60,8 @@ final class TrainingStub: QuizService {
     }
 
     @MainActor
+    func loadServerTime() async -> DataState<Date> { .loading }
+    @MainActor
     func startParticipation(exerciseId: Int) async -> DataState<DTO.StudentQuizParticipation> { .loading }
     @MainActor
     func joinBatch(exerciseId: Int, password: String?) async -> DataState<DTO.QuizBatch> { .loading }

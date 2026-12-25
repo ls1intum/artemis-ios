@@ -11,6 +11,25 @@ import SharedModels
 struct QuizServiceImpl: QuizService {
     private let client = APIClient()
 
+    private struct ServerTimeRequest: APIRequest {
+        typealias Response = RawResponse
+
+        var method: HTTPMethod { .get }
+        var resourceName: String { "api/public/time" }
+    }
+
+    func loadServerTime() async -> DataState<Date> {
+        switch await client.sendRequest(ServerTimeRequest()) {
+        case .success((let response, _)):
+            guard let date = QuizServerTime.date(from: response.rawData) else {
+                return .failure(error: UserFacingError(title: String(localized: .serverTimeUnreadable)))
+            }
+            return .done(response: date)
+        case .failure(let error):
+            return DataState(error: error)
+        }
+    }
+
     func startParticipation(exerciseId: Int) async -> DataState<DTO.StudentQuizParticipation> {
         await client.call { client in
             try await client.startParticipation(path: .init(exerciseId: Int64(exerciseId)))
