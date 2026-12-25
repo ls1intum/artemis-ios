@@ -1,3 +1,4 @@
+import Common
 import SharedModels
 
 extension QuizParticipationViewModel {
