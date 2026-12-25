@@ -24,7 +24,7 @@ struct LectureHandler: Deeplink {
               urlComponent.queryItems?.first(where: { $0.name == "postId" })?.value == nil else { return nil }
 
         let query = urlComponent.queryItems ?? []
-        let unitId = query.first(where: { $0.name == "lectureUnitId" })?.value.flatMap(Int64.init)
+        let unitId = query.first(where: { $0.name == "unit" || $0.name == "lectureUnitId" })?.value.flatMap(Int64.init)
         let attachmentId = query.first(where: { $0.name == "attachmentId" })?.value.flatMap(Int.init)
         let page = query.first(where: { $0.name == "page" || $0.name == "pageNumber" })?.value.flatMap(Int.init)
         let target = unitId != nil || attachmentId != nil ? LectureMediaTarget(unitId: unitId, attachmentId: attachmentId, page: page) : nil

@@ -30,6 +30,48 @@ final class DeeplinkHandlerTests: XCTestCase {
         XCTAssertNil(navigation.otherServerLink)
     }
 
+    func testExerciseLinksOfTheWebClientOpenTheExercise() throws {
+        for path in ["5", "text-exercises/5", "quiz-exercises/5/live", "modeling-exercises/5/participate/9"] {
+            let (handler, navigation) = makeHandler()
+
+            handler.handle(url: try XCTUnwrap(URL(string: "https://artemis.example.org/courses/3/exercises/\(path)")))
+
+            XCTAssertEqual((navigation.selectedPath as? ExercisePath)?.id, 5, path)
+            XCTAssertFalse(navigation.showDeeplinkNotSupported, path)
+        }
+    }
+
+    func testCourseTabLinksOpenTheTab() throws {
+        let tabs: [(String, TabIdentifier)] = [("exercises", .exercise), ("lectures", .lecture), ("messages", .communication),
+                                               ("communication", .communication), ("faq", .faq), ("iris", .iris)]
+        for (path, tab) in tabs {
+            let (handler, navigation) = makeHandler()
+
+            handler.handle(url: try XCTUnwrap(URL(string: "https://artemis.example.org/courses/3/\(path)")))
+
+            XCTAssertEqual(navigation.courseTab, tab, path)
+            XCTAssertEqual(navigation.selectedCourse?.id, 3, path)
+        }
+    }
+
+    func testUnknownCoursePageIsStillReported() throws {
+        let (handler, navigation) = makeHandler()
+
+        handler.handle(url: try XCTUnwrap(URL(string: "https://artemis.example.org/courses/3/statistics")))
+
+        XCTAssertTrue(navigation.showDeeplinkNotSupported)
+    }
+
+    func testLectureUnitLinkOfTheWebClientOpensTheUnit() throws {
+        let (handler, navigation) = makeHandler()
+
+        handler.handle(url: try XCTUnwrap(URL(string: "https://artemis.example.org/courses/3/lectures/4?unit=7&page=2")))
+
+        let target = try XCTUnwrap(navigation.lectureMediaPath.first?.target)
+        XCTAssertEqual(target.unitId, 7)
+        XCTAssertEqual(target.page, 2)
+    }
+
     func testReceivedLinkOfOtherServerIsReported() throws {
         let (handler, navigation) = makeHandler()
         let link = try conversationLink("https://other.example.org")
