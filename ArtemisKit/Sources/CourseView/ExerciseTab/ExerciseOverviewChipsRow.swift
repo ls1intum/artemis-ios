@@ -37,7 +37,7 @@ struct ExerciseOverviewChipsRow: View {
         }
 
         // Submission Chip
-        if let due = exercise.baseExercise.dueDate {
+        if let due = exercise.studentDueDate {
             let remaining = due.timeIntervalSinceNow
             let isLessThanADay = remaining > 0 && remaining < 86_400 // 24 * 60 * 60
 
