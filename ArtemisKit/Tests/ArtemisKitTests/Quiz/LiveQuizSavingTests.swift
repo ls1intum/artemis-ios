@@ -69,9 +69,15 @@ final class LiveQuizSavingTests: XCTestCase {
         await waitUntil("The request runs") { self.service.held != nil }
 
         viewModel.saveAnswer(answer("new"))
+        let submission = Task { await viewModel.submit() }
+        await waitUntil("The submission waits") { viewModel.isSubmitting }
+        for _ in 0..<10 {
+            await Task.yield()
+        }
+        XCTAssertEqual(service.requests.count, 1, "The submission has to wait for the running save")
         service.holdsRequests = false
         service.release()
-        await viewModel.submit()
+        await submission.value
 
         XCTAssertEqual(service.requests.map(\.answers), [[answer("old")], [answer("new")]])
     }
