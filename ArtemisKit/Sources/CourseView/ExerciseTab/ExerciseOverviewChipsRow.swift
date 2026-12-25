@@ -11,6 +11,8 @@ import Common
 import DesignLibrary
 
 struct ExerciseOverviewChipsRow: View {
+    static let durationFormat: Duration.UnitsFormatStyle = .units(allowed: [.minutes, .seconds], width: .wide)
+
     let exercise: Exercise
     let score: String
 
@@ -134,7 +136,7 @@ struct ExerciseOverviewChipsRow: View {
         if case let .quiz(exercise) = exercise {
             if let duration = exercise.duration {
                 TwoLineChip(title: String(localized: .durationTitle)) {
-                    Text(Measurement(value: Double(duration) / 60, unit: UnitDuration.minutes), format: .measurement(width: .wide))
+                    Text(Duration.seconds(duration), format: Self.durationFormat)
                 }
             }
             if let mode = exercise.quizMode {
