@@ -6,20 +6,17 @@ import XCTest
 
 @MainActor
 final class CourseRefreshTests: XCTestCase {
-    private struct Service: CourseService {
-        let exercises: @Sendable () -> DataState<CourseExercisesForOverviewDTO>
-        let lectures: @Sendable () -> DataState<[Lecture]>
+    private struct OfflineService: CourseService {
+        private let error = UserFacingError(title: "offline")
 
         func getCourses() async -> DataState<CoursesForDashboardDTO> { .loading }
         func getCourse(courseId: Int) async -> DataState<CourseForOverviewDTO> { .loading }
-        func getExerciseOverview(courseId: Int) async -> DataState<CourseExercisesForOverviewDTO> { exercises() }
-        func getLectureOverview(courseId: Int) async -> DataState<[Lecture]> { lectures() }
+        func getExerciseOverview(courseId: Int) async -> DataState<CourseExercisesForOverviewDTO> { .failure(error: error) }
+        func getLectureOverview(courseId: Int) async -> DataState<[Lecture]> { .failure(error: error) }
         func getAvailableTabs(courseId: Int) async -> DataState<CourseAvailableTabsDTO> { .loading }
         func getCourseForAssessment(courseId: Int) async -> DataState<Course> { .loading }
         func getCourseMembers(courseId: Int, searchLoginOrName: String) async -> DataState<[UserNameAndLoginDTO]> { .loading }
     }
-
-    private static let offline = UserFacingError(title: "offline")
 
     func testFailedRefreshKeepsTheListsAndReportsTheError() async throws {
         let model = try makeModel()
@@ -63,7 +60,6 @@ final class CourseRefreshTests: XCTestCase {
 
     private func makeModel() throws -> CourseViewModel {
         let course = try JSONDecoder().decode(CourseForOverviewDTO.self, from: Data(#"{"id": 1, "title": "Course"}"#.utf8))
-        return CourseViewModel(course: course, availableTabs: CourseAvailableTabsDTO(),
-                               courseService: Service(exercises: { .failure(error: Self.offline) }, lectures: { .failure(error: Self.offline) }))
+        return CourseViewModel(course: course, availableTabs: CourseAvailableTabsDTO(), courseService: OfflineService())
     }
 }
