@@ -81,11 +81,17 @@ final class ExerciseDetailViewModel {
         scorePrecision = ReviewScore.clampedPrecision(details.course?.accuracyOfScores)
     }
 
-    func refreshExercise() async {
-        exercise = await exerciseService.getExercise(exerciseId: exerciseId)
-        if let exercise = exercise.value {
+    /// A failed request keeps the exercise that is shown.
+    @discardableResult
+    func refreshExercise() async -> DataState<Exercise> {
+        let refreshed = await exerciseService.getExercise(exerciseId: exerciseId)
+        if let exercise = refreshed.value {
+            self.exercise = refreshed
             setParticipationAndResultId(from: exercise)
+        } else if exercise.value == nil {
+            exercise = refreshed
         }
+        return refreshed
     }
 
     /// The problem statement can have changed on the server, so it is rendered again wherever it is already shown.
@@ -112,8 +118,10 @@ final class ExerciseDetailViewModel {
     }
 
     func loadRenderedProblemStatement(darkMode: Bool) async {
-        if exercise.value?.baseExercise.problemStatement == nil {
-            await refreshExercise()
+        if exercise.value?.baseExercise.problemStatement == nil,
+           case .failure(let error) = await refreshExercise() {
+            setRenderedProblemStatement(.failure(error: error), darkMode: darkMode)
+            return
         }
         guard let problemStatement = exercise.value?.baseExercise.problemStatement else {
             setRenderedProblemStatement(.done(response: ""), darkMode: darkMode)
@@ -197,6 +205,12 @@ extension ExerciseDetailViewModel {
         case .quiz, .text: true
         default: false
         }
+    }
+
+    /// A text exercise can only be started before its due date. A participation can always be opened, also to read it.
+    var isTextParticipationAvailable: Bool {
+        guard case .text(let text) = exercise.value else { return false }
+        return participationId != nil || (text.dueDate ?? .distantFuture) > .now
     }
 }
 

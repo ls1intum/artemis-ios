@@ -124,6 +124,9 @@ struct SubmissionResultView: View {
                 return String(localized: .buildFailed)
             }
             if (result.testCaseCount ?? 0) < 1 {
+                if result.assessmentType == .manual || result.assessmentType == .semiAutomatic {
+                    return String(localized: .manualResult)
+                }
                 return String(localized: .buildSuccessfulNoTests)
             }
             return String(localized: .buildSuccessfulTests(
