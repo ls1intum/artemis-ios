@@ -14,7 +14,8 @@ import SharedModels
 class FaqViewModel {
     let course: CourseForOverviewDTO
 
-    private let faqService = FaqServiceFactory.shared
+    private let faqService: FaqService
+    private let isTutor: @MainActor (CourseForOverviewDTO) -> Bool
     var faqs: DataState<[FaqDTO]> = .loading
 
     var searchText = ""
@@ -24,20 +25,46 @@ class FaqViewModel {
     var isLoading = false
     var error: UserFacingError?
     var canPropose: Bool {
-        course.isAtLeastTutorInCourse
+        isTutor(course)
     }
 
-    init(course: CourseForOverviewDTO) {
+    /// The error of a failed refresh, which keeps the FAQs that are already shown.
+    var refreshError: UserFacingError?
+    var showRefreshError = false
+
+    /// The server refuses a FAQ without a question, and one without an answer helps nobody.
+    var canSubmitProposal: Bool {
+        !isLoading && !proposedFaq.questionTitle.isBlank && !proposedFaq.questionAnswer.isBlank
+    }
+
+    var hasProposalInput: Bool {
+        !proposedFaq.questionTitle.isBlank || !proposedFaq.questionAnswer.isBlank
+    }
+
+    init(course: CourseForOverviewDTO,
+         faqService: FaqService = FaqServiceFactory.shared,
+         isTutor: @escaping @MainActor (CourseForOverviewDTO) -> Bool = { $0.isAtLeastTutorInCourse }) {
         self.course = course
+        self.faqService = faqService
+        self.isTutor = isTutor
     }
 
     func loadFaq() async {
-        let allFaqs = await faqService.getFaqs(for: course.id)
+        let allFaqs = canPropose
+            ? await faqService.getFaqsForManagement(for: course.id)
+            : await faqService.getFaqs(for: course.id)
         switch allFaqs {
         case .loading:
             faqs = .loading
         case .failure(let error):
-            faqs = .failure(error: error)
+            guard faqs.value != nil else {
+                faqs = .failure(error: error)
+                return
+            }
+            if !Task.isCancelled {
+                refreshError = error
+                showRefreshError = true
+            }
         case .done(let response):
             if canPropose {
                 faqs = .done(response: response.filter { $0.faqState != .rejected })
@@ -48,6 +75,7 @@ class FaqViewModel {
     }
 
     func proposeFaq() async {
+        guard canSubmitProposal else { return }
         isLoading = true
         defer {
             isLoading = false
@@ -74,5 +102,11 @@ extension FaqViewModel {
             $0.questionAnswer.localizedStandardContains(searchText) ||
             $0.categories?.map(\.category).contains(where: { $0.localizedStandardContains(searchText) }) == true
         } ?? []
+    }
+}
+
+private extension String {
+    var isBlank: Bool {
+        allSatisfy(\.isWhitespace)
     }
 }
