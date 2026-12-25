@@ -1,3 +1,4 @@
+import APIClient
 import Common
 import SharedModels
 import XCTest
@@ -23,6 +24,13 @@ final class FaqViewModelTests: XCTestCase {
         await viewModel.loadFaq()
 
         XCTAssertEqual(viewModel.faqs.value?.map(\.id), [1])
+    }
+
+    func testOnlyAMissingEndpointLeadsToTheGeneralFaqs() {
+        XCTAssertTrue(FaqServiceImpl.isEndpointMissing(.httpURLResponseError(statusCode: .badRequest, artemisError: nil)))
+        XCTAssertTrue(FaqServiceImpl.isEndpointMissing(.httpURLResponseError(statusCode: .notFound, artemisError: nil)))
+        XCTAssertFalse(FaqServiceImpl.isEndpointMissing(.httpURLResponseError(statusCode: .internalServerError, artemisError: nil)))
+        XCTAssertFalse(FaqServiceImpl.isEndpointMissing(.networkError(error: URLError(.notConnectedToInternet))))
     }
 
     func testFailedRefreshKeepsTheFaqs() async throws {

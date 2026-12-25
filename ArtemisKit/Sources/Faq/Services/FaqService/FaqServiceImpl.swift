@@ -58,9 +58,23 @@ struct FaqServiceImpl: FaqService {
         switch result {
         case .success((let response, _)):
             return .done(response: response)
-        case .failure:
-            // Older servers do not have this endpoint and return the FAQs in every state to tutors from the general one.
+        case .failure(let error) where Self.isEndpointMissing(error):
+            // These servers return the FAQs in every state to tutors from the general endpoint.
             return await getFaqs(for: courseId)
+        case .failure(let error):
+            return .failure(error: UserFacingError(error: error))
+        }
+    }
+
+    /// Servers before 10.5 do not know `for-management` and take it for the id of a FAQ, which they refuse.
+    static func isEndpointMissing(_ error: APIClientError) -> Bool {
+        switch error {
+        case .httpURLResponseError(let statusCode, _):
+            statusCode == .badRequest || statusCode == .notFound
+        case .jhipsterError(let error):
+            error.status == 400 || error.status == 404
+        default:
+            false
         }
     }
 
