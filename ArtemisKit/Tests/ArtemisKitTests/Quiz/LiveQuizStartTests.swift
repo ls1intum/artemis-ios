@@ -6,11 +6,12 @@ import XCTest
 
 @MainActor
 final class LiveQuizStartTests: XCTestCase {
+    private static let liveQuiz = #"{"quizQuestionsType":"live-quiz","exercise":{"quizQuestions":[]}}"#
     private let service = LiveQuizStub()
 
     func testJoiningARunningBatchWithAPasswordLoadsTheQuiz() async throws {
         service.joinedBatch = .done(response: .init(id: 9, started: true))
-        service.participation = .done(response: try participation(#"{"quizQuestionsType":"live-quiz","exercise":{"quizQuestions":[]}}"#))
+        service.participation = .done(response: try participation(Self.liveQuiz))
         let viewModel = makeViewModel()
 
         await viewModel.joinBatch(password: "1234")
@@ -22,13 +23,75 @@ final class LiveQuizStartTests: XCTestCase {
         XCTAssertNil(viewModel.batchStartError)
     }
 
-    func testJoiningABatchThatHasNotStartedWaits() async {
+    func testABatchThatStartsWhileItIsJoinedIsLoaded() async throws {
         service.joinedBatch = .done(response: .init(id: 9, started: false))
+        service.participation = .done(response: try participation(Self.liveQuiz))
         let viewModel = makeViewModel()
 
         await viewModel.joinBatch(password: "1234")
 
-        XCTAssertEqual(service.startCount, 0)
+        XCTAssertNotNil(viewModel.participation.value)
+    }
+
+    func testJoiningEndsWithTheScreen() async {
+        service.joinedBatch = .done(response: .init(id: 9, started: true))
+        var subscriptions = 0
+        let viewModel = QuizParticipationViewModel(exercise: QuizExercise(id: 5), courseId: 3, quizService: service, subscribe: { _ in
+            subscriptions += 1
+            return AsyncStream { $0.finish() }
+        }, connectionStates: { AsyncStream { $0.finish() } })
+        await viewModel.close()
+
+        await viewModel.joinBatch()
+        await Task.yield()
+
+        XCTAssertEqual(subscriptions, 0)
+        XCTAssertNil(viewModel.participation.value)
+    }
+
+    func testALateAnswerDoesNotReplaceTheRunningQuiz() async throws {
+        service.participation = .done(response: try waitingParticipation(start: .distantFuture))
+        service.holdsStart = true
+        let viewModel = makeViewModel()
+        let refresh = Task { await viewModel.startParticipation() }
+        await waitUntil("The request runs") { self.service.heldStart != nil }
+
+        // The message about the start arrives first.
+        viewModel.participation = .done(response: try participation(Self.liveQuiz))
+        service.releaseStart()
+        await refresh.value
+
+        guard case .liveQuiz = viewModel.participation.value else {
+            XCTFail("The questions are gone")
+            return
+        }
+    }
+
+    func testAnOverdueStartIsLoadedOnceMore() async throws {
+        service.participation = .done(response: try waitingParticipation(start: .now.addingTimeInterval(-60)))
+        let viewModel = makeViewModel()
+        await viewModel.startParticipation()
+
+        try XCTUnwrap(viewModel.startRefreshTimer).fire()
+        await waitUntil("The quiz is loaded again") { self.service.startCount == 2 && !viewModel.loadingQuizStart }
+
+        XCTAssertNil(viewModel.startRefreshTimer, "Without a start the server must not be asked all the time")
+    }
+
+    func testSolutionsShowTheAnswersOfTheStudent() async throws {
+        let answer = #"{"type":"short-answer","quizQuestion":{"id":7},"submittedTexts":[{"text":"Paris","spot":{"id":71}}]}"#
+        service.participation = .done(response: try participation("""
+        {"quizQuestionsType":"after-quiz-end","submissions":[{"submittedAnswers":[\(answer)],"results":[{"id":1,"score":50}]}]}
+        """))
+        let viewModel = makeViewModel()
+
+        await viewModel.startParticipation()
+
+        guard case .shortAnswer(let shown) = viewModel.getAnswer(for: 7) else {
+            XCTFail("The answer is missing")
+            return
+        }
+        XCTAssertEqual(shown.submittedTexts?.map(\.text), ["Paris"])
     }
 
     func testTheQuizIsLoadedWhenTheStartMessageDoesNotArrive() async throws {
@@ -38,7 +101,7 @@ final class LiveQuizStartTests: XCTestCase {
         await viewModel.startParticipation()
         let timer = try XCTUnwrap(viewModel.startRefreshTimer)
         XCTAssertEqual(timer.fireDate.timeIntervalSince(start), 5, accuracy: 1)
-        service.participation = .done(response: try participation(#"{"quizQuestionsType":"live-quiz","exercise":{"quizQuestions":[]}}"#))
+        service.participation = .done(response: try participation(Self.liveQuiz))
 
         timer.fire()
         await waitUntil("The quiz is loaded") {

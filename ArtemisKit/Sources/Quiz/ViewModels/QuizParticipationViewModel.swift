@@ -22,7 +22,7 @@ class QuizParticipationViewModel: QuizViewModel {
 
     let exercise: QuizExercise
     let courseId: Int
-    private let quizService: QuizService
+    let quizService: QuizService
     private let subscribe: Subscribe
     private let connectionStates: ConnectionStates
 
@@ -67,6 +67,9 @@ class QuizParticipationViewModel: QuizViewModel {
     /// How far the clock of the server is ahead of the clock of the device.
     private var serverTimeOffset: TimeInterval = 0
     private var isServerTimeLoaded = false
+    private var didRefreshOverdueStart = false
+    /// A submission is final, so the answers cannot be changed any more while it is sent.
+    private(set) var isSubmitting = false
 
     // MARK: Lifecycle
 
@@ -79,6 +82,8 @@ class QuizParticipationViewModel: QuizViewModel {
         async let serverTime: Void = loadServerTime()
         let participation = await quizService.startParticipation(exerciseId: exercise.id)
         await serverTime
+        // Something newer can have arrived as a message in the meantime.
+        guard !isClosed, !isOutdated(participation) else { return }
 
         if isLiveQuiz {
             switch participation.value {
@@ -116,7 +121,11 @@ class QuizParticipationViewModel: QuizViewModel {
               case .beforeQuizStart = participation.value,
               let startTime = participation.value?.quizBatches.last?.startTime else { return }
         let refreshDate = deviceDate(of: startTime).addingTimeInterval(Self.startMessageTimeout)
-        guard refreshDate > .now else { return }
+        if refreshDate <= .now {
+            // The message can have been sent before anything waited for it. One more request is enough to find out.
+            guard !didRefreshOverdueStart else { return }
+            didRefreshOverdueStart = true
+        }
         let timer = Timer(fire: refreshDate, interval: 0, repeats: false) { [weak self] _ in
             // The timer is added to the main run loop below, so it fires on the main thread.
             MainActor.assumeIsolated {
@@ -147,28 +156,8 @@ class QuizParticipationViewModel: QuizViewModel {
         }
     }
 
-    private var isWaitingForMessage: Bool {
-        if case .beforeQuizStart = participation.value { return true }
-        return isLiveQuiz && waitingForResults
-    }
-
-    func joinBatch(password: String? = nil) async {
-        let response = await quizService.joinBatch(exerciseId: exercise.id, password: password)
-
-        switch response {
-        case .done(let response):
-            startWaitingForBatchStart(batchId: response.id)
-            if password == nil || response.started == true {
-                await startParticipation()
-            }
-        case .failure:
-            batchStartError = password == nil ? String(localized: .joinQuizFailed) : String(localized: .joinQuizWithPasswordFailed)
-        default: break
-        }
-    }
-
     func startWaitingForQuizStart() {
-        guard syncQuizTask == nil else { return }
+        guard syncQuizTask == nil, !isClosed else { return }
         syncQuizTask = Task {
             let stream = subscribe("/topic/courses/\(courseId)/quizExercises")
 
@@ -185,7 +174,7 @@ class QuizParticipationViewModel: QuizViewModel {
     }
 
     func startWaitingForBatchStart(batchId: Int64?) {
-        guard syncQuizTask == nil, let batchId else { return }
+        guard syncQuizTask == nil, !isClosed, let batchId else { return }
         syncQuizTask = Task {
             let stream = subscribe("/topic/courses/\(courseId)/quizExercises/\(batchId)")
 
@@ -233,8 +222,9 @@ class QuizParticipationViewModel: QuizViewModel {
                 return
             }
             MainActor.assumeIsolated {
-                self.runningSave = Task(priority: .utility) {
-                    await self.submitAnswers(submit: false)
+                guard self.runningSave == nil else { return }
+                Task(priority: .utility) {
+                    await self.send(submit: false)
                 }
             }
         }
@@ -299,7 +289,7 @@ class QuizParticipationViewModel: QuizViewModel {
 
         await runningSave?.value
         if isLiveQuiz && !hasSubmitted && !savedResults && submissionSuccessful != true {
-            await submitAnswers(submit: false)
+            await send(submit: false)
         }
     }
 
@@ -309,11 +299,9 @@ class QuizParticipationViewModel: QuizViewModel {
         if isLiveQuiz {
             autoSaveTimer?.invalidate()
             autoSaveTimer = nil
-            let submission = Task {
-                await submitAnswers(submit: true)
-            }
-            runningSave = submission
-            await submission.value
+            isSubmitting = true
+            await send(submit: true)
+            isSubmitting = false
         } else {
             await submitAnswersForPractice()
         }
@@ -327,7 +315,7 @@ class QuizParticipationViewModel: QuizViewModel {
         } else if waitingForResults {
             await saveAtQuizEnd()
         } else {
-            await submitAnswers(submit: false)
+            await send(submit: false)
         }
     }
 
@@ -336,10 +324,24 @@ class QuizParticipationViewModel: QuizViewModel {
         await runningSave?.value
         guard submissionSuccessful != true else { return }
         if !savedResults {
-            await submitAnswers(submit: false)
+            await send(submit: false)
         }
         if savedResults {
             submissionSuccessful = true
+        }
+    }
+
+    /// Sends the answers after all earlier requests, so that an older state never replaces a newer one on the server.
+    private func send(submit: Bool) async {
+        let previous = runningSave
+        let request = Task {
+            await previous?.value
+            await submitAnswers(submit: submit)
+        }
+        runningSave = request
+        await request.value
+        if runningSave == request {
+            runningSave = nil
         }
     }
 

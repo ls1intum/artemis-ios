@@ -40,6 +40,7 @@ extension QuizParticipationViewModel {
         let submittedAnswers = submission?.submittedAnswers ?? []
         let isEvaluated = submission?.results?.contains { $0.score != nil } == true
         submissionSuccessful = true
+        answers = submittedAnswers.map(\.reviewAnswer)
         guard isEvaluated || submittedAnswers.isEmpty else {
             // The server is still evaluating the answers and sends the result when it is done.
             waitingForResults = true
@@ -48,6 +49,41 @@ extension QuizParticipationViewModel {
         }
         waitingForResults = false
         lastSubmissionResults = .done(response: submittedAnswers)
+    }
+
+    /// Whether an answer of the server describes an earlier state of a live quiz than the one that is shown. A failure must
+    /// not replace the questions either, because they hold the input of the student.
+    func isOutdated(_ answer: DataState<DTO.StudentQuizParticipation>) -> Bool {
+        guard isLiveQuiz else { return false }
+        switch participation.value {
+        case .liveQuiz(let quiz) where quiz.exercise?.quizQuestions != nil:
+            if case .afterQuizEnd = answer.value { return false }
+            return true
+        case .afterQuizEnd:
+            if case .afterQuizEnd = answer.value { return false }
+            return true
+        default:
+            return false
+        }
+    }
+
+    var isWaitingForMessage: Bool {
+        if case .beforeQuizStart = participation.value { return true }
+        return isLiveQuiz && waitingForResults
+    }
+
+    func joinBatch(password: String? = nil) async {
+        let response = await quizService.joinBatch(exerciseId: exercise.id, password: password)
+
+        switch response {
+        case .done(let response):
+            // The batch can start before the subscription, so its state is loaded in any case.
+            startWaitingForBatchStart(batchId: response.id)
+            await startParticipation()
+        case .failure:
+            batchStartError = password == nil ? String(localized: .joinQuizFailed) : String(localized: .joinQuizWithPasswordFailed)
+        default: break
+        }
     }
 
     func saveAnswer(_ answer: DTO.SubmittedAnswerFromLiveClient) {
