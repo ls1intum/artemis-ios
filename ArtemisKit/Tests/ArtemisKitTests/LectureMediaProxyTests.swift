@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import os
 import XCTest
 @testable import CourseView
 
@@ -60,6 +61,25 @@ final class LectureMediaProxyTests: XCTestCase {
         XCTAssertEqual((response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Range"), "bytes 2-5/10")
         XCTAssertTrue(fixture.requests[0].contains("Cookie: jwt=account-a"))
         XCTAssertFalse(fixture.requests[0].contains("must-not-forward"))
+    }
+
+    func testEveryRequestUsesTheCurrentToken() async throws {
+        let fixture = try await MediaHTTPFixture.start()
+        defer { fixture.stop() }
+        let token = OSAllocatedUnfairLock(initialState: "first")
+        let base = fixture.base
+        let proxy = LectureMediaProxy(policy: .init(origin: base, token: token.withLock { $0 }), isCurrent: { true })
+        defer { proxy.stop() }
+        let url = try await proxy.start(source: base.appending(path: "video.mp4"))
+        _ = try await URLSession.shared.data(from: url)
+
+        token.withLock { $0 = "renewed" }
+        var request = URLRequest(url: url)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        _ = try await URLSession.shared.data(for: request)
+
+        XCTAssertTrue(fixture.requests[0].contains("Cookie: jwt=first"))
+        XCTAssertTrue(fixture.requests[1].contains("Cookie: jwt=renewed"))
     }
 
     func testExternalOriginAndDifferentPortNeverReceiveArtemisCredentials() async throws {

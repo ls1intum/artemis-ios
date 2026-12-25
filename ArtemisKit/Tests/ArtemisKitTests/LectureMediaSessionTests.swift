@@ -39,13 +39,28 @@ final class LectureMediaSessionTests: XCTestCase {
         }.value
     }
 
-    func testRenewedTokenKeepsTheMediumOpenAndIsUsedForItsRequests() throws {
+    func testRenewedTokenKeepsTheMediumOpen() throws {
         let snapshot = try XCTUnwrap(LectureMediaSession.capture())
+        let beforeRenewal = LectureMediaSession(account: snapshot.account, origin: snapshot.origin, token: "former-fake-token",
+                                                sessionID: snapshot.sessionID)
 
-        session.saveToken("renewed-fake-token")
+        XCTAssertTrue(beforeRenewal.isCurrent)
+    }
 
-        XCTAssertTrue(snapshot.isCurrent)
-        XCTAssertEqual(snapshot.policy.token, "renewed-fake-token")
+    // The keychain that holds the token is not available to the test host, so these tests pass the login themselves.
+    func testRequestsUseTheRenewedTokenOfTheSameLoginOnly() throws {
+        let origin = try XCTUnwrap(URL(string: "https://artemis.example.org"))
+        let login = UUID()
+        let opened = LectureMediaSession(account: "student", origin: origin, token: "first", sessionID: login)
+
+        let renewed = LectureMediaSession(account: "student", origin: origin, token: "renewed", sessionID: login)
+        XCTAssertEqual(opened.policy(for: renewed).token, "renewed")
+
+        let otherAccount = LectureMediaSession(account: "other", origin: origin, token: "second", sessionID: login)
+        let otherLogin = LectureMediaSession(account: "student", origin: origin, token: "second", sessionID: UUID())
+        for other in [otherAccount, otherLogin, nil] {
+            XCTAssertEqual(opened.policy(for: other).token, "first", "The token of another login must never be used")
+        }
     }
 
     func testAnotherAccountDoesNotContinueTheMedium() async throws {
@@ -55,7 +70,6 @@ final class LectureMediaSessionTests: XCTestCase {
 
         XCTAssertNotNil(LectureMediaSession.capture())
         XCTAssertFalse(snapshot.isCurrent)
-        XCTAssertEqual(snapshot.policy.token, "first-fake-token", "The token of another account must never be used")
     }
 
     func testNewLoginOfTheSameAccountDoesNotContinueTheMedium() async throws {

@@ -19,16 +19,18 @@ struct LectureMediaSession {
         return Self(account: account, origin: origin, token: session.getToken(), sessionID: session.sessionID)
     }
 
-    var isCurrent: Bool { currentLogin != nil }
+    var isCurrent: Bool { Self.capture().map(isSameLogin) == true }
 
     /// Uses the renewed token of the same login, as the captured one expires while a medium stays open.
-    var policy: LectureMediaRequestPolicy { .init(origin: origin, token: currentLogin?.token ?? token) }
+    var policy: LectureMediaRequestPolicy { policy(for: .capture()) }
 
-    /// The state of the login now, or nil if another login, account or server has replaced it.
-    private var currentLogin: Self? {
-        guard let current = Self.capture(), current.sessionID == sessionID,
-              current.account == account, current.origin == origin else { return nil }
-        return current
+    func policy(for login: Self?) -> LectureMediaRequestPolicy {
+        guard let login, isSameLogin(as: login) else { return .init(origin: origin, token: token) }
+        return .init(origin: origin, token: login.token ?? token)
+    }
+
+    private func isSameLogin(as login: Self) -> Bool {
+        login.sessionID == sessionID && login.account == account && login.origin == origin
     }
 
     func progress(identity: String) -> LectureMediaProgress {
