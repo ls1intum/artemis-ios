@@ -46,9 +46,9 @@ final class ShortAnswerQuestionTests: XCTestCase {
 
         viewModel.lastSubmissionResults = .done(response: [evaluated])
 
-        XCTAssertEqual(viewModel.isCorrect(questionId: 7, spotId: 71), true)
-        XCTAssertEqual(viewModel.isCorrect(questionId: 7, spotId: 72), false)
-        XCTAssertEqual(viewModel.isCorrect(questionId: 7, spotId: 73), false, "An empty input is not part of the submission")
+        XCTAssertTrue(try XCTUnwrap(viewModel.isCorrect(questionId: 7, spotId: 71)))
+        XCTAssertFalse(try XCTUnwrap(viewModel.isCorrect(questionId: 7, spotId: 72)))
+        XCTAssertFalse(try XCTUnwrap(viewModel.isCorrect(questionId: 7, spotId: 73)), "An empty input is not part of the submission")
         XCTAssertNil(viewModel.isCorrect(questionId: 8, spotId: 71))
     }
 }
