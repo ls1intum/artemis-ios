@@ -36,6 +36,8 @@ class SearchTabViewModel {
         !searchTerm.isEmpty && searchTerm.count < Self.minimumTermLength
     }
 
+    /// Tells the latest search from earlier ones, also from one with the same term.
+    private var generation = 0
     private let service: SearchService
     private let debounce: Duration
 
@@ -79,6 +81,8 @@ class SearchTabViewModel {
     func performSearch() async {
         // Changes during the request have to start a new one.
         observeChanges()
+        generation += 1
+        let generation = generation
 
         guard !isSearchTermTooShort else {
             isLoading = false
@@ -93,7 +97,7 @@ class SearchTabViewModel {
                                            searchTerm: request.searchTerm)
 
         // A newer search replaces this one.
-        guard !Task.isCancelled, request == searchRequest else { return }
+        guard !Task.isCancelled, generation == self.generation, request == searchRequest else { return }
 
         searchResults = results.map {
             let displayable = $0.filter(\.isDisplayable)
