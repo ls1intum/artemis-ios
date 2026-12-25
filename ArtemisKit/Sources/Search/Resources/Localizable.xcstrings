@@ -111,6 +111,17 @@
         }
       }
     },
+    "searchTermTooShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter at least 3 characters"
+          }
+        }
+      }
+    },
     "thisCourse" : {
       "extractionState" : "manual",
       "localizations" : {
