@@ -54,6 +54,8 @@ class QuizParticipationViewModel: QuizViewModel {
     /// Whether the last failed request was the submission and not a save.
     private var failedToSubmit = false
     private var isClosed = false
+    /// A submission is final, so the answers cannot be changed any more while it is sent.
+    private(set) var isSubmitting = false
 
     var questionCount: Int {
         switch participation.value {
@@ -183,8 +185,9 @@ class QuizParticipationViewModel: QuizViewModel {
                 return
             }
             MainActor.assumeIsolated {
-                self.runningSave = Task(priority: .utility) {
-                    await self.submitAnswers(submit: false)
+                guard self.runningSave == nil else { return }
+                Task(priority: .utility) {
+                    await self.send(submit: false)
                 }
             }
         }
@@ -247,7 +250,7 @@ class QuizParticipationViewModel: QuizViewModel {
 
         await runningSave?.value
         if isLiveQuiz && !hasSubmitted && !savedResults && submissionSuccessful != true {
-            await submitAnswers(submit: false)
+            await send(submit: false)
         }
     }
 
@@ -289,11 +292,9 @@ class QuizParticipationViewModel: QuizViewModel {
         if isLiveQuiz {
             autoSaveTimer?.invalidate()
             autoSaveTimer = nil
-            let submission = Task {
-                await submitAnswers(submit: true)
-            }
-            runningSave = submission
-            await submission.value
+            isSubmitting = true
+            await send(submit: true)
+            isSubmitting = false
         } else {
             await submitAnswersForPractice()
         }
@@ -307,7 +308,7 @@ class QuizParticipationViewModel: QuizViewModel {
         } else if waitingForResults {
             await saveAtQuizEnd()
         } else {
-            await submitAnswers(submit: false)
+            await send(submit: false)
         }
     }
 
@@ -316,10 +317,24 @@ class QuizParticipationViewModel: QuizViewModel {
         await runningSave?.value
         guard submissionSuccessful != true else { return }
         if !savedResults {
-            await submitAnswers(submit: false)
+            await send(submit: false)
         }
         if savedResults {
             submissionSuccessful = true
+        }
+    }
+
+    /// Sends the answers after all earlier requests, so that an older state never replaces a newer one on the server.
+    private func send(submit: Bool) async {
+        let previous = runningSave
+        let request = Task {
+            await previous?.value
+            await submitAnswers(submit: submit)
+        }
+        runningSave = request
+        await request.value
+        if runningSave == request {
+            runningSave = nil
         }
     }
 

@@ -44,6 +44,7 @@ struct QuizView: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .disabled(viewModel.isSubmitting)
         }
         .ignoresSafeArea(edges: .bottom)
         .onAppear {
