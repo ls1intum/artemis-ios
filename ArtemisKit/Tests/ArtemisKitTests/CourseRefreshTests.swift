@@ -2,6 +2,7 @@ import Common
 import Observation
 import SharedModels
 import SharedServices
+import os
 import XCTest
 @testable import CourseView
 
@@ -49,7 +50,11 @@ final class CourseRefreshTests: XCTestCase {
 
     func testALateAnswerDoesNotReplaceANewerOne() async throws {
         let service = HeldService()
-        let model = try makeModel(courseService: service)
+        // The latest refresh asks for the precision first, because its exercises arrive first.
+        let precisions = OSAllocatedUnfairLock(initialState: [2, 3])
+        let model = try makeModel(courseService: service, reviewService: ReviewServiceFixture { _ in
+            Data(#"{"id": 1, "accuracyOfScores": \#(precisions.withLock { $0.removeFirst() })}"#.utf8)
+        })
 
         let formerExercises = Task { await model.refreshExercises() }
         let formerLectures = Task { await model.refreshLectures() }
@@ -67,6 +72,7 @@ final class CourseRefreshTests: XCTestCase {
         await formerLectures.value
 
         XCTAssertEqual(model.exercisesOverview.value?.exercises?.map(\.baseExercise.title), ["Latest"])
+        XCTAssertEqual(model.scorePrecision, 2)
         XCTAssertNotNil(model.lecturesOverview.value)
         XCTAssertFalse(model.showError)
     }
@@ -88,10 +94,10 @@ final class CourseRefreshTests: XCTestCase {
         return .done(response: try JSONDecoder().decode(CourseExercisesForOverviewDTO.self, from: Data(json.utf8)))
     }
 
-    private func makeModel(courseService: CourseService = OfflineService()) throws -> CourseViewModel {
+    private func makeModel(courseService: CourseService = OfflineService(),
+                           reviewService: ReviewService = ReviewServiceFixture()) throws -> CourseViewModel {
         let course = try JSONDecoder().decode(CourseForOverviewDTO.self, from: Data(#"{"id": 1, "title": "Course"}"#.utf8))
-        return CourseViewModel(course: course, availableTabs: CourseAvailableTabsDTO(), courseService: courseService,
-                               reviewService: ReviewServiceFixture())
+        return CourseViewModel(course: course, availableTabs: CourseAvailableTabsDTO(), courseService: courseService, reviewService: reviewService)
     }
 }
 
