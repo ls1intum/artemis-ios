@@ -25,7 +25,7 @@ final class ReviewSemanticRegressionTests: XCTestCase {
     }
     func testDnDAcceptsAnyAuthorizedMappingForLocation() throws {
         let mappings = try JSONDecoder().decode([DTO.DragAndDropMapping].self, from: Data(#"[{"dragItem":{"id":11},"dropLocation":{"id":1}},{"dragItem":{"id":12},"dropLocation":{"id":1}}]"#.utf8))
-        let view = DropLocation(questionId: 1, dragItems: [.init(id: 11), .init(id: 12)], location: .init(id: 1), scaleX: 1, scaleY: 1,
+        let view = DropLocation(questionId: 1, number: 1, dragItems: [.init(id: 11), .init(id: 12)], location: .init(id: 1), scaleX: 1, scaleY: 1,
                                 mappings: .constant([.init(dragItem: .init(id: 12), dropLocation: .init(id: 1))]), correctMappings: mappings)
         XCTAssertTrue(try XCTUnwrap(view.isCorrect))
     }
