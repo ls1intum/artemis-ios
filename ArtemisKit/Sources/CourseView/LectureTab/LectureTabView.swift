@@ -6,7 +6,6 @@
 //
 
 import Common
-import DesignLibrary
 import SwiftUI
 
 struct LectureTabView: View {
@@ -14,7 +13,7 @@ struct LectureTabView: View {
     let showFaqButton: Bool
 
     var body: some View {
-        DataStateView(data: $viewModel.lecturesOverview) {
+        CourseTabStateView(data: $viewModel.lecturesOverview) {
             await viewModel.refreshLectures()
         } content: { _ in
             LectureListView(viewModel: viewModel, showFaqButton: showFaqButton)

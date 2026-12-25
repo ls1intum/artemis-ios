@@ -6,14 +6,13 @@
 //
 
 import Common
-import DesignLibrary
 import SwiftUI
 
 struct ExerciseTabView: View {
     @Bindable var viewModel: CourseViewModel
 
     var body: some View {
-        DataStateView(data: $viewModel.exercisesOverview) {
+        CourseTabStateView(data: $viewModel.exercisesOverview) {
             await viewModel.refreshExercises()
         } content: { _ in
             ExerciseListView(viewModel: viewModel)

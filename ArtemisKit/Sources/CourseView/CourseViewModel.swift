@@ -36,10 +36,21 @@ extension CourseViewModel {
         if let precision = try? await reviewService.getScorePrecision(courseId: course.id) {
             scorePrecision = precision
         }
-        exercisesOverview = overview
+        show(overview, in: \.exercisesOverview)
     }
 
     func refreshLectures() async {
-        lecturesOverview = await courseService.getLectureOverview(courseId: course.id)
+        show(await courseService.getLectureOverview(courseId: course.id), in: \.lecturesOverview)
+    }
+
+    /// A failed refresh keeps what is already shown and is reported in an alert, unless the refresh was cancelled.
+    private func show<T>(_ answer: DataState<T>, in state: ReferenceWritableKeyPath<CourseViewModel, DataState<T>>) {
+        guard case .failure(let error) = answer, self[keyPath: state].value != nil else {
+            self[keyPath: state] = answer
+            return
+        }
+        if !Task.isCancelled {
+            presentError(userFacingError: error)
+        }
     }
 }
