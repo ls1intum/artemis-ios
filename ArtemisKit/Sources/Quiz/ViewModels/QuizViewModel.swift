@@ -42,4 +42,15 @@ class QuizViewModel {
         }
         return nil
     }
+
+    /// How the server evaluated a short answer input, which also accepts similar texts and other letter cases. Nil without an evaluation.
+    func isCorrect(questionId: Int64?, spotId: Int64) -> Bool? {
+        let evaluated = lastSubmissionResult.value ?? lastSubmissionResults.value?.first { $0.question?.id == questionId }
+        guard case .shortAnswer(let answer) = evaluated else { return nil }
+        guard let text = answer.submittedTexts?.first(where: { $0.spot?.id == spotId }) else {
+            // Empty inputs are not part of the submission.
+            return false
+        }
+        return text.isCorrect
+    }
 }
