@@ -54,6 +54,11 @@ public struct QuizParticipationView: View {
             .allowsHitTesting(!viewModel.waitingForResults)
         }
         .interactiveDismissDisabled()
+        .onDisappear {
+            Task {
+                await viewModel.close()
+            }
+        }
         .overlay {
             if viewModel.waitingForResults {
                 WaitForQuizEndView(mode: viewModel.exercise.quizMode)

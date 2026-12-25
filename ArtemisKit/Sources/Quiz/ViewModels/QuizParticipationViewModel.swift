@@ -53,6 +53,7 @@ class QuizParticipationViewModel: QuizViewModel {
     private var runningSave: Task<Void, Never>?
     /// Whether the last failed request was the submission and not a save.
     private var failedToSubmit = false
+    private var isClosed = false
     /// A submission is final, so the answers cannot be changed any more while it is sent.
     private(set) var isSubmitting = false
 
@@ -152,7 +153,7 @@ class QuizParticipationViewModel: QuizViewModel {
     }
 
     func startWaitingForSolutions() {
-        guard waitForSolutionsTask == nil else { return }
+        guard waitForSolutionsTask == nil, !isClosed else { return }
         waitForSolutionsTask = Task {
             let stream = subscribe("/user/topic/exercise/\(exercise.id)/participation")
 
@@ -176,7 +177,7 @@ class QuizParticipationViewModel: QuizViewModel {
     }
 
     func startAutoSave() {
-        guard isLiveQuiz, !hasSubmitted, !waitingForResults, submissionSuccessful != true else { return }
+        guard isLiveQuiz, !isClosed, !hasSubmitted, !waitingForResults, submissionSuccessful != true else { return }
         autoSaveTimer?.invalidate()
         autoSaveTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] timer in
             guard let self else {
@@ -234,6 +235,23 @@ class QuizParticipationViewModel: QuizViewModel {
     func onSyncDisappear() {
         syncQuizTask?.cancel()
         syncQuizTask = nil
+    }
+
+    /// Ends everything that runs for the quiz after its screen was closed. Unsaved changes are saved once more.
+    func close() async {
+        isClosed = true
+        autoSaveTimer?.invalidate()
+        autoSaveTimer = nil
+        autoSubmitTimer?.invalidate()
+        autoSubmitTimer = nil
+        waitForSolutionsTask?.cancel()
+        waitForSolutionsTask = nil
+        onSyncDisappear()
+
+        await runningSave?.value
+        if isLiveQuiz && !hasSubmitted && !savedResults && submissionSuccessful != true {
+            await send(submit: false)
+        }
     }
 
     // MARK: Navigation
