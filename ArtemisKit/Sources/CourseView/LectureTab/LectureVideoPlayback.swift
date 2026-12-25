@@ -1,4 +1,5 @@
 import AVKit
+import Common
 import Foundation
 
 @MainActor
@@ -38,6 +39,7 @@ final class LectureVideoPlayback {
     private let seek: (AVPlayer, CMTime, @escaping @Sendable (Bool) -> Void) -> Void
     private let preparationTimeout: Duration
     private let sleep: @Sendable (Duration) async throws -> Void
+    private let prepareAudio: @MainActor () -> Void
 
     init(source: URL, identity: String, snapshot: LectureMediaSession? = .capture(), isCurrent: (@Sendable () -> Bool)? = nil,
          makeItem: @escaping (URL) -> AVPlayerItem = { AVPlayerItem(url: $0) },
@@ -47,7 +49,9 @@ final class LectureVideoPlayback {
          preparationTimeout: Duration = .seconds(40),
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
          isActive: @escaping @MainActor () -> Bool = { UIApplication.shared.applicationState == .active },
-         resumePlayback: @escaping (AVPlayer, Float) -> Void = { player, rate in player.rate = rate }) {
+         resumePlayback: @escaping (AVPlayer, Float) -> Void = { player, rate in player.rate = rate },
+         prepareAudio: @escaping @MainActor () -> Void = LectureVideoPlayback.useMediaPlaybackAudio) {
+        self.prepareAudio = prepareAudio
         self.isActive = isActive
         self.resumePlayback = resumePlayback
         self.makeItem = makeItem
@@ -60,6 +64,15 @@ final class LectureVideoPlayback {
         progress = snapshot?.progress(identity: identity)
     }
 
+    /// The default audio category mutes a video while the device is in silent mode, also when the student started it.
+    static func useMediaPlaybackAudio() {
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+        } catch {
+            log.error("The audio category for lecture videos could not be set: \(error)")
+        }
+    }
+
     func load() async {
         stop()
         let request = generation.begin()
@@ -69,6 +82,7 @@ final class LectureVideoPlayback {
         restorePending = false
         guard let snapshot, isCurrent() else { state = .failed(LectureMediaError.sessionChanged.localizedDescription); return }
         guard LectureMediaSource.classify(source) == .video else { state = .failed(LectureMediaError.invalidURL.localizedDescription); return }
+        prepareAudio()
         let isCurrent = self.isCurrent
         let proxy = LectureMediaProxy(policy: snapshot.policy, isCurrent: isCurrent)
         self.proxy = proxy
@@ -121,10 +135,9 @@ final class LectureVideoPlayback {
         case .readyToPlay:
             guard state == .loading, !restorePending else { return }
             if !restored {
-                let duration = item.duration.seconds
-                if duration.isFinite, duration > 0, let seconds = progress?.seconds, seconds > 0 {
+                if let seconds = progress?.resumePosition(duration: item.duration.seconds) {
                     restorePending = true
-                    seek(player, CMTime(seconds: min(seconds, max(0, duration - 1)), preferredTimescale: 600)) { [weak self, weak item] finished in
+                    seek(player, CMTime(seconds: seconds, preferredTimescale: 600)) { [weak self, weak item] finished in
                         Task { @MainActor in
                             guard let self, let item, self.generation.accepts(request), self.isCurrent(),
                                   self.state == .loading, self.restorePending,

@@ -474,6 +474,17 @@
         }
       }
     },
+    "lectureAttachmentExternal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This attachment is on another website."
+          }
+        }
+      }
+    },
     "lectureAttachmentLoadFailed" : {
       "extractionState" : "manual",
       "localizations" : {

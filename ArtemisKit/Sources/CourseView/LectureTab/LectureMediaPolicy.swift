@@ -14,6 +14,13 @@ enum LectureMediaSource: Equatable {
         return "/api/core/files/" + path
     }
 
+    /// The address of an attachment that is a link to another server instead of a file of Artemis.
+    static func externalLink(_ link: String, origin: URL) -> URL? {
+        guard let url = URL(string: attachmentLink(link), relativeTo: origin)?.absoluteURL,
+              classify(url) != .invalid, !LectureMediaOrigin.matches(origin, url) else { return nil }
+        return url
+    }
+
     static func studentAttachmentURL(from url: URL) -> URL? {
         guard var components = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return nil }
         let segments = components.percentEncodedPath.split(separator: "/")
@@ -87,6 +94,13 @@ struct LectureMediaProgress {
     }
 
     var seconds: Double { max(0, defaults.double(forKey: key + ".seconds")) }
+
+    /// Where to continue, or nil to play from the beginning, which includes a video that was watched to its end.
+    func resumePosition(duration: Double) -> Double? {
+        let seconds = self.seconds
+        guard duration.isFinite, seconds > 0, seconds < duration - 1 else { return nil }
+        return seconds
+    }
 
     func save(seconds: Double) {
         guard seconds.isFinite, seconds >= 0 else { return }

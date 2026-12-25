@@ -3,21 +3,33 @@ import Foundation
 import SharedModels
 import UserStore
 
-struct LectureMediaSession: Equatable {
+/// The login that opened a medium. The medium must not be shown to another account or for another server.
+struct LectureMediaSession {
     let account: String
     let origin: URL
     let token: String?
+    /// Every login has its own identifier. The token cannot tell logins apart, because the server renews it during a login.
+    var sessionID: UUID?
 
     static func capture() -> Self? {
         let session = UserSessionFactory.shared
         guard session.isLoggedIn, !session.tokenExpired,
               let account = session.user?.login ?? session.username, let origin = session.institution?.baseURL,
               LectureMediaOrigin.normalized(origin) != nil else { return nil }
-        return Self(account: account, origin: origin, token: session.getToken())
+        return Self(account: account, origin: origin, token: session.getToken(), sessionID: session.sessionID)
     }
 
-    var isCurrent: Bool { self == Self.capture() }
-    var policy: LectureMediaRequestPolicy { .init(origin: origin, token: token) }
+    var isCurrent: Bool { currentLogin != nil }
+
+    /// Uses the renewed token of the same login, as the captured one expires while a medium stays open.
+    var policy: LectureMediaRequestPolicy { .init(origin: origin, token: currentLogin?.token ?? token) }
+
+    /// The state of the login now, or nil if another login, account or server has replaced it.
+    private var currentLogin: Self? {
+        guard let current = Self.capture(), current.sessionID == sessionID,
+              current.account == account, current.origin == origin else { return nil }
+        return current
+    }
 
     func progress(identity: String) -> LectureMediaProgress {
         LectureMediaProgress(account: account, server: origin, identity: identity)
