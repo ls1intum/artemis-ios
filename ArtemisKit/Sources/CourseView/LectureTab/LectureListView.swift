@@ -84,6 +84,7 @@ struct LectureListView: View {
                                 .glassEffect(.clear.tint(.Artemis.artemisBlue).interactive(), in: .circle)
                                 .shadow(color: Color.gray.opacity(0.2), radius: .m)
                         }
+                        .accessibilityLabel(String(localized: .faqTabLabel))
                         .padding()
                         .frame(maxWidth: .infinity, alignment: .trailing)
                     }
