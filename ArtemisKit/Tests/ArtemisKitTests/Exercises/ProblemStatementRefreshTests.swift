@@ -33,14 +33,13 @@ final class ProblemStatementRefreshTests: XCTestCase {
         "<p class='\(darkMode ? "dark" : "light")'>\(markdown)</p>"
     }
 
-    private func exercise(problemStatement: String) throws -> Exercise {
-        let json = #"""
-        {"type": "text", "id": 10, "mode": "INDIVIDUAL", "includedInOverallScore": "INCLUDED_COMPLETELY", "problemStatement": "\#(problemStatement)"}
-        """#
+    private func exercise(problemStatement: String?) throws -> Exercise {
+        let text = problemStatement.map { #", "problemStatement": "\#($0)""# } ?? ""
+        let json = #"{"type": "text", "id": 10, "mode": "INDIVIDUAL", "includedInOverallScore": "INCLUDED_COMPLETELY"\#(text)}"#
         return try JSONDecoder().decode(Exercise.self, from: Data(json.utf8))
     }
 
-    private func model(refreshedProblemStatement: String,
+    private func model(refreshedProblemStatement: String?,
                        problemStatementService: ProblemStatementServiceFake = ProblemStatementServiceFake()) throws -> ExerciseDetailViewModel {
         let refreshed = try exercise(problemStatement: refreshedProblemStatement)
         return ExerciseDetailViewModel(
@@ -87,6 +86,17 @@ final class ProblemStatementRefreshTests: XCTestCase {
         await model.refreshExerciseAndProblemStatement()
 
         XCTAssertNil(model.problemStatementRenderedDark.value)
+    }
+
+    func testARemovedProblemStatementDisappearsInEveryShownAppearance() async throws {
+        let model = try model(refreshedProblemStatement: nil)
+        await model.loadRenderedProblemStatement(darkMode: false)
+        await model.loadRenderedProblemStatement(darkMode: true)
+
+        await model.refreshExerciseAndProblemStatement()
+
+        XCTAssertEqual(model.problemStatementRendered.value, "")
+        XCTAssertEqual(model.problemStatementRenderedDark.value, "")
     }
 
     func testFailedRenderingKeepsTheShownProblemStatement() async throws {
