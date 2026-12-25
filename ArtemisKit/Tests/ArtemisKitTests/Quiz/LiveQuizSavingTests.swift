@@ -41,37 +41,53 @@ final class LiveQuizSavingTests: XCTestCase {
     }
 
     func testSaveAtTheEndFollowsARequestThatIsStillRunning() async {
-        service.responses = [.failure(error: UserFacingError(title: "offline"))]
         service.holdsRequests = true
         let viewModel = makeViewModel()
         viewModel.saveAnswer(answer("old"))
-        let submission = Task { await viewModel.submit() }
+        viewModel.startAutoSave()
+        viewModel.autoSaveTimer?.fire()
         await waitUntil("The request runs") { self.service.held != nil }
         viewModel.saveAnswer(answer("new"))
+        viewModel.autoSaveTimer?.fire()
 
         viewModel.registerSubmit(at: .now)
         await waitUntil("The quiz is over") { viewModel.waitingForResults }
         XCTAssertEqual(service.requests.count, 1, "The save has to wait for the running request")
         service.holdsRequests = false
         service.release()
-        await submission.value
         await waitUntil("The answers are saved") { viewModel.submissionSuccessful == true }
 
         XCTAssertEqual(service.requests.map(\.answers), [[answer("old")], [answer("new")]])
     }
 
-    func testChangesDuringASaveStayUnsaved() async {
+    func testChangesDuringASaveAreSentWithTheNextRequest() async {
         service.holdsRequests = true
         let viewModel = makeViewModel()
         viewModel.saveAnswer(answer("old"))
-        let submission = Task { await viewModel.submit() }
+        viewModel.startAutoSave()
+        viewModel.autoSaveTimer?.fire()
         await waitUntil("The request runs") { self.service.held != nil }
 
         viewModel.saveAnswer(answer("new"))
+        service.holdsRequests = false
+        service.release()
+        await viewModel.submit()
+
+        XCTAssertEqual(service.requests.map(\.answers), [[answer("old")], [answer("new")]])
+    }
+
+    func testAnswersAreLockedWhileTheyAreSubmitted() async {
+        service.holdsRequests = true
+        let viewModel = makeViewModel()
+        viewModel.saveAnswer(answer("final"))
+        let submission = Task { await viewModel.submit() }
+        await waitUntil("The request runs") { self.service.held != nil }
+        XCTAssertTrue(viewModel.isSubmitting)
+
         service.release()
         await submission.value
 
-        XCTAssertFalse(viewModel.savedResults)
+        XCTAssertFalse(viewModel.isSubmitting)
     }
 }
 

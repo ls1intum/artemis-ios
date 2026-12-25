@@ -51,6 +51,8 @@ class QuizParticipationViewModel: QuizViewModel {
     private var waitForSolutionsTask: Task<Void, Never>?
     /// The last request with answers. The save at the end of the quiz waits for it, so that an older state never arrives last.
     private var runningSave: Task<Void, Never>?
+    /// A submission is final, so the answers cannot be changed any more while it is sent.
+    private(set) var isSubmitting = false
 
     var questionCount: Int {
         switch participation.value {
@@ -180,8 +182,9 @@ class QuizParticipationViewModel: QuizViewModel {
                 return
             }
             MainActor.assumeIsolated {
-                self.runningSave = Task(priority: .utility) {
-                    await self.submitAnswers(submit: false)
+                guard self.runningSave == nil else { return }
+                Task(priority: .utility) {
+                    await self.send(submit: false)
                 }
             }
         }
@@ -269,11 +272,9 @@ class QuizParticipationViewModel: QuizViewModel {
         if isLiveQuiz {
             autoSaveTimer?.invalidate()
             autoSaveTimer = nil
-            let submission = Task {
-                await submitAnswers(submit: true)
-            }
-            runningSave = submission
-            await submission.value
+            isSubmitting = true
+            await send(submit: true)
+            isSubmitting = false
         } else {
             await submitAnswersForPractice()
         }
@@ -284,10 +285,24 @@ class QuizParticipationViewModel: QuizViewModel {
         await runningSave?.value
         guard submissionSuccessful != true else { return }
         if !savedResults {
-            await submitAnswers(submit: false)
+            await send(submit: false)
         }
         if savedResults {
             submissionSuccessful = true
+        }
+    }
+
+    /// Sends the answers after all earlier requests, so that an older state never replaces a newer one on the server.
+    private func send(submit: Bool) async {
+        let previous = runningSave
+        let request = Task {
+            await previous?.value
+            await submitAnswers(submit: submit)
+        }
+        runningSave = request
+        await request.value
+        if runningSave == request {
+            runningSave = nil
         }
     }
 
