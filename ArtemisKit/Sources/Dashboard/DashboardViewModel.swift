@@ -42,6 +42,15 @@ class DashboardViewModel {
         }
     }
 
+    /// The courses below the recent ones, which are not listed a second time. A search shows no recent courses, so it lists every match.
+    var otherCourses: [CourseForDashboardDTO] {
+        guard searchText.isEmpty else {
+            return filteredCourses
+        }
+        let recentIds = Set(recentCourses.map(\.id))
+        return filteredCourses.filter { !recentIds.contains($0.id) }
+    }
+
     var error: UserFacingError?
     var showError = false
 

@@ -50,13 +50,13 @@ struct CourseGrid: View {
                         }
                     }
 
-                    Text(.allCourses)
+                    Text(.otherCourses)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .font(.title.bold())
                         .padding(.top, .l)
                 }
                 LazyVGrid(columns: Self.layout, spacing: .l) {
-                    ForEach(viewModel.filteredCourses) { course in
+                    ForEach(viewModel.otherCourses) { course in
                         CourseGridCell(courseForDashboard: course, viewModel: viewModel)
                     }
                 }

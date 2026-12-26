@@ -190,4 +190,19 @@ final class DashboardViewModelTests: XCTestCase {
 
         XCTAssertEqual(model.recentCourses.map(\.id), [1, 2, 4])
     }
+
+    func testARecentCourseIsNotListedASecondTime() async {
+        await load(0, courses("A", "B", "C", "D"))
+        model.addToRecents(courseId: 2)
+
+        XCTAssertEqual(model.otherCourses.map(\.id), [1, 3, 4])
+    }
+
+    func testASearchListsTheRecentCoursesToo() async {
+        await load(0, courses("A", "B", "C", "D"))
+        model.addToRecents(courseId: 2)
+        model.searchText = "B"
+
+        XCTAssertEqual(model.otherCourses.map(\.id), [2])
+    }
 }
