@@ -8,6 +8,7 @@
 import Common
 import CourseRegistration
 import DesignLibrary
+import Navigation
 import ProfileInfo
 import Search
 import SharedModels
@@ -16,6 +17,8 @@ import SwiftUI
 struct CourseGrid: View {
     private static let layout = [GridItem(.adaptive(minimum: 380, maximum: .infinity), spacing: .l, alignment: .center)]
     let namespace: Namespace.ID
+
+    @Environment(NavigationController.self) private var navigationController
 
     @FeatureAvailability(.globalSearch) private var globalSearchAvailable
 
@@ -73,6 +76,12 @@ struct CourseGrid: View {
             .contentMargins(.horizontal, .l, for: .scrollContent)
             .globalSearchable(searchText: $viewModel.searchText)
             .searchFocused($searchFocused)
+            .onChange(of: navigationController.selectedCourse?.id) { _, openedCourse in
+                // The dashboard stays below an opened course, and so would the keyboard of its search field.
+                if openedCourse != nil {
+                    searchFocused = false
+                }
+            }
             .refreshable {
                 await viewModel.loadCourses()
             }
