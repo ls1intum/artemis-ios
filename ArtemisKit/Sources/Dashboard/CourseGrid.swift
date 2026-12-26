@@ -103,4 +103,5 @@ struct CourseGrid: View {
 
 #Preview {
     CourseGrid(namespace: Namespace().wrappedValue, viewModel: DashboardViewModel(courseService: CourseServiceStub()))
+        .environment(NavigationController())
 }
