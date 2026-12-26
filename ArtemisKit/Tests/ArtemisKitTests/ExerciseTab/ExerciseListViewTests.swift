@@ -5,10 +5,14 @@ import XCTest
 
 @MainActor
 final class ExerciseListViewTests: XCTestCase {
-    private func listView(dueDates: [Date]) throws -> ExerciseListView {
+    private func listView(dueDates: [Date], individualDueDates: [Int: Date] = [:]) throws -> ExerciseListView {
         let exercises = dueDates.enumerated().map { id, dueDate in
-            #"""
-            {"type": "text", "id": \#(id), "mode": "INDIVIDUAL", "includedInOverallScore": "INCLUDED_COMPLETELY", "dueDate": \#(dueDate.timeIntervalSince1970)}
+            let participation = individualDueDates[id].map {
+                #", "studentParticipations": [{"type": "student", "id": 20, "testRun": false, "individualDueDate": \#($0.timeIntervalSince1970)}]"#
+            } ?? ""
+            return #"""
+            {"type": "text", "id": \#(id), "mode": "INDIVIDUAL", "includedInOverallScore": "INCLUDED_COMPLETELY",
+             "dueDate": \#(dueDate.timeIntervalSince1970)\#(participation)}
             """#
         }
         let decoder = JSONDecoder()
@@ -37,5 +41,19 @@ final class ExerciseListViewTests: XCTestCase {
         let info = try listView(dueDates: dueSoon + current).exerciseGroups.1
 
         XCTAssertEqual(info.currentDueCount, 5)
+    }
+
+    func testExerciseWithAnExtensionIsListedByTheDueDateOfTheStudent() throws {
+        let day: TimeInterval = 86_400
+        let past = Date.now.addingTimeInterval(-10 * day)
+        let extended = Date.now.addingTimeInterval(20 * day)
+        let current = Date.now.addingTimeInterval(10 * day)
+
+        let (groups, info) = try listView(dueDates: [current, past], individualDueDates: [1: extended]).exerciseGroups
+
+        XCTAssertEqual(groups.map(\.type), [.current])
+        XCTAssertEqual(info.pastCount, 0)
+        XCTAssertEqual(groups.first?.exercises.map(\.id), [1, 0], "The latest due date comes first")
+        XCTAssertEqual(groups.first?.weeklyExercises.first?.id.startOfWeek, Calendar.current.dateInterval(of: .weekOfYear, for: extended)?.start)
     }
 }

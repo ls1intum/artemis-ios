@@ -58,7 +58,7 @@ struct ExerciseListView: View {
                 }
                 .onChange(of: exerciseGroups.0) { _, newValue in
                     withAnimation {
-                        if let id = newValue.first(where: { $0.exercises.first?.baseExercise.dueDate ?? .tomorrow > .now })?.id {
+                        if let id = newValue.first(where: { $0.exercises.first?.studentDueDate ?? .tomorrow > .now })?.id {
                             value.scrollTo(id, anchor: .top)
                         }
                     }
@@ -154,7 +154,7 @@ extension ExerciseListView {
 
         let groupedDates = exercises.reduce(into: [ExerciseGroup.GroupType: [Exercise]]()) { partialResult, exercise in
             let start = exercise.baseExercise.releaseDate
-            let end = exercise.baseExercise.dueDate
+            let end = exercise.studentDueDate
             let type: ExerciseGroup.GroupType
 
             if let start, start > .now {
@@ -178,8 +178,8 @@ extension ExerciseListView {
 
         let groups = groupedDates.map { group in
             let exercises = group.value.sorted {
-                if let lhsDue = $0.baseExercise.dueDate,
-                   let rhsDue = $1.baseExercise.dueDate {
+                if let lhsDue = $0.studentDueDate,
+                   let rhsDue = $1.studentDueDate {
                     return lhsDue.compare(rhsDue) == .orderedDescending
                 }
                 let lhs = $0.baseExercise.title?.lowercased() ?? ""
@@ -323,7 +323,7 @@ struct ExerciseGroup: Identifiable, Hashable, Comparable {
         let groupedDates = exercises.reduce(into: [WeeklyExerciseId: [Exercise]]()) { partialResult, exercise in
             var week: Int?
             var year: Int?
-            if let dueDate = exercise.baseExercise.dueDate {
+            if let dueDate = exercise.studentDueDate {
                 week = Calendar.current.component(.weekOfYear, from: dueDate)
                 year = Calendar.current.component(.yearForWeekOfYear, from: dueDate)
             }
