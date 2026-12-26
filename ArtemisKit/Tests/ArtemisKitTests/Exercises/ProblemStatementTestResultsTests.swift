@@ -160,6 +160,7 @@ final class ProblemStatementTestResultsTests: XCTestCase {
         let older = try exercise(results: result(41, day: 1))
         let newer = try exercise(results: result(41, day: 1), result(42, day: 2))
         var requests = 0
+        var testResultRequests = 0
         let model = ExerciseDetailViewModel(
             courseId: 1, exerciseId: 10, exercise: .done(response: older),
             exerciseService: ExerciseServiceFake {
@@ -169,7 +170,12 @@ final class ProblemStatementTestResultsTests: XCTestCase {
                 for await _ in olderAnswer {}
                 return .done(response: older)
             },
-            problemStatementService: ProblemStatementServiceFake { _, resultId in .done(response: [Self.testResult(of: resultId)]) })
+            problemStatementService: ProblemStatementServiceFake { _, resultId in
+                testResultRequests += 1
+                // The older refresh must not render at all, as a failure would remove the test results of the newer one.
+                guard testResultRequests <= 2 else { return .failure(error: UserFacingError(title: "offline")) }
+                return .done(response: [Self.testResult(of: resultId)])
+            })
         await model.loadRenderedProblemStatement(darkMode: false)
         let olderRefresh = Task { await model.refreshExerciseAndProblemStatement() }
         for await _ in olderRequest {}

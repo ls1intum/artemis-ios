@@ -90,11 +90,16 @@ final class ExerciseDetailViewModel {
     /// after the login changed.
     @discardableResult
     func refreshExercise() async -> DataState<Exercise> {
+        await refreshExerciseUnlessOutdated() ?? exercise
+    }
+
+    /// - Returns: `nil` if the answer is outdated and therefore dropped.
+    private func refreshExerciseUnlessOutdated() async -> DataState<Exercise>? {
         startedExerciseRefreshes += 1
         let refresh = startedExerciseRefreshes
         let sessionID = userSession.sessionID
         let refreshed = await exerciseService.getExercise(exerciseId: exerciseId)
-        guard refresh > shownExerciseRefresh, userSession.sessionID == sessionID else { return exercise }
+        guard refresh > shownExerciseRefresh, userSession.sessionID == sessionID else { return nil }
         if let exercise = refreshed.value {
             shownExerciseRefresh = refresh
             self.exercise = refreshed
@@ -110,8 +115,8 @@ final class ExerciseDetailViewModel {
     /// it is already shown.
     func refreshExerciseAndProblemStatement() async {
         await UserSession.withRequiredSession(userSession.sessionID) {
-            await refreshExercise()
-            guard exercise.value != nil else { return }
+            // The newer refresh renders the problem statement by itself.
+            guard await refreshExerciseUnlessOutdated() != nil, exercise.value != nil else { return }
             if problemStatementRendered.value != nil {
                 await renderProblemStatement(darkMode: false)
             }
@@ -128,8 +133,12 @@ final class ExerciseDetailViewModel {
         let refresh = startedExerciseRefreshes
         let sessionID = userSession.sessionID
         let refreshed = await exerciseService.getExercise(exerciseId: exerciseId)
-        // A failed refresh keeps what is shown, as the participation was started anyway.
-        guard userSession.sessionID == sessionID, let exercise = refreshed.value else { return }
+        guard userSession.sessionID == sessionID else { return }
+        guard let exercise = refreshed.value else {
+            // What is shown stays, as the participation was started anyway. Older answers do not know the participation.
+            shownExerciseRefresh = max(shownExerciseRefresh, refresh)
+            return
+        }
         if refresh > shownExerciseRefresh {
             shownExerciseRefresh = refresh
             self.exercise = refreshed
