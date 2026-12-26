@@ -89,7 +89,7 @@ struct CopyrightWarning<Link: View>: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(.cancel) {
+                    Button(role: .cancel) {
                         dismiss()
                     }
                 }
