@@ -24,7 +24,7 @@ final class CodeOfConductToolbarTests: XCTestCase {
         }
 
         func getTemplate() async -> DataState<String> {
-            .done(response: "Lorem ipsum")
+            .loading
         }
     }
 
@@ -41,7 +41,10 @@ final class CodeOfConductToolbarTests: XCTestCase {
     }
 
     private func assertCourseToolbar(sizeClass: UserInterfaceSizeClass, width: CGFloat, line: UInt = #line) async throws {
-        let course = CourseForOverviewDTO.mock
+        // With a code of conduct of its own, the course asks the service for the agreement instead of the storage of the device.
+        var courseWithCodeOfConduct = Course(id: 1, courseInformationSharingConfiguration: .communicationAndMessaging)
+        courseWithCodeOfConduct.courseInformationSharingMessagingCodeOfConduct = "Lorem ipsum"
+        let course = CourseForOverviewDTO(course: courseWithCodeOfConduct)
         let window = try makeTestWindow(frame: CGRect(x: 0, y: 0, width: width, height: 874))
         window.rootViewController = UIHostingController(rootView: MessagesTabView(course: course, codeOfConductService: Service())
             .courseToolbar(title: "Course")
