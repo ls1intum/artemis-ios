@@ -45,7 +45,7 @@ final class HiddenContentTests: XCTestCase {
         try host(model)
 
         try await waitUntil("the content is measured") { model.isHidden != nil }
-        XCTAssertEqual(model.isHidden, false)
+        XCTAssertFalse(try XCTUnwrap(model.isHidden))
     }
 
     func testALongAnswerIsHiddenContent() async throws {
