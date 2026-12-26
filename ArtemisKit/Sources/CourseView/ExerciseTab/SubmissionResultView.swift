@@ -153,9 +153,8 @@ struct SubmissionResultView: View {
 
 extension ResultTemplateStatus {
 
-    private func getIconName(result: Result?, assessmentState: ReviewAssessmentState?) -> String? {
-        if assessmentState == .feedbackPending { return "circle-question-solid" }
-        if assessmentState == .feedbackFailed || assessmentState == .feedbackTimedOut { return "circle-xmark-solid" }
+    func getIconName(result: Result?, assessmentState: ReviewAssessmentState?) -> String? {
+        if let override = assessmentState?.badgeIconName { return override }
         switch self {
         case .isBuilding:
             return "circle-notch-solid"
@@ -167,7 +166,8 @@ extension ResultTemplateStatus {
                 return "circle-xmark-solid"
             }
             if assessmentState == .preliminary || (assessmentState == nil && result.isResultPreliminary) {
-                return "circle-question-solid"
+                // Finished AI feedback never counts towards the score, but nothing about it is open.
+                return result.assessmentType == .automaticAthena ? "circle-check-solid" : "circle-question-solid"
             }
             if result.isOnlyCompilationTested(for: self) {
                 return "circle-check-solid"
@@ -241,10 +241,20 @@ extension Double {
 }
 
 private extension ReviewAssessmentState {
+    var badgeIconName: String? {
+        switch self {
+        case .feedbackPending: "circle-notch-solid"
+        case .feedbackFailed: "circle-xmark-solid"
+        case .feedbackTimedOut: "circle-question-solid"
+        default: nil
+        }
+    }
+
     var badgeColor: Color? {
         switch self {
-        case .feedbackPending: Color.Artemis.resultPendingColor
-        case .feedbackFailed, .feedbackTimedOut: Color.Artemis.resultFailedColor
+        case .feedbackPending: Color.Artemis.artemisBlue
+        case .feedbackFailed: Color.Artemis.resultFailedColor
+        case .feedbackTimedOut: Color.Artemis.resultPendingColor
         default: nil
         }
     }
