@@ -39,6 +39,9 @@ final class ExerciseDetailViewModel {
     private let participationDidChange: @MainActor () async -> Void
     /// The number of the newest load of the problem statement, by whether it is for the dark mode.
     private var newestProblemStatementLoad = [Bool: Int]()
+    private var startedExerciseRefreshes = 0
+    /// The number of the refresh whose exercise is shown.
+    private var shownExerciseRefresh = 0
     var scorePrecision = 1
 
     init(
@@ -83,11 +86,15 @@ final class ExerciseDetailViewModel {
         scorePrecision = ReviewScore.clampedPrecision(details.course?.accuracyOfScores)
     }
 
-    /// A failed request keeps the exercise that is shown.
+    /// A failed request keeps the exercise that is shown, and so does one that is answered after a newer one.
     @discardableResult
     func refreshExercise() async -> DataState<Exercise> {
+        startedExerciseRefreshes += 1
+        let refresh = startedExerciseRefreshes
         let refreshed = await exerciseService.getExercise(exerciseId: exerciseId)
+        guard refresh > shownExerciseRefresh else { return exercise }
         if let exercise = refreshed.value {
+            shownExerciseRefresh = refresh
             self.exercise = refreshed
             setParticipationAndResultId(from: exercise)
         } else if exercise.value == nil {
@@ -114,11 +121,16 @@ final class ExerciseDetailViewModel {
     /// The student has left the participation of the exercise. Starting it created a participation on the server, so the
     /// exercise and whatever lists it, such as the exercises of the course, have to show it as started.
     func participationDidEnd() async {
+        startedExerciseRefreshes += 1
+        let refresh = startedExerciseRefreshes
         let refreshed = await exerciseService.getExercise(exerciseId: exerciseId)
         // A failed refresh keeps what is shown, as the participation was started anyway.
         guard let exercise = refreshed.value else { return }
-        self.exercise = refreshed
-        setParticipationAndResultId(from: exercise, preserveKnownParticipation: true)
+        if refresh > shownExerciseRefresh {
+            shownExerciseRefresh = refresh
+            self.exercise = refreshed
+            setParticipationAndResultId(from: exercise, preserveKnownParticipation: true)
+        }
         await participationDidChange()
     }
 
@@ -133,6 +145,7 @@ final class ExerciseDetailViewModel {
     private func renderProblemStatement(darkMode: Bool) async {
         let load = newestProblemStatementLoad[darkMode, default: 0] + 1
         newestProblemStatementLoad[darkMode] = load
+        let sessionID = userSession.sessionID
         if exercise.value?.baseExercise.problemStatement == nil,
            case .failure(let error) = await refreshExercise() {
             guard newestProblemStatementLoad[darkMode] == load else { return }
@@ -149,7 +162,8 @@ final class ExerciseDetailViewModel {
         let testResults = await loadTestResults(of: testedResult)
         guard newestProblemStatementLoad[darkMode] == load else { return }
         let result = await problemStatementService.getRenderedProblemStatement(for: problemStatement, testResults: testResults, darkMode: darkMode)
-        guard newestProblemStatementLoad[darkMode] == load else { return }
+        // An answer to the former login is not for the next one.
+        guard newestProblemStatementLoad[darkMode] == load, userSession.sessionID == sessionID else { return }
         guard exercise.value?.baseExercise.problemStatement == problemStatement, exercise.value?.testedResult == testedResult else {
             // The exercise was refreshed while its former problem statement or test results were rendered.
             await renderProblemStatement(darkMode: darkMode)

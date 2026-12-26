@@ -10,9 +10,9 @@ import XCTest
 @MainActor
 final class ProblemStatementTestResultsTests: XCTestCase {
     private struct ExerciseServiceFake: ExerciseService {
-        let answer: @Sendable () -> DataState<Exercise>
+        let answer: @MainActor @Sendable () async -> DataState<Exercise>
 
-        func getExercise(exerciseId: Int) async -> DataState<Exercise> { answer() }
+        func getExercise(exerciseId: Int) async -> DataState<Exercise> { await answer() }
         func getExerciseForAssessment(exerciseId: Int) async -> DataState<Exercise> { .loading }
         func getExerciseStatsForDashboard(exerciseId: Int) async -> DataState<ExerciseStatistics> { .loading }
         func getExerciseStatsForAssessmentDashboard(exerciseId: Int) async -> DataState<ExerciseStatsForAssessmentDashboard> {
@@ -154,6 +154,34 @@ final class ProblemStatementTestResultsTests: XCTestCase {
         XCTAssertEqual(model.problemStatementRendered.value, Self.html([Self.testResult(of: 41)]))
     }
 
+    func testOlderRefreshDoesNotReplaceTheResultOfANewerOne() async throws {
+        let (olderAnswer, releaseOlderAnswer) = AsyncStream<Void>.makeStream()
+        let (olderRequest, olderRequestStarted) = AsyncStream<Void>.makeStream()
+        let older = try exercise(results: result(41, day: 1))
+        let newer = try exercise(results: result(41, day: 1), result(42, day: 2))
+        var requests = 0
+        let model = ExerciseDetailViewModel(
+            courseId: 1, exerciseId: 10, exercise: .done(response: older),
+            exerciseService: ExerciseServiceFake {
+                requests += 1
+                guard requests == 1 else { return .done(response: newer) }
+                olderRequestStarted.finish()
+                for await _ in olderAnswer {}
+                return .done(response: older)
+            },
+            problemStatementService: ProblemStatementServiceFake { _, resultId in .done(response: [Self.testResult(of: resultId)]) })
+        await model.loadRenderedProblemStatement(darkMode: false)
+        let olderRefresh = Task { await model.refreshExerciseAndProblemStatement() }
+        for await _ in olderRequest {}
+
+        await model.refreshExerciseAndProblemStatement()
+        releaseOlderAnswer.finish()
+        await olderRefresh.value
+
+        XCTAssertEqual(model.exercise.value?.testedResult?.resultId, 42)
+        XCTAssertEqual(model.problemStatementRendered.value, Self.html([Self.testResult(of: 42)]))
+    }
+
     func testLoadInOneAppearanceDoesNotEndTheLoadInTheOther() async throws {
         var loadDark: (@MainActor () async -> Void)?
         let service = ProblemStatementServiceFake { _, resultId in
@@ -204,6 +232,22 @@ final class ProblemStatementTestResultsTests: XCTestCase {
         await Task.detached(priority: .utility) {
             UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: isLoggedIn)
         }.value
+    }
+
+    func testProblemStatementOfOneLoginIsNotShownToTheNext() async throws {
+        let session = UserSessionFactory.shared
+        let wasLoggedIn = session.isLoggedIn
+        session.setUserLoggedIn(isLoggedIn: true)
+        addTeardownBlock { await Self.setLoggedIn(wasLoggedIn) }
+        let service = ProblemStatementServiceFake(testResults: { _, _ in .done(response: []) }, willRender: {
+            await Self.setLoggedIn(false)
+            await Self.setLoggedIn(true)
+        })
+        let model = model(exercise: try exercise(results: result(41, day: 1)), service: service)
+
+        await model.loadRenderedProblemStatement(darkMode: false)
+
+        XCTAssertNil(model.problemStatementRendered.value)
     }
 
     func testTestResultsOfOneLoginAreNotSentWithTheNext() async throws {
