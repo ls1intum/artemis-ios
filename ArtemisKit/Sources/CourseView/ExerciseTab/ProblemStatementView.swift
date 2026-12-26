@@ -47,7 +47,6 @@ struct ProblemStatementView: View {
             )
             .id("\(html.hashValue)")
             .frame(height: viewModel.webViewHeight + webViewPadding)
-            .allowsHitTesting(false)
             .loadingIndicator(isLoading: $viewModel.isWebViewLoading)
         }
     }

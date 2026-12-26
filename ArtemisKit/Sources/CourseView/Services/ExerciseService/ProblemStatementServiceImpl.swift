@@ -64,7 +64,8 @@ struct ProblemStatementServiceImpl: ProblemStatementService {
         let darkMode: Bool
         let includeJs = false
         let includeCss = true
-        let inlineImages = false
+        /// The page that shows the problem statement is not signed in, so it could not load the images itself.
+        let inlineImages = true
 
         init(markdown: String, testResults: [ProblemStatementTestResult], darkMode: Bool) {
             self.markdown = markdown
