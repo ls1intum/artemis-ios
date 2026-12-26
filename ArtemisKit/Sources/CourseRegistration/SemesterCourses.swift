@@ -64,6 +64,24 @@ extension CourseForEnrollmentDTO {
         return title
     }
 
+    /// The description in Markdown. Some instructors indent all of it, which Markdown would show as code, so the
+    /// indentation that every line has is removed.
+    var shownDescription: String? {
+        guard let description else {
+            return nil
+        }
+        let lines = description.split(separator: "\n", omittingEmptySubsequences: false)
+        let indentations = lines
+            .filter { !$0.allSatisfy(\.isWhitespace) }
+            .map { $0.prefix(while: { $0 == " " }).count }
+        guard let indentation = indentations.min() else {
+            return nil
+        }
+        return lines
+            .map { $0.allSatisfy(\.isWhitespace) ? "" : $0.dropFirst(indentation) }
+            .joined(separator: "\n")
+    }
+
     /// What the instructors want to be confirmed, in Markdown.
     var confirmationMessage: String? {
         guard let enrollmentConfirmationMessage, !enrollmentConfirmationMessage.allSatisfy(\.isWhitespace) else {

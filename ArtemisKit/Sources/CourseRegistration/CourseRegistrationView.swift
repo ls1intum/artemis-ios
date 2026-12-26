@@ -73,7 +73,7 @@ private struct CourseRegistrationListCell: View {
             Text(course.displayTitle)
                 .font(.title2)
 
-            if let description = course.description {
+            if let description = course.shownDescription {
                 ArtemisMarkdownView(string: description)
             }
 
