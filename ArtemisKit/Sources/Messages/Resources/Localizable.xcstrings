@@ -1453,6 +1453,23 @@
         }
       }
     },
+    "editorImageLabel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image: %@"
+          }
+        }
+      }
+    },
     "editTopicTitle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1976,6 +1993,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forward message"
+          }
+        }
+      }
+    },
+    "forwardMessageSelectConversation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswählen…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select…"
           }
         }
       }
@@ -3140,15 +3174,39 @@
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Mitglieder"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Mitglied"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Mitglieder"
+                }
+              }
+            }
           }
         },
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Members"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Member"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Members"
+                }
+              }
+            }
           }
         }
       }
@@ -3727,7 +3785,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Löst den Beitrag"
+            "value" : "Klärt den Beitrag"
           }
         },
         "en" : {
@@ -3761,7 +3819,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Moderationsrolle entziehen"
+            "value" : "Als Moderator:in entfernen"
           }
         },
         "en" : {
@@ -4193,7 +4251,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In privaten Kanal ändern"
+            "value" : "Zu privatem Kanal wechseln"
           }
         },
         "en" : {
@@ -4227,7 +4285,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In öffentlichen Kanal ändern"
+            "value" : "Zu öffentlichem Kanal wechseln"
           }
         },
         "en" : {
@@ -4380,7 +4438,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anheften aufheben"
+            "value" : "Nachricht nicht mehr anheften"
           }
         },
         "en" : {

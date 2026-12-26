@@ -21,7 +21,7 @@ private struct CatalogLocalization: Decodable {
     /// The text, or the text of every plural form.
     var units: [CatalogUnit] {
         if let stringUnit { return [stringUnit] }
-        return variations?.plural.values.compactMap { $0["stringUnit"] } ?? []
+        return variations?.plural.values.map(\.stringUnit) ?? []
     }
 }
 
@@ -31,7 +31,12 @@ private struct CatalogUnit: Decodable {
 }
 
 private struct CatalogVariations: Decodable {
-    let plural: [String: [String: CatalogUnit]]
+    let plural: [String: CatalogPluralForm]
+}
+
+/// A form without a text does not decode, so the test names it instead of skipping it.
+private struct CatalogPluralForm: Decodable {
+    let stringUnit: CatalogUnit
 }
 
 /// The rules for the String Catalogs of the modules and of the widget extension (`L10N-1`, `L10N-7`): complete in English and German, every key written by hand, no old format.

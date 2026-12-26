@@ -55,7 +55,7 @@ struct MCQuestionView: View {
 
                     Text(solutionText(isCorrect: optionIsCorrect))
                     if let explanation = option.explanation {
-                        Text(String(localized: .quizExplanationText(explanation)))
+                        QuizMarkdownText(String(localized: .quizExplanationText(explanation)))
                     }
                 }
             }

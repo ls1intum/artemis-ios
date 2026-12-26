@@ -36,7 +36,7 @@ extension MessageEditorDocument {
         let replacement: NSAttributedString
         if attributes[.attachment] != nil {
             let markup = (attachment.isImage ? "!" : "") + MessageEditorCodec.encode([MessageEditorSpan(text: name, link: attachment.path)])
-            let reference = MessageEditorReference(markup: markup, label: attachment.isImage ? "Image: " + name : name,
+            let reference = MessageEditorReference(markup: markup, label: attachment.isImage ? String(localized: .editorImageLabel(name)) : name,
                                                    imageName: attachment.isImage ? name : nil, imagePath: attachment.isImage ? attachment.path : nil,
                                                    fileName: attachment.isImage ? nil : name, filePath: attachment.isImage ? nil : attachment.path)
             attributes[.attachment] = MessageReferenceAttachment(reference: reference)
