@@ -182,6 +182,34 @@ final class ProblemStatementTestResultsTests: XCTestCase {
         XCTAssertEqual(model.problemStatementRendered.value, Self.html([Self.testResult(of: 42)]))
     }
 
+    func testOlderFailureDoesNotReplaceANewerOne() async {
+        let (olderAnswer, releaseOlderAnswer) = AsyncStream<Void>.makeStream()
+        let (olderRequest, olderRequestStarted) = AsyncStream<Void>.makeStream()
+        var requests = 0
+        let model = ExerciseDetailViewModel(
+            courseId: 1, exerciseId: 10, exercise: .loading,
+            exerciseService: ExerciseServiceFake {
+                requests += 1
+                guard requests == 1 else { return .failure(error: UserFacingError(title: "newer")) }
+                olderRequestStarted.finish()
+                for await _ in olderAnswer {}
+                return .failure(error: UserFacingError(title: "older"))
+            },
+            problemStatementService: ProblemStatementServiceFake { _, _ in .done(response: []) })
+        let olderRefresh = Task { await model.refreshExercise() }
+        for await _ in olderRequest {}
+
+        await model.refreshExercise()
+        releaseOlderAnswer.finish()
+        _ = await olderRefresh.value
+
+        guard case .failure(let error) = model.exercise else {
+            XCTFail("The exercise is not failed")
+            return
+        }
+        XCTAssertEqual(error.title, "newer")
+    }
+
     func testLoadInOneAppearanceDoesNotEndTheLoadInTheOther() async throws {
         var loadDark: (@MainActor () async -> Void)?
         let service = ProblemStatementServiceFake { _, resultId in
@@ -232,6 +260,41 @@ final class ProblemStatementTestResultsTests: XCTestCase {
         await Task.detached(priority: .utility) {
             UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: isLoggedIn)
         }.value
+    }
+
+    private func modelWithNewLoginDuringRefresh(shown: DataState<Exercise>) throws -> ExerciseDetailViewModel {
+        let session = UserSessionFactory.shared
+        let wasLoggedIn = session.isLoggedIn
+        session.setUserLoggedIn(isLoggedIn: true)
+        addTeardownBlock { await Self.setLoggedIn(wasLoggedIn) }
+        let refreshed = try exercise(results: result(42, day: 2))
+        return ExerciseDetailViewModel(
+            courseId: 1, exerciseId: 10, exercise: shown,
+            exerciseService: ExerciseServiceFake {
+                await Self.setLoggedIn(false)
+                await Self.setLoggedIn(true)
+                return .done(response: refreshed)
+            },
+            problemStatementService: ProblemStatementServiceFake { _, _ in .done(response: []) })
+    }
+
+    func testExerciseOfOneLoginIsNotShownToTheNext() async throws {
+        let model = try modelWithNewLoginDuringRefresh(shown: .loading)
+
+        await model.loadRenderedProblemStatement(darkMode: false)
+
+        XCTAssertNil(model.exercise.value)
+        XCTAssertNil(model.participationId)
+        XCTAssertNil(model.problemStatementRendered.value)
+    }
+
+    func testParticipationOfOneLoginIsNotShownToTheNext() async throws {
+        let model = try modelWithNewLoginDuringRefresh(shown: .loading)
+
+        await model.participationDidEnd()
+
+        XCTAssertNil(model.exercise.value)
+        XCTAssertNil(model.participationId)
     }
 
     func testProblemStatementOfOneLoginIsNotShownToTheNext() async throws {

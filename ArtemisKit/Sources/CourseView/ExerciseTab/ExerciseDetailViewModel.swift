@@ -40,7 +40,7 @@ final class ExerciseDetailViewModel {
     /// The number of the newest load of the problem statement, by whether it is for the dark mode.
     private var newestProblemStatementLoad = [Bool: Int]()
     private var startedExerciseRefreshes = 0
-    /// The number of the refresh whose exercise is shown.
+    /// The number of the refresh whose answer is shown.
     private var shownExerciseRefresh = 0
     var scorePrecision = 1
 
@@ -86,18 +86,21 @@ final class ExerciseDetailViewModel {
         scorePrecision = ReviewScore.clampedPrecision(details.course?.accuracyOfScores)
     }
 
-    /// A failed request keeps the exercise that is shown, and so does one that is answered after a newer one.
+    /// A failed request keeps the exercise that is shown, and so does one that is answered after a newer one or
+    /// after the login changed.
     @discardableResult
     func refreshExercise() async -> DataState<Exercise> {
         startedExerciseRefreshes += 1
         let refresh = startedExerciseRefreshes
+        let sessionID = userSession.sessionID
         let refreshed = await exerciseService.getExercise(exerciseId: exerciseId)
-        guard refresh > shownExerciseRefresh else { return exercise }
+        guard refresh > shownExerciseRefresh, userSession.sessionID == sessionID else { return exercise }
         if let exercise = refreshed.value {
             shownExerciseRefresh = refresh
             self.exercise = refreshed
             setParticipationAndResultId(from: exercise)
         } else if exercise.value == nil {
+            shownExerciseRefresh = refresh
             exercise = refreshed
         }
         return refreshed
@@ -123,9 +126,10 @@ final class ExerciseDetailViewModel {
     func participationDidEnd() async {
         startedExerciseRefreshes += 1
         let refresh = startedExerciseRefreshes
+        let sessionID = userSession.sessionID
         let refreshed = await exerciseService.getExercise(exerciseId: exerciseId)
         // A failed refresh keeps what is shown, as the participation was started anyway.
-        guard let exercise = refreshed.value else { return }
+        guard userSession.sessionID == sessionID, let exercise = refreshed.value else { return }
         if refresh > shownExerciseRefresh {
             shownExerciseRefresh = refresh
             self.exercise = refreshed
@@ -146,13 +150,17 @@ final class ExerciseDetailViewModel {
         let load = newestProblemStatementLoad[darkMode, default: 0] + 1
         newestProblemStatementLoad[darkMode] = load
         let sessionID = userSession.sessionID
+        // An answer to the former login is not for the next one.
+        func isCurrent() -> Bool {
+            newestProblemStatementLoad[darkMode] == load && userSession.sessionID == sessionID
+        }
         if exercise.value?.baseExercise.problemStatement == nil,
            case .failure(let error) = await refreshExercise() {
-            guard newestProblemStatementLoad[darkMode] == load else { return }
+            guard isCurrent() else { return }
             setRenderedProblemStatement(.failure(error: error), darkMode: darkMode)
             return
         }
-        guard newestProblemStatementLoad[darkMode] == load else { return }
+        guard isCurrent() else { return }
         guard let problemStatement = exercise.value?.baseExercise.problemStatement else {
             setRenderedProblemStatement(.done(response: ""), darkMode: darkMode)
             return
@@ -160,10 +168,10 @@ final class ExerciseDetailViewModel {
 
         let testedResult = exercise.value?.testedResult
         let testResults = await loadTestResults(of: testedResult)
+        // After another login, the request is refused instead of being sent.
         guard newestProblemStatementLoad[darkMode] == load else { return }
         let result = await problemStatementService.getRenderedProblemStatement(for: problemStatement, testResults: testResults, darkMode: darkMode)
-        // An answer to the former login is not for the next one.
-        guard newestProblemStatementLoad[darkMode] == load, userSession.sessionID == sessionID else { return }
+        guard isCurrent() else { return }
         guard exercise.value?.baseExercise.problemStatement == problemStatement, exercise.value?.testedResult == testedResult else {
             // The exercise was refreshed while its former problem statement or test results were rendered.
             await renderProblemStatement(darkMode: darkMode)
