@@ -94,7 +94,8 @@ final class ExerciseDetailViewModel {
         return refreshed
     }
 
-    /// The problem statement can have changed on the server, so it is rendered again wherever it is already shown.
+    /// The problem statement and the results of its tests can have changed on the server, so it is rendered again wherever
+    /// it is already shown.
     func refreshExerciseAndProblemStatement() async {
         await refreshExercise()
         guard exercise.value != nil else { return }
@@ -128,9 +129,11 @@ final class ExerciseDetailViewModel {
             return
         }
 
-        let result = await problemStatementService.getRenderedProblemStatement(for: problemStatement, darkMode: darkMode)
-        guard exercise.value?.baseExercise.problemStatement == problemStatement else {
-            // The exercise was refreshed while its former problem statement was rendered.
+        let testedResult = exercise.value?.testedResult
+        let testResults = await loadTestResults(of: testedResult)
+        let result = await problemStatementService.getRenderedProblemStatement(for: problemStatement, testResults: testResults, darkMode: darkMode)
+        guard exercise.value?.baseExercise.problemStatement == problemStatement, exercise.value?.testedResult == testedResult else {
+            // The exercise was refreshed while its former problem statement or test results were rendered.
             await loadRenderedProblemStatement(darkMode: darkMode)
             return
         }
@@ -138,6 +141,12 @@ final class ExerciseDetailViewModel {
         // A failed request keeps the problem statement that is shown.
         guard result.value != nil || shown.value == nil else { return }
         setRenderedProblemStatement(result, darkMode: darkMode)
+    }
+
+    /// The problem statement is worth showing without the state of its tasks, so a failed request is no error here.
+    private func loadTestResults(of result: TestedResult?) async -> [ProblemStatementTestResult] {
+        guard let result else { return [] }
+        return await problemStatementService.getTestResults(participationId: result.participationId, resultId: result.resultId).value ?? []
     }
 
     private func setRenderedProblemStatement(_ rendered: DataState<String>, darkMode: Bool) {

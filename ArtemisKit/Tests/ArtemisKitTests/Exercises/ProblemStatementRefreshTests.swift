@@ -24,7 +24,9 @@ final class ProblemStatementRefreshTests: XCTestCase {
             .done(response: ProblemStatementRefreshTests.html(markdown, darkMode: darkMode))
         }
 
-        func getRenderedProblemStatement(for markdown: String, darkMode: Bool) async -> DataState<String> {
+        func getTestResults(participationId: Int, resultId: Int) async -> DataState<[ProblemStatementTestResult]> { .done(response: []) }
+
+        func getRenderedProblemStatement(for markdown: String, testResults: [ProblemStatementTestResult], darkMode: Bool) async -> DataState<String> {
             await answer(markdown, darkMode)
         }
     }

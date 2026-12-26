@@ -1,0 +1,187 @@
+import Common
+import SharedModels
+import SharedServices
+import XCTest
+@testable import CourseView
+
+/// The tasks of a problem statement show the tests of the latest rated build.
+@MainActor
+final class ProblemStatementTestResultsTests: XCTestCase {
+    private struct ExerciseServiceFake: ExerciseService {
+        let answer: @Sendable () -> DataState<Exercise>
+
+        func getExercise(exerciseId: Int) async -> DataState<Exercise> { answer() }
+        func getExerciseForAssessment(exerciseId: Int) async -> DataState<Exercise> { .loading }
+        func getExerciseStatsForDashboard(exerciseId: Int) async -> DataState<ExerciseStatistics> { .loading }
+        func getExerciseStatsForAssessmentDashboard(exerciseId: Int) async -> DataState<ExerciseStatsForAssessmentDashboard> {
+            .loading
+        }
+    }
+
+    /// Renders the test results that it receives, so that a test can compare what is shown.
+    private struct ProblemStatementServiceFake: ProblemStatementService {
+        var testResults: @MainActor @Sendable (Int, Int) async -> DataState<[ProblemStatementTestResult]>
+
+        func getTestResults(participationId: Int, resultId: Int) async -> DataState<[ProblemStatementTestResult]> {
+            await testResults(participationId, resultId)
+        }
+
+        func getRenderedProblemStatement(for markdown: String, testResults: [ProblemStatementTestResult], darkMode: Bool) async -> DataState<String> {
+            .done(response: ProblemStatementTestResultsTests.html(testResults, darkMode: darkMode))
+        }
+    }
+
+    nonisolated private static func html(_ testResults: [ProblemStatementTestResult], darkMode: Bool = false) -> String {
+        "\(darkMode ? "dark" : "light") " + testResults.map { "\($0.testName) \($0.passed)" }.joined(separator: ", ")
+    }
+
+    nonisolated private static func testResult(of resultId: Int) -> ProblemStatementTestResult {
+        ProblemStatementTestResult(testId: 1, testName: "test of \(resultId)", passed: true)
+    }
+
+    private func result(_ id: Int, day: Int, rated: Bool = true, assessmentType: String = "AUTOMATIC") -> String {
+        #"{"id": \#(id), "rated": \#(rated), "completionDate": "2001-01-0\#(day)T00:00:00Z", "assessmentType": "\#(assessmentType)"}"#
+    }
+
+    private func exercise(type: String = "programming", results: String...) throws -> Exercise {
+        let participationType = type == "programming" ? "programming" : "student"
+        let json = #"""
+        {"type": "\#(type)", "id": 10, "mode": "INDIVIDUAL", "includedInOverallScore": "INCLUDED_COMPLETELY", "problemStatement": "Text",
+         "studentParticipations": [{"type": "\#(participationType)", "id": 20, "testRun": false,
+           "submissions": [{"submissionExerciseType": "\#(type)", "id": 30, "results": [\#(results.joined(separator: ", "))]}]}]}
+        """#
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(Exercise.self, from: Data(json.utf8))
+    }
+
+    private func model(exercise: Exercise, refreshed: Exercise? = nil, service: ProblemStatementServiceFake? = nil) -> ExerciseDetailViewModel {
+        let refreshed = refreshed ?? exercise
+        return ExerciseDetailViewModel(
+            courseId: 1, exerciseId: 10, exercise: .done(response: exercise),
+            exerciseService: ExerciseServiceFake(answer: { .done(response: refreshed) }),
+            problemStatementService: service ?? ProblemStatementServiceFake { _, resultId in .done(response: [Self.testResult(of: resultId)]) })
+    }
+
+    // MARK: Result
+
+    func testLatestRatedBuildIsTheTestedResult() throws {
+        let exercise = try exercise(results: result(41, day: 2), result(42, day: 3), result(43, day: 1), result(44, day: 4, rated: false))
+
+        XCTAssertEqual(exercise.testedResult, TestedResult(participationId: 20, resultId: 42))
+    }
+
+    func testAIFeedbackIsNotTheTestedResult() throws {
+        let exercise = try exercise(results: result(41, day: 1), result(42, day: 2, assessmentType: "AUTOMATIC_ATHENA"))
+
+        XCTAssertEqual(exercise.testedResult?.resultId, 41)
+    }
+
+    func testOnlyProgrammingExercisesHaveATestedResult() throws {
+        XCTAssertNil(try exercise(type: "text", results: result(41, day: 1)).testedResult)
+    }
+
+    // MARK: Problem statement
+
+    func testProblemStatementShowsTheTestsOfTheResult() async throws {
+        let model = model(exercise: try exercise(results: result(41, day: 1)))
+
+        await model.loadRenderedProblemStatement(darkMode: false)
+
+        XCTAssertEqual(model.problemStatementRendered.value, Self.html([Self.testResult(of: 41)]))
+    }
+
+    func testRefreshShowsTheTestsOfANewResultInEveryShownAppearance() async throws {
+        let model = model(exercise: try exercise(results: result(41, day: 1)), refreshed: try exercise(results: result(41, day: 1), result(42, day: 2)))
+        await model.loadRenderedProblemStatement(darkMode: false)
+        await model.loadRenderedProblemStatement(darkMode: true)
+
+        await model.refreshExerciseAndProblemStatement()
+
+        XCTAssertEqual(model.problemStatementRendered.value, Self.html([Self.testResult(of: 42)]))
+        XCTAssertEqual(model.problemStatementRenderedDark.value, Self.html([Self.testResult(of: 42)], darkMode: true))
+    }
+
+    func testRefreshDuringTheFirstRenderingShowsTheTestsOfTheNewResult() async throws {
+        var refresh: (@MainActor () async -> Void)?
+        let service = ProblemStatementServiceFake { _, resultId in
+            if resultId == 41 {
+                await refresh?()
+            }
+            return .done(response: [Self.testResult(of: resultId)])
+        }
+        let model = model(exercise: try exercise(results: result(41, day: 1)), refreshed: try exercise(results: result(42, day: 2)), service: service)
+        refresh = { await model.refreshExerciseAndProblemStatement() }
+
+        await model.loadRenderedProblemStatement(darkMode: false)
+        refresh = nil
+
+        XCTAssertEqual(model.problemStatementRendered.value, Self.html([Self.testResult(of: 42)]))
+    }
+
+    func testProblemStatementIsShownWhenItsTestResultsCannotBeLoaded() async throws {
+        let service = ProblemStatementServiceFake { _, _ in .failure(error: UserFacingError(title: "offline")) }
+        let model = model(exercise: try exercise(results: result(41, day: 1)), service: service)
+
+        await model.loadRenderedProblemStatement(darkMode: false)
+
+        XCTAssertEqual(model.problemStatementRendered.value, Self.html([]))
+    }
+
+    // MARK: Requests
+
+    private struct SentRequest: Decodable, Equatable {
+        struct TestResult: Decodable, Equatable {
+            let testId: Int
+            let testName: String
+            let passed: Bool
+        }
+
+        let markdown: String
+        let testResults: [TestResult]?
+        let darkMode: Bool
+    }
+
+    private func sent(_ markdown: String, testResults: [ProblemStatementTestResult]) throws -> SentRequest {
+        let request = ProblemStatementServiceImpl.GetRenderedProblemStatementRequest(markdown: markdown, testResults: testResults, darkMode: true)
+        return try JSONDecoder().decode(SentRequest.self, from: JSONEncoder().encode(request))
+    }
+
+    func testRequestContainsOneResultForEachReferencedTest() throws {
+        let markdown = "[task][Sort](<testid>1</testid>,<testid>2</testid>)"
+        let results = [
+            ProblemStatementTestResult(testId: 2, testName: "testSort", passed: false),
+            ProblemStatementTestResult(testId: 2, testName: "testSort", passed: false),
+            ProblemStatementTestResult(testId: 3, testName: "testOther", passed: true)
+        ]
+
+        XCTAssertEqual(try sent(markdown, testResults: results),
+                       SentRequest(markdown: markdown, testResults: [.init(testId: 2, testName: "testSort", passed: false)], darkMode: true))
+    }
+
+    func testRequestWithoutReferencedTestsHasNoTestResults() throws {
+        XCTAssertNil(try sent("Text", testResults: [Self.testResult(of: 41)]).testResults)
+    }
+
+    func testRequestLeavesOutMoreTestResultsThanTheServerAccepts() throws {
+        func sentResults(_ count: Int) throws -> Int? {
+            let markdown = (1...count).map { "<testid>\($0)</testid>" }.joined(separator: ",")
+            let results = (1...count).map { ProblemStatementTestResult(testId: $0, testName: "test", passed: true) }
+            return try sent(markdown, testResults: results).testResults?.count
+        }
+
+        XCTAssertEqual(try sentResults(100), 100)
+        XCTAssertNil(try sentResults(101))
+    }
+
+    func testFeedbackWithoutTheOutcomeOfATestIsNoTestResult() throws {
+        let json = #"""
+        [{"id": 1, "positive": true, "type": "AUTOMATIC", "testCase": {"id": 5, "testName": "testSort", "visibility": "ALWAYS"}},
+         {"id": 2, "positive": false, "type": "MANUAL"},
+         {"id": 3, "type": "AUTOMATIC", "testCase": {"id": 6, "testName": "testOther"}}]
+        """#
+        let feedback = try JSONDecoder().decode([ProblemStatementServiceImpl.TestFeedback].self, from: Data(json.utf8))
+
+        XCTAssertEqual(feedback.compactMap(\.testResult), [ProblemStatementTestResult(testId: 5, testName: "testSort", passed: true)])
+    }
+}
