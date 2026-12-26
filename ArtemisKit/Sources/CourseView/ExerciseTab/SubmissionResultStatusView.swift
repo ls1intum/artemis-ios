@@ -61,6 +61,14 @@ struct SubmissionResultStatusView: View {
         }
     }
 
+    /// The participation of a quiz is only finished when the quiz ends, not when the student submits.
+    private var hasSubmittedRunningQuiz: Bool {
+        guard case .quiz = exercise, studentParticipation?.initializationState == .initialized else {
+            return false
+        }
+        return studentParticipation?.submissions?.contains { $0.baseSubmission.submitted == true } ?? false
+    }
+
     var text: [String] {
         var result: [String] = []
         if exercise.baseExercise.teamMode ?? false,
@@ -85,21 +93,21 @@ struct SubmissionResultStatusView: View {
                           ? String(localized: .exerciseNotSubmitted)
                           : "–")
         }
-        if studentParticipation?.initializationState == .finished {
+        if studentParticipation?.initializationState == .finished || hasSubmittedRunningQuiz {
             result.append(length == .full
                           ? String(localized: .userSubmitted)
                           : String(localized: .userSubmittedShort))
         }
         if studentParticipation?.initializationState == .initialized,
-           case .quiz = exercise {
+           case .quiz = exercise,
+           !hasSubmittedRunningQuiz {
             result.append(length == .full
                           ? String(localized: .userParticipating)
                           : String(localized: .userParticipatingShort))
         }
         if quizNotStarted {
-            result.append(length == .full
-                          ? String(localized: .quizNotStarted)
-                          : String(localized: .notYetStarted))
+            // The list of exercises does not say whether the quiz waits for its start or for the student.
+            result.append(String(localized: .notYetStarted))
         }
         return length == .full ? result : (result.first.map { [$0] } ?? [])
     }
