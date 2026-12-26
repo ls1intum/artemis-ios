@@ -12,6 +12,39 @@
         }
       }
     },
+    "copyrightPermission" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I have the permission to share this file"
+          }
+        }
+      }
+    },
+    "copyrightWarningMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file is course material and usually protected by copyright. Without the permission of the rights holder you may not pass it on or publish it. Violations can have legal consequences."
+          }
+        }
+      }
+    },
+    "copyrightWarningTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copyright Warning"
+          }
+        }
+      }
+    },
     "linkCannotBeOpened" : {
       "extractionState" : "manual",
       "localizations" : {

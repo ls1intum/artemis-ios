@@ -194,7 +194,7 @@ private struct MessageURLHandlerViewModifier: ViewModifier {
                 }
             )) {
                 if let url = cellViewModel.presentingAttachmentURL {
-                    MessageAttachmentSheet(url: url)
+                    MessageAttachmentSheet(url: url, conversation: conversationViewModel.conversation)
                 }
             }
     }
