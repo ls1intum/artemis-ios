@@ -1255,6 +1255,28 @@
         }
       }
     },
+    "forwardedFromDirectMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forwarded from a direct message"
+          }
+        }
+      }
+    },
+    "forwardedFromGroupMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forwarded from a group message"
+          }
+        }
+      }
+    },
     "forwardMessage" : {
       "extractionState" : "manual",
       "localizations" : {
