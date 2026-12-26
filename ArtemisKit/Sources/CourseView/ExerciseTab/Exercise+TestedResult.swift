@@ -11,15 +11,18 @@ extension Exercise {
     /// The latest rated result of a build. AI feedback is a result of its own, but it ran no tests.
     var testedResult: TestedResult? {
         guard case .programming(let programming) = self else { return nil }
-        let results = (programming.studentParticipations ?? []).map(\.baseParticipation).flatMap { participation in
-            (participation.submissions ?? [])
-                .flatMap { $0.baseSubmission.results ?? [] }
-                .compactMap { $0 }
-                .filter { $0.rated == true && $0.assessmentType != .automaticAthena }
-                .map { (participationId: participation.id, result: $0) }
+        var latest: TestedResult?
+        var latestCompletionDate = Date.distantPast
+        for participation in (programming.studentParticipations ?? []).map(\.baseParticipation) {
+            for submission in (participation.submissions ?? []).map(\.baseSubmission) {
+                for case let result? in submission.results ?? [] where result.rated == true && result.assessmentType != .automaticAthena {
+                    let completionDate = result.completionDate ?? .distantPast
+                    guard let resultId = result.id, latest == nil || completionDate >= latestCompletionDate else { continue }
+                    latest = TestedResult(participationId: participation.id, resultId: resultId)
+                    latestCompletionDate = completionDate
+                }
+            }
         }
-        let latest = results.max { ($0.result.completionDate ?? .distantPast) < ($1.result.completionDate ?? .distantPast) }
-        guard let latest, let resultId = latest.result.id else { return nil }
-        return TestedResult(participationId: latest.participationId, resultId: resultId)
+        return latest
     }
 }

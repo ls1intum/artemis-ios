@@ -37,6 +37,8 @@ final class ExerciseDetailViewModel {
     private let userSession: UserSession
     private let reviewService: ReviewService
     private let participationDidChange: @MainActor () async -> Void
+    /// The number of the newest load of the problem statement, by whether it is for the dark mode.
+    private var newestProblemStatementLoad = [Bool: Int]()
     var scorePrecision = 1
 
     init(
@@ -97,13 +99,15 @@ final class ExerciseDetailViewModel {
     /// The problem statement and the results of its tests can have changed on the server, so it is rendered again wherever
     /// it is already shown.
     func refreshExerciseAndProblemStatement() async {
-        await refreshExercise()
-        guard exercise.value != nil else { return }
-        if problemStatementRendered.value != nil {
-            await loadRenderedProblemStatement(darkMode: false)
-        }
-        if problemStatementRenderedDark.value != nil {
-            await loadRenderedProblemStatement(darkMode: true)
+        await UserSession.withRequiredSession(userSession.sessionID) {
+            await refreshExercise()
+            guard exercise.value != nil else { return }
+            if problemStatementRendered.value != nil {
+                await renderProblemStatement(darkMode: false)
+            }
+            if problemStatementRenderedDark.value != nil {
+                await renderProblemStatement(darkMode: true)
+            }
         }
     }
 
@@ -118,12 +122,24 @@ final class ExerciseDetailViewModel {
         await participationDidChange()
     }
 
+    /// The text and the test results of one login are never sent with the credentials of the next.
     func loadRenderedProblemStatement(darkMode: Bool) async {
+        await UserSession.withRequiredSession(userSession.sessionID) {
+            await renderProblemStatement(darkMode: darkMode)
+        }
+    }
+
+    /// Only the newest load of an appearance shows its answer, as an older one can be answered later.
+    private func renderProblemStatement(darkMode: Bool) async {
+        let load = newestProblemStatementLoad[darkMode, default: 0] + 1
+        newestProblemStatementLoad[darkMode] = load
         if exercise.value?.baseExercise.problemStatement == nil,
            case .failure(let error) = await refreshExercise() {
+            guard newestProblemStatementLoad[darkMode] == load else { return }
             setRenderedProblemStatement(.failure(error: error), darkMode: darkMode)
             return
         }
+        guard newestProblemStatementLoad[darkMode] == load else { return }
         guard let problemStatement = exercise.value?.baseExercise.problemStatement else {
             setRenderedProblemStatement(.done(response: ""), darkMode: darkMode)
             return
@@ -131,10 +147,12 @@ final class ExerciseDetailViewModel {
 
         let testedResult = exercise.value?.testedResult
         let testResults = await loadTestResults(of: testedResult)
+        guard newestProblemStatementLoad[darkMode] == load else { return }
         let result = await problemStatementService.getRenderedProblemStatement(for: problemStatement, testResults: testResults, darkMode: darkMode)
+        guard newestProblemStatementLoad[darkMode] == load else { return }
         guard exercise.value?.baseExercise.problemStatement == problemStatement, exercise.value?.testedResult == testedResult else {
             // The exercise was refreshed while its former problem statement or test results were rendered.
-            await loadRenderedProblemStatement(darkMode: darkMode)
+            await renderProblemStatement(darkMode: darkMode)
             return
         }
         let shown = darkMode ? problemStatementRenderedDark : problemStatementRendered

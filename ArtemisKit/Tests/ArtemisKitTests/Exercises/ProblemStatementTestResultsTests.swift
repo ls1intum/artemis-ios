@@ -1,6 +1,8 @@
+import APIClient
 import Common
 import SharedModels
 import SharedServices
+import UserStore
 import XCTest
 @testable import CourseView
 
@@ -21,13 +23,15 @@ final class ProblemStatementTestResultsTests: XCTestCase {
     /// Renders the test results that it receives, so that a test can compare what is shown.
     private struct ProblemStatementServiceFake: ProblemStatementService {
         var testResults: @MainActor @Sendable (Int, Int) async -> DataState<[ProblemStatementTestResult]>
+        var willRender: @MainActor @Sendable () async -> Void = {}
 
         func getTestResults(participationId: Int, resultId: Int) async -> DataState<[ProblemStatementTestResult]> {
             await testResults(participationId, resultId)
         }
 
         func getRenderedProblemStatement(for markdown: String, testResults: [ProblemStatementTestResult], darkMode: Bool) async -> DataState<String> {
-            .done(response: ProblemStatementTestResultsTests.html(testResults, darkMode: darkMode))
+            await willRender()
+            return .done(response: ProblemStatementTestResultsTests.html(testResults, darkMode: darkMode))
         }
     }
 
@@ -126,6 +130,97 @@ final class ProblemStatementTestResultsTests: XCTestCase {
         await model.loadRenderedProblemStatement(darkMode: false)
 
         XCTAssertEqual(model.problemStatementRendered.value, Self.html([]))
+    }
+
+    func testOlderLoadDoesNotReplaceTheAnswerOfANewerOne() async throws {
+        let (olderAnswer, releaseOlderAnswer) = AsyncStream<Void>.makeStream()
+        let (olderRequest, olderRequestStarted) = AsyncStream<Void>.makeStream()
+        var requests = 0
+        let service = ProblemStatementServiceFake { _, resultId in
+            requests += 1
+            guard requests == 1 else { return .done(response: [Self.testResult(of: resultId)]) }
+            olderRequestStarted.finish()
+            for await _ in olderAnswer {}
+            return .failure(error: UserFacingError(title: "offline"))
+        }
+        let model = model(exercise: try exercise(results: result(41, day: 1)), service: service)
+        let older = Task { await model.loadRenderedProblemStatement(darkMode: false) }
+        for await _ in olderRequest {}
+
+        await model.loadRenderedProblemStatement(darkMode: false)
+        releaseOlderAnswer.finish()
+        await older.value
+
+        XCTAssertEqual(model.problemStatementRendered.value, Self.html([Self.testResult(of: 41)]))
+    }
+
+    func testLoadInOneAppearanceDoesNotEndTheLoadInTheOther() async throws {
+        var loadDark: (@MainActor () async -> Void)?
+        let service = ProblemStatementServiceFake { _, resultId in
+            let load = loadDark
+            loadDark = nil
+            await load?()
+            return .done(response: [Self.testResult(of: resultId)])
+        }
+        let model = model(exercise: try exercise(results: result(41, day: 1)), service: service)
+        loadDark = { await model.loadRenderedProblemStatement(darkMode: true) }
+
+        await model.loadRenderedProblemStatement(darkMode: false)
+
+        XCTAssertEqual(model.problemStatementRendered.value, Self.html([Self.testResult(of: 41)]))
+        XCTAssertEqual(model.problemStatementRenderedDark.value, Self.html([Self.testResult(of: 41)], darkMode: true))
+    }
+
+    // MARK: Session
+
+    /// Reports how `APIClient` answers a request for the rendering when another login began during `load`.
+    private func renderingRefusal(afterNewLoginDuring load: (ExerciseDetailViewModel) async -> Void) async throws -> APIClientError? {
+        let session = UserSessionFactory.shared
+        let wasLoggedIn = session.isLoggedIn
+        session.setUserLoggedIn(isLoggedIn: true)
+        RecordingURLProtocol.reset()
+        URLProtocol.registerClass(RecordingURLProtocol.self)
+        addTeardownBlock {
+            URLProtocol.unregisterClass(RecordingURLProtocol.self)
+            RecordingURLProtocol.reset()
+            await Self.setLoggedIn(wasLoggedIn)
+        }
+        var refusal: APIClientError?
+        let service = ProblemStatementServiceFake(testResults: { _, resultId in
+            await Self.setLoggedIn(false)
+            await Self.setLoggedIn(true)
+            return .done(response: [Self.testResult(of: resultId)])
+        }, willRender: {
+            if case .failure(let error) = await APIClient().sendRequest(SessionProbeRequest()) {
+                refusal = error
+            }
+        })
+        await load(model(exercise: try exercise(results: result(41, day: 1)), service: service))
+        return refusal
+    }
+
+    /// Ending a session clears the cookies and the URL cache, which the UI thread must not wait for.
+    private static func setLoggedIn(_ isLoggedIn: Bool) async {
+        await Task.detached(priority: .utility) {
+            UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: isLoggedIn)
+        }.value
+    }
+
+    func testTestResultsOfOneLoginAreNotSentWithTheNext() async throws {
+        let refusal = try await renderingRefusal { await $0.loadRenderedProblemStatement(darkMode: false) }
+
+        XCTAssertEqual(refusal, .sessionEnded)
+        XCTAssertEqual(RecordingURLProtocol.requests, [])
+    }
+
+    func testRefreshOfOneLoginSendsNothingWithTheNext() async throws {
+        let refusal = try await renderingRefusal { model in
+            model.problemStatementRendered = .done(response: "Text")
+            await model.refreshExerciseAndProblemStatement()
+        }
+
+        XCTAssertEqual(refusal, .sessionEnded)
+        XCTAssertEqual(RecordingURLProtocol.requests, [])
     }
 
     // MARK: Requests
