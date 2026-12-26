@@ -8,17 +8,21 @@ import XCTest
 @testable import CourseView
 @testable import Dashboard
 
-/// Never answers a request, but records whether it was cancelled. Register it only for the duration of a test.
+/// Never answers a request for the exercises of these tests, but records whether it was cancelled. It stays registered,
+/// because a view can still send a request after the end of a test, which must not reach a server.
 private final class PendingURLProtocol: URLProtocol {
     struct Requests {
         var started = [URL]()
         var cancelled = [URL]()
     }
 
+    static let firstExerciseId = 990_010
+    static let secondExerciseId = 990_011
     static let requests = Mutex(Requests())
 
     override static func canInit(with request: URLRequest) -> Bool {
-        true
+        let components = request.url?.pathComponents ?? []
+        return components.contains("\(firstExerciseId)") || components.contains("\(secondExerciseId)")
     }
 
     override static func canonicalRequest(for request: URLRequest) -> URLRequest {
@@ -47,13 +51,8 @@ final class ExerciseDetailLoadingTests: XCTestCase {
         URLProtocol.registerClass(PendingURLProtocol.self)
     }
 
-    override func tearDown() async throws {
-        URLProtocol.unregisterClass(PendingURLProtocol.self)
-        try await super.tearDown()
-    }
-
     func testOpeningASecondExerciseDoesNotCancelItsLoading() async throws {
-        let exercises = try [quiz(id: 10), quiz(id: 11)]
+        let exercises = try [quiz(id: PendingURLProtocol.firstExerciseId), quiz(id: PendingURLProtocol.secondExerciseId)]
         let course = CourseForOverviewDTO.mock
         let model = CourseViewModel(course: course, availableTabs: .init(), courseService: CourseServiceStub())
         model.exercisesOverview = .done(response: try overview(of: exercises))
@@ -73,9 +72,9 @@ final class ExerciseDetailLoadingTests: XCTestCase {
         try await waitUntil("the list is shown again") { isListShown(in: window) }
         try tapExercise(1, in: window)
         try await waitUntil("the second exercise is open") { isDetailOpen(in: window) }
-        try await waitUntil("the second exercise is loading") { !requests(\.started, ofExercise: 11).isEmpty }
+        try await waitUntil("the second exercise is loading") { !requests(\.started, ofExercise: PendingURLProtocol.secondExerciseId).isEmpty }
 
-        XCTAssertEqual(requests(\.cancelled, ofExercise: 11), [])
+        XCTAssertEqual(requests(\.cancelled, ofExercise: PendingURLProtocol.secondExerciseId), [])
     }
 
     /// Selects the exercise in the list like a tap. The list opens it in another way than a changed selection does.
