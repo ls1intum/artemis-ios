@@ -117,11 +117,14 @@ final class ExerciseDetailViewModel {
         await UserSession.withRequiredSession(userSession.sessionID) {
             // The newer refresh renders the problem statement by itself.
             guard await refreshExerciseUnlessOutdated() != nil, exercise.value != nil else { return }
-            if problemStatementRendered.value != nil {
-                await renderProblemStatement(darkMode: false)
+            // Both loads start now, so that a newer refresh replaces the second one even while the first one is running.
+            let load = problemStatementRendered.value == nil ? nil : startProblemStatementLoad(darkMode: false)
+            let darkLoad = problemStatementRenderedDark.value == nil ? nil : startProblemStatementLoad(darkMode: true)
+            if let load {
+                await renderProblemStatement(darkMode: false, load: load)
             }
-            if problemStatementRenderedDark.value != nil {
-                await renderProblemStatement(darkMode: true)
+            if let darkLoad {
+                await renderProblemStatement(darkMode: true, load: darkLoad)
             }
         }
     }
@@ -150,19 +153,24 @@ final class ExerciseDetailViewModel {
     /// The text and the test results of one login are never sent with the credentials of the next.
     func loadRenderedProblemStatement(darkMode: Bool) async {
         await UserSession.withRequiredSession(userSession.sessionID) {
-            await renderProblemStatement(darkMode: darkMode)
+            await renderProblemStatement(darkMode: darkMode, load: startProblemStatementLoad(darkMode: darkMode))
         }
     }
 
-    /// Only the newest load of an appearance shows its answer, as an older one can be answered later.
-    private func renderProblemStatement(darkMode: Bool) async {
+    private func startProblemStatementLoad(darkMode: Bool) -> Int {
         let load = newestProblemStatementLoad[darkMode, default: 0] + 1
         newestProblemStatementLoad[darkMode] = load
+        return load
+    }
+
+    /// Only the newest load of an appearance shows its answer, as an older one can be answered later.
+    private func renderProblemStatement(darkMode: Bool, load: Int) async {
         let sessionID = userSession.sessionID
         // An answer to the former login is not for the next one.
         func isCurrent() -> Bool {
             newestProblemStatementLoad[darkMode] == load && userSession.sessionID == sessionID
         }
+        guard isCurrent() else { return }
         if exercise.value?.baseExercise.problemStatement == nil,
            case .failure(let error) = await refreshExercise() {
             guard isCurrent() else { return }
@@ -183,7 +191,7 @@ final class ExerciseDetailViewModel {
         guard isCurrent() else { return }
         guard exercise.value?.baseExercise.problemStatement == problemStatement, exercise.value?.testedResult == testedResult else {
             // The exercise was refreshed while its former problem statement or test results were rendered.
-            await renderProblemStatement(darkMode: darkMode)
+            await renderProblemStatement(darkMode: darkMode, load: startProblemStatementLoad(darkMode: darkMode))
             return
         }
         let shown = darkMode ? problemStatementRenderedDark : problemStatementRendered

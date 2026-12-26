@@ -188,32 +188,31 @@ final class ProblemStatementTestResultsTests: XCTestCase {
         XCTAssertEqual(model.problemStatementRendered.value, Self.html([Self.testResult(of: 42)]))
     }
 
-    func testOlderFailureDoesNotReplaceANewerOne() async {
+    func testOlderRefreshDoesNotRenderTheOtherAppearanceAfterANewerOne() async throws {
         let (olderAnswer, releaseOlderAnswer) = AsyncStream<Void>.makeStream()
         let (olderRequest, olderRequestStarted) = AsyncStream<Void>.makeStream()
         var requests = 0
-        let model = ExerciseDetailViewModel(
-            courseId: 1, exerciseId: 10, exercise: .loading,
-            exerciseService: ExerciseServiceFake {
-                requests += 1
-                guard requests == 1 else { return .failure(error: UserFacingError(title: "newer")) }
+        let service = ProblemStatementServiceFake { _, resultId in
+            requests += 1
+            // Two requests of the first load, one of the older refresh and two of the newer one.
+            guard requests <= 5 else { return .failure(error: UserFacingError(title: "offline")) }
+            if requests == 3 {
                 olderRequestStarted.finish()
                 for await _ in olderAnswer {}
-                return .failure(error: UserFacingError(title: "older"))
-            },
-            problemStatementService: ProblemStatementServiceFake { _, _ in .done(response: []) })
-        let olderRefresh = Task { await model.refreshExercise() }
+            }
+            return .done(response: [Self.testResult(of: resultId)])
+        }
+        let model = model(exercise: try exercise(results: result(41, day: 1)), service: service)
+        await model.loadRenderedProblemStatement(darkMode: false)
+        await model.loadRenderedProblemStatement(darkMode: true)
+        let olderRefresh = Task { await model.refreshExerciseAndProblemStatement() }
         for await _ in olderRequest {}
 
-        await model.refreshExercise()
+        await model.refreshExerciseAndProblemStatement()
         releaseOlderAnswer.finish()
-        _ = await olderRefresh.value
+        await olderRefresh.value
 
-        guard case .failure(let error) = model.exercise else {
-            XCTFail("The exercise is not failed")
-            return
-        }
-        XCTAssertEqual(error.title, "newer")
+        XCTAssertEqual(model.problemStatementRenderedDark.value, Self.html([Self.testResult(of: 41)], darkMode: true))
     }
 
     func testLoadInOneAppearanceDoesNotEndTheLoadInTheOther() async throws {

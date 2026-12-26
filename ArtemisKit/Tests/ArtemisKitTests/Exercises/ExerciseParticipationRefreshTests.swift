@@ -95,4 +95,31 @@ final class ExerciseParticipationRefreshTests: XCTestCase {
 
         XCTAssertEqual(model.participationId, 20)
     }
+
+    func testOlderFailureDoesNotReplaceANewerOne() async {
+        let (olderAnswer, releaseOlderAnswer) = AsyncStream<Void>.makeStream()
+        let (olderRequest, olderRequestStarted) = AsyncStream<Void>.makeStream()
+        var requests = 0
+        let model = ExerciseDetailViewModel(
+            courseId: 1, exerciseId: 10, exercise: .loading,
+            exerciseService: ExerciseServiceFake(answer: {
+                requests += 1
+                guard requests == 1 else { return .failure(error: UserFacingError(title: "newer")) }
+                olderRequestStarted.finish()
+                for await _ in olderAnswer {}
+                return .failure(error: UserFacingError(title: "older"))
+            }))
+        let olderRefresh = Task { await model.refreshExercise() }
+        for await _ in olderRequest {}
+
+        await model.refreshExercise()
+        releaseOlderAnswer.finish()
+        _ = await olderRefresh.value
+
+        guard case .failure(let error) = model.exercise else {
+            XCTFail("The exercise is not failed")
+            return
+        }
+        XCTAssertEqual(error.title, "newer")
+    }
 }
