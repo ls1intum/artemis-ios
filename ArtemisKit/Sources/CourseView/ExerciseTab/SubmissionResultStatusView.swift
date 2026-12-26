@@ -55,7 +55,7 @@ struct SubmissionResultStatusView: View {
         case .quiz:
             return false
         default:
-            let afterDueDate = (exercise.baseExercise.dueDate ?? .distantFuture) < .now
+            let afterDueDate = (exercise.studentDueDate ?? .distantFuture) < .now
             let hasParticipation = studentParticipation != nil
             let hasNoSubmissions = studentParticipation?.submissions?.isEmpty ?? true
 

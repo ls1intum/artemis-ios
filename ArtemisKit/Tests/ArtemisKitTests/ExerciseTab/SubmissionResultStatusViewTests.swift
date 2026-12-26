@@ -46,6 +46,13 @@ final class SubmissionResultStatusViewTests: XCTestCase {
         XCTAssertEqual(SubmissionResultStatusView(exercise: exercise).text, [String(localized: .exerciseNotSubmitted)])
     }
 
+    func testStartedTextExerciseWithAnExtensionIsNotCalledNotSubmitted() throws {
+        let exercise = try exercise(type: "text", dueDate: past,
+                                    participation: #""initializationState": "INITIALIZED", "individualDueDate": "\#(future)""#)
+
+        XCTAssertEqual(SubmissionResultStatusView(exercise: exercise).text, ["–"])
+    }
+
     func testStartedTextExerciseShowsAPlaceholderBeforeTheDueDate() throws {
         let exercise = try exercise(type: "text", dueDate: future, participation: #""initializationState": "INITIALIZED""#)
 
