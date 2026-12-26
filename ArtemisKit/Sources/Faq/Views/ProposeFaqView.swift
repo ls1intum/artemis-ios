@@ -40,7 +40,7 @@ struct ProposeFaqView: View {
             }
         }
         .loadingIndicator(isLoading: $viewModel.isLoading)
-        .alert(viewModel.error?.title ?? "An error occurred", isPresented: Binding<Bool>(get: {
+        .alert(viewModel.error?.title ?? String(localized: .faqErrorOccurred), isPresented: Binding<Bool>(get: {
             viewModel.error != nil
         }, set: { newValue in
             if newValue == false {

@@ -22,7 +22,7 @@ struct ForwardedMessageView: View {
                if let sourceMessage = forwardedDTO.sourceMessage {
                    ForwardedMessageCell(message: sourceMessage)
                } else {
-                   ArtemisHintBox(text: "Forwarded message not found", hintType: .warning)
+                   ArtemisHintBox(text: String(localized: .forwardedMessageNotFound), hintType: .warning)
                }
         }
     }

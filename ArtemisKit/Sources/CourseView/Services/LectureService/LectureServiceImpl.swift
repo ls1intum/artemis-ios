@@ -111,12 +111,12 @@ final class LectureServiceImpl: LectureService {
             let fileExtension = isPDF ? "pdf" : url.pathExtension
             let directory = FileManager.default.temporaryDirectory.appendingPathComponent("lecture-media-" + UUID().uuidString)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let safeName = (name.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "Attachment")
+            let safeName = (name.map { URL(fileURLWithPath: $0).lastPathComponent } ?? String(localized: .lectureAttachmentDefaultName))
             let previewURL = directory.appendingPathComponent(safeName).appendingPathExtension(fileExtension)
             try data.write(to: previewURL, options: .atomic)
             return .done(response: LectureAttachmentFile(url: previewURL, studentVersion: studentVersion))
         } catch {
-            return .failure(error: UserFacingError(title: error is CancellationError ? "Loading was cancelled. Try again." : error.localizedDescription))
+            return .failure(error: UserFacingError(title: error is CancellationError ? String(localized: .lectureLoadingCancelled) : error.localizedDescription))
         }
     }
 

@@ -53,12 +53,9 @@ struct MCQuestionView: View {
                 if correctness != .unknown {
                     let optionIsCorrect = correctness == .correct
 
-                    let correctLabel = Text(optionIsCorrect ? String(localized: .correct) : String(localized: .incorrect))
-                        .foregroundStyle(optionIsCorrect ? .green : .red)
-
-                    Text("\(String(localized: .solution)): \(correctLabel)")
+                    Text(solutionText(isCorrect: optionIsCorrect))
                     if let explanation = option.explanation {
-                        Text(LocalizedStringKey("\(String(localized: .explanation)): \(explanation)"))
+                        Text(String(localized: .quizExplanationText(explanation)))
                     }
                 }
             }
@@ -66,6 +63,16 @@ struct MCQuestionView: View {
         }
 
         SubmitAnswerButton(questionId: question.id, isRated: question.isRated, answer: answer)
+    }
+
+    /// The sentence with the result in green or red.
+    private func solutionText(isCorrect: Bool) -> AttributedString {
+        let result = String(localized: isCorrect ? .correct : .incorrect)
+        var text = AttributedString(String(localized: .quizSolutionValue(result)))
+        if let range = text.range(of: result) {
+            text[range].foregroundColor = isCorrect ? .green : .red
+        }
+        return text
     }
 
     private func choiceLabel(_ option: DTO.AnswerOptionWithSolution) -> some View {

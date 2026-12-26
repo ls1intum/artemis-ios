@@ -103,36 +103,43 @@
         }
       }
     },
-    "addUserButtonLabelPrefix" : {
+    "addSelectedUsers" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hinzufügen:"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Nutzer:in hinzufügen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Nutzer:innen hinzufügen"
+                }
+              }
+            }
           }
         },
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add"
-          }
-        }
-      }
-    },
-    "addUserButtonLabelSuffix" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ausgewählt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "user"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %lld user"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %lld users"
+                }
+              }
+            }
           }
         }
       }
@@ -398,7 +405,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die gespeicherte Nachricht konnte nicht entfernt werden: %@"
+            "value" : "Das Lesezeichen konnte nicht entfernt werden: %@"
           }
         },
         "en" : {
@@ -415,7 +422,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Speicherstatus der Nachricht konnte nicht geändert werden. %@"
+            "value" : "Der Status des Lesezeichens konnte nicht geändert werden. %@"
           }
         },
         "en" : {
@@ -1939,6 +1946,23 @@
         }
       }
     },
+    "forwardedMessageNotFound" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitergeleitete Nachricht nicht gefunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forwarded message not found"
+          }
+        }
+      }
+    },
     "forwardMessage" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2211,6 +2235,23 @@
         }
       }
     },
+    "lectureReferenceUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Vorlesungseinheit oder Folie ist nicht mehr verfügbar. Versuche es erneut oder öffne die Vorlesungen des Kurses."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This lecture unit or slide is no longer available. Retry, or open the course's lectures."
+          }
+        }
+      }
+    },
     "lectures" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2241,6 +2282,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Lectures"
+          }
+        }
+      }
+    },
+    "lectureUnitsLoadFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Vorlesungseinheiten konnten nicht geladen werden. Versuche es erneut oder öffne die Vorlesungen des Kurses."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture units could not be loaded. Retry, or open the course's lectures."
           }
         }
       }
@@ -3441,7 +3499,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entfernen"
+            "value" : "Lesezeichen entfernen"
           }
         },
         "en" : {
@@ -3533,23 +3591,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rename"
-          }
-        }
-      }
-    },
-    "replies" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Antwort"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reply"
           }
         }
       }
@@ -3720,7 +3761,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Als Moderator:in entfernen"
+            "value" : "Moderationsrolle entziehen"
           }
         },
         "en" : {
@@ -3754,7 +3795,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ als Moderator:in entfernen?"
+            "value" : "%@ die Moderationsrolle entziehen?"
           }
         },
         "en" : {
@@ -4088,6 +4129,47 @@
         }
       }
     },
+    "threadReplyCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Antwort"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Antworten"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Reply"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Replies"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "toggleToPrivateButton" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4298,7 +4380,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nachricht lösen"
+            "value" : "Anheften aufheben"
           }
         },
         "en" : {

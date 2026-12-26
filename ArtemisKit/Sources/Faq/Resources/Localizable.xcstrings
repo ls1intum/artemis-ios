@@ -35,6 +35,23 @@
         }
       }
     },
+    "faqErrorOccurred" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Fehler ist aufgetreten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An error occurred"
+          }
+        }
+      }
+    },
     "faqs" : {
       "extractionState" : "manual",
       "localizations" : {

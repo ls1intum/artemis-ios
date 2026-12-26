@@ -375,23 +375,6 @@
         }
       }
     },
-    "exercise" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aufgabe"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exercise"
-          }
-        }
-      }
-    },
     "exerciseCouldNotBeLoaded" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -422,6 +405,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exercise details"
+          }
+        }
+      }
+    },
+    "exerciseGroupCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Aufgabe"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Aufgaben"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Exercise"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Exercises"
+                }
+              }
+            }
           }
         }
       }
@@ -490,6 +514,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Missed due date"
+          }
+        }
+      }
+    },
+    "exerciseMoreChips" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld weitere"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld more"
           }
         }
       }
@@ -732,6 +773,23 @@
         }
       }
     },
+    "lectureAttachmentDefaultName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anhang"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attachment"
+          }
+        }
+      }
+    },
     "lectureAttachmentLoadFailed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -796,6 +854,166 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attachment is unavailable"
+          }
+        }
+      }
+    },
+    "lectureGroupCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Vorlesung"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Vorlesungen"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Lecture"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Lectures"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "lectureLoadingCancelled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Laden wurde abgebrochen. Versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading was cancelled. Try again."
+          }
+        }
+      }
+    },
+    "lectureMediaAccessDenied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Zugriff auf dieses Medium wurde verweigert. Melde dich erneut an oder öffne es in deinem Browser."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access to this media was denied. Sign in again or open it in your browser."
+          }
+        }
+      }
+    },
+    "lectureMediaInvalidDocument" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses PDF konnte nicht geöffnet werden. Du kannst die Datei in eine andere App exportieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This PDF could not be opened. You can export the file to another app."
+          }
+        }
+      }
+    },
+    "lectureMediaInvalidLink" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Medienlink ist ungültig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This media link is invalid."
+          }
+        }
+      }
+    },
+    "lectureMediaLoadFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Medium konnte nicht geladen werden. Versuche es erneut oder öffne es in deinem Browser."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The media could not be loaded. Try again or open it in your browser."
+          }
+        }
+      }
+    },
+    "lectureMediaPlaybackFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Medium konnte nicht abgespielt werden. Versuche es erneut oder öffne es in deinem Browser."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This media could not be played. Try again or open it in your browser."
+          }
+        }
+      }
+    },
+    "lectureMediaSessionChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Sitzung hat sich geändert oder ist abgelaufen. Schließe dieses Medium und melde dich erneut an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your session changed or expired. Close this media and sign in again."
           }
         }
       }
@@ -1000,6 +1218,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Could not update Lecture Unit"
+          }
+        }
+      }
+    },
+    "lectureUntitled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekannt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown"
           }
         }
       }
@@ -1378,6 +1613,40 @@
         }
       }
     },
+    "pdfCouldNotBeOpened" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das PDF konnte nicht geöffnet werden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF could not be opened"
+          }
+        }
+      }
+    },
+    "pdfCouldNotBeOpenedDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportiere die Datei, um es mit einer anderen App zu versuchen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export the file to try another app."
+          }
+        }
+      }
+    },
     "pdfOpening" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1429,6 +1698,23 @@
         }
       }
     },
+    "pdfPageValue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of %lld"
+          }
+        }
+      }
+    },
     "pdfPositionNotRestored" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1442,6 +1728,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reading position could not be restored"
+          }
+        }
+      }
+    },
+    "pdfSlideUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die verlinkte Folie ist nicht verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referenced slide is unavailable"
+          }
+        }
+      }
+    },
+    "pdfSlideUnavailableDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Folie ist im verfügbaren PDF nicht enthalten. Exportiere die Datei oder gehe zurück zur Vorlesung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This slide is not present in the available PDF. Export the file or return to the lecture."
           }
         }
       }
@@ -1803,19 +2123,19 @@
         }
       }
     },
-    "review.attemptNumber" : {
+    "review.attemptOrdinal" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Versuch"
+            "value" : "Versuch %lld"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attempt"
+            "value" : "Attempt %lld"
           }
         }
       }
@@ -1854,19 +2174,19 @@
         }
       }
     },
-    "review.codeIssues" : {
+    "review.codeIssueCount" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Code-Issues"
+            "value" : "%@ Code-Issues"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "code issues"
+            "value" : "%@ code issues"
           }
         }
       }
@@ -2296,19 +2616,36 @@
         }
       }
     },
-    "review.points" : {
+    "review.pointsOfMaximum" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Punkte"
+            "value" : "%@ / %@ Punkte"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "points"
+            "value" : "%@ / %@ points"
+          }
+        }
+      }
+    },
+    "review.pointsValue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Punkte"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ points"
           }
         }
       }
@@ -2649,6 +2986,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tests"
+          }
+        }
+      }
+    },
+    "review.testsPassed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / %lld Tests"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / %lld Tests"
           }
         }
       }

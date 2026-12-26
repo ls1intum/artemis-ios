@@ -187,6 +187,23 @@
           }
         }
       }
+    },
+    "widgetSelectedCourse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgewählter Kurs"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected Course"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

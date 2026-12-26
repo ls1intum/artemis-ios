@@ -99,7 +99,7 @@ struct LectureMediaPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.background)
-        .navigationTitle(viewModel.targetPresentation?.unit.baseUnit.name ?? viewModel.lecture.value?.title ?? "Lecture")
+        .navigationTitle(viewModel.targetPresentation?.unit.baseUnit.name ?? viewModel.lecture.value?.title ?? String(localized: .lecture))
         .navigationBarTitleDisplayMode(.inline)
         .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
         .task {

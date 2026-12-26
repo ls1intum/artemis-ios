@@ -229,7 +229,7 @@ struct ExerciseListSection: View {
 
     var body: some View {
         DisclosureGroup(
-            "\(exerciseGroup.type.description) (^[\(exerciseGroup.exercises.count) \(String(localized: .exercise))](inflect:true))",
+            "\(exerciseGroup.type.description) (\(String(localized: .exerciseGroupCount(exerciseGroup.exercises.count))))",
             isExpanded: $isExpanded
         ) {
             ForEach(exerciseGroup.weeklyExercises) { exercise in
@@ -275,7 +275,7 @@ private struct WeeklyExerciseId: Identifiable, Hashable {
 
     var description: String {
         guard let startOfWeek, let endOfWeek else {
-            return "No date associated"
+            return String(localized: .noDateAssociated)
         }
         return "\(startOfWeek.dateOnly) - \(endOfWeek.dateOnly)"
     }

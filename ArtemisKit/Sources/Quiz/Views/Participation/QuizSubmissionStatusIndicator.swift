@@ -13,10 +13,10 @@ struct QuizSubmissionStatusIndicator: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("\(String(localized: .question)) \(viewModel.selectedQuestion + 1)/\(viewModel.questionCount)")
+            Text(String(localized: .quizQuestionOfCount(viewModel.selectedQuestion + 1, viewModel.questionCount)))
                 .fixedSize()
             if viewModel.isLiveQuiz && !viewModel.hasSubmitted {
-                Text("\(String(localized: .status)): \(viewModel.savedResults || viewModel.submissionSuccessful == true ? String(localized: .saved) : String(localized: .unsaved))")
+                Text(viewModel.savedResults || viewModel.submissionSuccessful == true ? .quizStatusSaved : .quizStatusUnsaved)
                     .font(.footnote)
                     .fixedSize()
             }

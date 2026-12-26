@@ -483,7 +483,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ligen und Punkte"
+            "value" : "Ligen und Ranglisten"
           }
         },
         "en" : {
@@ -647,23 +647,6 @@
         }
       }
     },
-    "question" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frage"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Question"
-          }
-        }
-      }
-    },
     "questionTypeNotSupported" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -677,6 +660,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Question type %@ not supported."
+          }
+        }
+      }
+    },
+    "quizBatchJoinFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Gruppe konnte nicht beigetreten werden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not join batch"
+          }
+        }
+      }
+    },
+    "quizExplanationText" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erklärung: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explanation: %@"
+          }
+        }
+      }
+    },
+    "quizQuestionOfCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frage %lld/%lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Question %lld/%lld"
+          }
+        }
+      }
+    },
+    "quizSolutionValue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lösung: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solution: %@"
+          }
+        }
+      }
+    },
+    "quizStatusSaved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status: Gespeichert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status: Saved"
+          }
+        }
+      }
+    },
+    "quizStatusUnsaved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status: Nicht gespeichert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status: Unsaved"
           }
         }
       }
@@ -745,23 +830,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retry"
-          }
-        }
-      }
-    },
-    "saved" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gespeichert"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saved"
           }
         }
       }
@@ -864,23 +932,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start Training"
-          }
-        }
-      }
-    },
-    "status" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Status"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Status"
           }
         }
       }
@@ -1459,23 +1510,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unknown Quiz Type"
-          }
-        }
-      }
-    },
-    "unsaved" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicht gespeichert"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unsaved"
           }
         }
       }

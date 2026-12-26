@@ -18,7 +18,7 @@ Text(String(localized: .membersLabel(memberCount))) // with an argument
 .accessibilityLabel(String(localized: .membersLabel(memberCount)))
 ```
 
-A module that needs strings only needs a catalog in its `Resources` folder. SwiftPM processes it, `defaultLocalization: "en"` in `ArtemisKit/Package.swift` makes English the development language, and the module reads its own table through its own bundle, also when the module runs inside the notification or widget extension. There is no plugin and no extra dependency. iOS uses German only in an app or extension that declares it, so `CFBundleLocalizations` in the `Info.plist` of the app and of both extensions lists `en` and `de`.
+A module that needs strings only needs a catalog in its `Resources` folder. SwiftPM processes it, `defaultLocalization: "en"` in `ArtemisKit/Package.swift` makes English the development language, and the module reads its own table through its own bundle, also when the module runs inside the notification or widget extension. There is no plugin and no extra dependency. `ArtemisWidgetExtension` has its own catalog for the name and the description of the widget and for the titles of its App Intents. App Intents accepts no generated symbols, so these titles are the only literal keys: `LocalizedStringResource("calendarIntentTitle", defaultValue: "Select course")`. iOS uses German only in an app or extension that declares it, so `CFBundleLocalizations` in the `Info.plist` of the app and of both extensions lists `en` and `de`.
 
 ## Rules
 

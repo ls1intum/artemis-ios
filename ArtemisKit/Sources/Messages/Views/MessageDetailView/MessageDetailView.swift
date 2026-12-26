@@ -162,7 +162,7 @@ private extension MessageDetailView {
             Divider()
             HStack {
                 let replies = (message.value as? Message)?.answers?.count ?? 0
-                Text("^[\(replies) \(String(localized: .replies))](inflect:true)")
+                Text(String(localized: .threadReplyCount(replies)))
                     .foregroundStyle(.secondary)
                     .padding(.top, .s)
 
