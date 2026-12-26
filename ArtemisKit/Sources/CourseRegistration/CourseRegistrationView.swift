@@ -74,8 +74,7 @@ private struct CourseRegistrationListCell: View {
                 .font(.title2)
 
             if let description = course.description {
-                Text(description)
-                    .font(.caption)
+                ArtemisMarkdownView(string: description)
             }
 
             HStack {
