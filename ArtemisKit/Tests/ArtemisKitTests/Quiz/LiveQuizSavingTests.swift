@@ -137,6 +137,40 @@ final class LiveQuizSavingTests: XCTestCase {
         XCTAssertEqual(service.requests.map(\.submit), [false, false])
         XCTAssertTrue(try XCTUnwrap(viewModel.submissionSuccessful))
     }
+
+    func testClosingTheQuizEndsItsTimersAndReleasesIt() async {
+        var viewModel: QuizParticipationViewModel? = QuizParticipationViewModel(
+            exercise: QuizExercise(id: 5), courseId: 3, quizService: service) { _ in AsyncStream { _ in } }
+        weak let released = viewModel
+        viewModel?.registerSubmit(at: .distantFuture)
+        viewModel?.startAutoSave()
+        let timer = viewModel?.autoSaveTimer
+        // The task that waits for the solutions has to run before it can hold the view model.
+        await Task.yield()
+
+        await viewModel?.close()
+        XCTAssertNil(viewModel?.autoSaveTimer)
+        XCTAssertNil(viewModel?.autoSubmitTimer)
+        viewModel = nil
+        for _ in 0..<100 where released != nil {
+            await Task.yield()
+        }
+
+        XCTAssertEqual(timer?.isValid, false)
+        XCTAssertNil(released)
+        XCTAssertTrue(service.requests.isEmpty)
+    }
+
+    func testClosingTheQuizSavesUnsavedChangesOnce() async {
+        service.responses = [.failure(error: UserFacingError(title: "offline"))]
+        let viewModel = makeViewModel()
+        viewModel.saveAnswer(answer("draft"))
+
+        await viewModel.close()
+
+        XCTAssertEqual(service.requests, [.init(submit: false, answers: [answer("draft")])])
+        XCTAssertNil(viewModel.autoSaveTimer, "A failed save must not start the timer of a closed quiz")
+    }
 }
 
 private extension LiveQuizSavingTests {
