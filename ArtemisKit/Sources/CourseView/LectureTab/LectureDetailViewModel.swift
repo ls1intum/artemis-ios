@@ -33,6 +33,8 @@ class LectureDetailViewModel: BaseViewModel {
     var studentVersions: [Int: String] = [:]
     var course: DataState<CourseForOverviewDTO> = .loading
     var channel: DataState<Channel> = .loading
+    /// What the server accepted since the lecture was loaded, by the identifier of the unit.
+    private var acceptedCompletions: [Int64: Bool] = [:]
 
     private let mediaSession = LectureMediaSession.capture()
     @ObservationIgnored private var lectureGeneration = LectureMediaLoadGeneration()
@@ -84,6 +86,15 @@ class LectureDetailViewModel: BaseViewModel {
 
     var shouldShowDownloadCompletePDFButton: Bool {
         !visibleLectureUnitsWithPDF.isEmpty
+    }
+
+    func showsOverview(of lecture: Lecture, offersIris: Bool) -> Bool {
+        offersIris || lecture.startDate != nil || lecture.description != nil || channel.value != nil
+    }
+
+    func isCompleted(unitId: Int64) -> Bool {
+        let loaded = lecture.value?.lectureUnits?.first { $0.id == unitId }?.baseUnit.completed
+        return acceptedCompletions[unitId] ?? loaded ?? false
     }
 
     func configureTarget(_ target: LectureMediaTarget?) {
@@ -152,8 +163,15 @@ class LectureDetailViewModel: BaseViewModel {
         case .done(let details):
             studentVersions = details.studentVersions
             lecture = .done(response: details.lecture)
+            acceptedCompletions = [:]
             resolvePendingTarget(in: details)
-        case .failure(let error): lecture = .failure(error: error)
+        case .failure(let error):
+            // A failed refresh keeps the lecture that is already on screen.
+            guard lecture.value == nil else {
+                presentError(userFacingError: error)
+                return
+            }
+            lecture = .failure(error: error)
         case .loading: lecture = .loading
         }
     }
@@ -179,56 +197,26 @@ class LectureDetailViewModel: BaseViewModel {
         guard !completionStarted, let unit = targetPresentation?.unit,
               !(unit.baseUnit.completed ?? false), unit.baseUnit.visibleToStudents ?? false, isCurrent else { return }
         completionStarted = true
-        Task { _ = await updateLectureUnitCompletion(lectureUnit: unit, completed: true) }
+        Task { await updateLectureUnitCompletion(lectureUnit: unit, completed: true) }
     }
 
-    func updateLectureUnitCompletion(lectureUnit: LectureUnit, completed: Bool) async -> LectureUnit {
-        guard isCurrent else { return lectureUnit }
+    func updateLectureUnitCompletion(lectureUnit: LectureUnit, completed: Bool) async {
+        guard isCurrent else { return }
         let result = await lectureService.updateLectureUnitCompletion(
             lectureId: lectureId,
             lectureUnitId: lectureUnit.id,
             completed: completed
         )
-        guard isCurrent else { return lectureUnit }
+        guard isCurrent else { return }
         switch result {
         case .failure(let error):
             presentError(userFacingError: UserFacingError(title: error.localizedDescription))
-            return lectureUnit
         case .loading, .notStarted:
-            return lectureUnit
+            break
         case .success:
-            var newLectureUnit: LectureUnit?
-            switch lectureUnit {
-            case .attachmentVideo(let lectureUnit):
-                var newBaseLectureUnit = lectureUnit
-                newBaseLectureUnit.completed = completed
-                newLectureUnit = LectureUnit(lectureUnit: newBaseLectureUnit)
-            case .exercise(let lectureUnit):
-                var newBaseLectureUnit = lectureUnit
-                newBaseLectureUnit.completed = completed
-                newLectureUnit = LectureUnit(lectureUnit: newBaseLectureUnit)
-            case .text(let lectureUnit):
-                var newBaseLectureUnit = lectureUnit
-                newBaseLectureUnit.completed = completed
-                newLectureUnit = LectureUnit(lectureUnit: newBaseLectureUnit)
-            case .online(let lectureUnit):
-                var newBaseLectureUnit = lectureUnit
-                newBaseLectureUnit.completed = completed
-                newLectureUnit = LectureUnit(lectureUnit: newBaseLectureUnit)
-            case .unknown(let lectureUnit):
-                var newBaseLectureUnit = lectureUnit
-                newBaseLectureUnit.completed = completed
-                newLectureUnit = LectureUnit(lectureUnit: newBaseLectureUnit)
-            }
-
-            guard let newLectureUnit else {
-                presentError(userFacingError: UserFacingError(title: String(localized: .lectureUnitUpdateFailed)))
-                return lectureUnit
-            }
-
+            acceptedCompletions[lectureUnit.id] = completed
             NotificationCenter.default.post(name: .lectureUnitCompletionDidChange, object: nil,
                                             userInfo: ["courseId": courseId, "lectureId": lectureId])
-            return newLectureUnit
         }
     }
 }

@@ -142,6 +142,8 @@ private final class RecoveryLectureService: LectureService {
     @MainActor
     func getAttachmentFile(link: String, name: String?) async -> DataState<LectureAttachmentFile> { .failure(error: UserFacingError(title: "unused")) }
     @MainActor
+    func getVideoStream(lectureUnitId: Int64) async -> DataState<URL> { .failure(error: UserFacingError(title: "unused")) }
+    @MainActor
     func updateLectureUnitCompletion(lectureId: Int, lectureUnitId: Int64, completed: Bool) async -> NetworkResponse {
         if delaysCompletion { return await withCheckedContinuation { completion = $0 } }
         if failsCompletion { return .failure(error: UserFacingError(title: "Offline")) }

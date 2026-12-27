@@ -19,6 +19,9 @@ protocol LectureService: Sendable {
     func getLecturesWithSlides(courseId: Int) async -> DataState<[LectureMediaDetails]>
     func getLectureDetails(lectureId: Int) async -> DataState<LectureMediaDetails>
     func getAttachmentFile(link: String, name: String?) async -> DataState<LectureAttachmentFile>
+    /// The stream of a video that the server can resolve, which is the case for TUM Live. Its address is signed and
+    /// expires, so it must neither be stored nor logged.
+    func getVideoStream(lectureUnitId: Int64) async -> DataState<URL>
     func updateLectureUnitCompletion(lectureId: Int, lectureUnitId: Int64, completed: Bool) async -> NetworkResponse
     func getAssociatedChannel(for lectureId: Int, in courseId: Int) async -> DataState<Channel>
 }
