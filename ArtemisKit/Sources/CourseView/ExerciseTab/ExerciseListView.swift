@@ -89,17 +89,14 @@ struct ExerciseListView: View {
         } detail: {
             NavigationStack(path: Bindable(navController).tabPath) {
                 Group {
-                    if let path = navController.selectedPath as? ExercisePath {
-                        Group {
-                            if let course = path.coursePath.course,
-                               let exercise = path.exercise {
-                                ExerciseDetailView(course: course, exercise: exercise, participationDidChange: refreshExercises)
-                            } else {
-                                ExerciseDetailView(courseId: path.coursePath.id, exerciseId: path.id,
-                                                   participationDidChange: refreshExercises)
-                            }
+                    if let path = selectedExercise.wrappedValue {
+                        if let course = path.coursePath.course,
+                           let exercise = path.exercise {
+                            ExerciseDetailView(course: course, exercise: exercise, participationDidChange: refreshExercises)
+                        } else {
+                            ExerciseDetailView(courseId: path.coursePath.id, exerciseId: path.id,
+                                               participationDidChange: refreshExercises)
                         }
-                        .id(path.id)
                     } else {
                         SelectDetailView()
                     }
@@ -115,6 +112,9 @@ struct ExerciseListView: View {
                     }
                 }
             }
+            // The identity belongs to the stack, not to its root. An iPhone keeps the stack of the last exercise while the
+            // list is shown. A new root in that stack disappears while it is opened, which cancels what it loads.
+            .id(selectedExercise.wrappedValue?.id)
         }
     }
 }
