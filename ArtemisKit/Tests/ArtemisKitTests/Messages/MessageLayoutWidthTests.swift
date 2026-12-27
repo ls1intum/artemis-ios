@@ -52,7 +52,10 @@ final class MessageLayoutWidthTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(composerFrame.minX, 0, "composer", file: file, line: line)
         XCTAssertLessThanOrEqual(composerFrame.maxX, Self.screen.width, "composer", file: file, line: line)
         XCTAssertEqual(messages.convert(messages.bounds, to: window).width, Self.screen.width, "messages", file: file, line: line)
-        XCTAssertEqual(messages.contentSize.width, Self.screen.width, "content of the messages", file: file, line: line)
+        // An iPhone Duo keeps the content away from one side.
+        let insets = window.safeAreaInsets
+        XCTAssertEqual(messages.contentSize.width, Self.screen.width - insets.left - insets.right, "content of the messages",
+                       file: file, line: line)
     }
 
     private func first<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
