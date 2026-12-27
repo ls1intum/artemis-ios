@@ -14,6 +14,7 @@ import Notifications
 import Observation
 import SharedModels
 import SharedServices
+import SwiftUI
 import SwiftyBeaver
 import UserStore
 
@@ -50,7 +51,20 @@ class ConversationViewModel: BaseViewModel {
 
     var forwardedSourcePosts: [ForwardedMessagesGroupDTO] = []
 
+    /// Whether the reload after the last reconnect succeeded. The connection status bar offers a retry when it failed.
+    var dataStatus = ConversationDataStatus.upToDate {
+        didSet {
+            // Announced here rather than by the bars, so that a conversation and its open thread, which share this
+            // view model, announce it once, and a bar that returns after "Connecting…" does not announce it again.
+            if dataStatus == .outdated, oldValue != .outdated {
+                AccessibilityNotification.Announcement(String(localized: .connectionStatusOutdated)).post()
+            }
+        }
+    }
+
     var offlineMessages: [ConversationOfflineMessageModel] = []
+    /// The queued replies of the threads shown with this model, by post.
+    var offlineAnswers: [Int64: [MessageOfflineAnswerModel]] = [:]
 
     var filter: MessageRequestFilter = .init() {
         didSet {
@@ -93,6 +107,10 @@ class ConversationViewModel: BaseViewModel {
     /// How many changes of this conversation the server has announced. A conversation compares equal across role
     /// changes and new or removed members, so the info sheet loads its members again when this count changes.
     var membershipRevision = 0
+    /// The running reconcile of `requestReconcile`. `nil` while none runs.
+    @ObservationIgnored var reconcileTask: Task<Void, Never>?
+    /// Whether another reconcile has to run, because the websocket reconnected or the user retried meanwhile.
+    @ObservationIgnored var isReconcileRequested = false
     /// The websocket messages that arrived while a reconcile is loading. `nil` while none is running.
     @ObservationIgnored var missedEventsDuringReconcile: [MessageWebsocketDTO]?
     /// The read of a new message that the user saw while reading this conversation, until it is sent.
@@ -111,6 +129,11 @@ class ConversationViewModel: BaseViewModel {
     let currentUserId: @MainActor () -> Int64?
     /// Whether this model tells the server about messages the user saw. The helper model of a thread view does not.
     let readsVisibleMessages: Bool
+    private let injectedQueuedMessageService: QueuedMessageService?
+    /// Sends the queued messages. Read when needed, so a model that never queues does not create the sender.
+    var queuedMessageService: QueuedMessageService {
+        injectedQueuedMessageService ?? QueuedMessageServiceFactory.shared
+    }
 
     init(
         course: CourseForOverviewDTO,
@@ -119,6 +142,7 @@ class ConversationViewModel: BaseViewModel {
         messagesService: MessagesService = MessagesServiceFactory.shared,
         userSession: UserSession = UserSessionFactory.shared,
         loginSession: MessagesLoginSession? = nil,
+        queuedMessageService: QueuedMessageService? = nil,
         defaultFilter: MessageRequestFilter = .init(),
         skipLoadingData: Bool = false, // Used in case we don't need the Conversation itself (Thread view)
         isReading: @escaping @MainActor (Int64) -> Bool = { DeeplinkHandler.shared.isReading(conversationId: $0) },
@@ -138,6 +162,7 @@ class ConversationViewModel: BaseViewModel {
         self.isReading = isReading
         self.currentUserId = currentUserId ?? { userSession.user?.id }
         self.readsVisibleMessages = readsVisibleMessages ?? !skipLoadingData
+        self.injectedQueuedMessageService = queuedMessageService
 
         super.init()
 
@@ -147,6 +172,11 @@ class ConversationViewModel: BaseViewModel {
             listenForOwnMessages()
         }
         fetchOfflineMessages()
+        // Observed synchronously, so a sent message leaves the lists before a view can show its removed model.
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(queuedMessagesDidChange),
+                                               name: .queuedMessagesDidChange,
+                                               object: nil)
 
         if skipLoadingData {
             return
@@ -170,6 +200,7 @@ class ConversationViewModel: BaseViewModel {
         ownMessageTask?.cancel()
         reconnectTask?.cancel()
         membershipTask?.cancel()
+        reconcileTask?.cancel()
     }
 
     /// Applies the messages of this conversation that arrive on `messages` until the stream ends.
@@ -209,6 +240,20 @@ extension ConversationViewModel {
             messagesService: messagesService,
             userSession: userSession,
             loginSession: loginSession)
+    }
+
+    /// Loads the queued replies of the thread of `postId`, which the thread then shows.
+    func fetchOfflineAnswers(of postId: Int64) {
+        guard let host = userSession.institution?.baseURL?.host() else {
+            log.verbose("Host is nil")
+            return
+        }
+        do {
+            offlineAnswers[postId] = try messagesRepository.fetchMessageOfflineAnswers(
+                host: host, courseId: course.id, conversationId: Int(conversation.id), messageId: Int(postId))
+        } catch {
+            log.error(error)
+        }
     }
 
     // MARK: Load
@@ -296,76 +341,10 @@ private extension ConversationViewModel {
         }
     }
 
-    // MARK: Receive message
-
-    func onMessageReceived(messageWebsocketDTO: MessageWebsocketDTO, loadingForwardedMessages: Bool = true) {
-        // Guard message corresponds to conversation
-        guard messageWebsocketDTO.post.conversation?.id == conversation.id else {
-            return
-        }
-        missedEventsDuringReconcile?.append(messageWebsocketDTO)
-        switch messageWebsocketDTO.action {
-        case .create:
-            handle(new: messageWebsocketDTO.post, loadingForwardedMessages: loadingForwardedMessages)
-        case .update:
-            handle(update: messageWebsocketDTO.post)
-        case .delete:
-            handle(delete: messageWebsocketDTO.post)
-        default:
-            return
-        }
-    }
-
-    func handle(new message: Message, loadingForwardedMessages: Bool = true) {
-        // Only insert message if it matches current filter
-        guard filter.messageMatchesSelectedFilter(message) else {
-            return
-        }
-        shouldScrollToId = message.id.description
-        let (inserted, _) = messages.insert(.message(message))
-        if inserted {
-            diff += 1
-        }
-        guard loadingForwardedMessages else {
-            return
-        }
-        Task {
-            await loadForwardedMessages()
-        }
-    }
-
-    func handle(update message: Message) {
-        shouldScrollToId = nil
-        if messages.contains(.of(id: message.id)) {
-            let oldMessage = messages.first { $0.id == message.id }
-
-            // We do not get `authorRole` via websockets, thus we need to manually keep it
-            var newMessage = message
-            newMessage.authorRole = newMessage.authorRole ?? oldMessage?.rawValue.authorRole
-            // Same for answers
-            newMessage.answers = newMessage.answers?.map { answer in
-                var newAnswer = answer
-                let oldAnswer = oldMessage?.rawValue.answers?.first { $0.id == answer.id }
-                newAnswer.authorRole = newAnswer.authorRole ?? oldAnswer?.authorRole
-                return newAnswer
-            }
-
-            // If message no longer matches filter, remove it
-            if !filter.messageMatchesSelectedFilter(newMessage) {
-                handle(delete: message)
-                return
-            }
-
-            messages.update(with: .message(newMessage))
-        }
-    }
-
-    func handle(delete message: Message) {
-        shouldScrollToId = nil
-        let equal = messages.remove(.message(message))
-        if equal != nil {
-            diff -= 1
-        }
+    @objc
+    private func queuedMessagesDidChange(notification: Foundation.Notification) {
+        fetchOfflineMessages()
+        offlineAnswers.keys.forEach(fetchOfflineAnswers(of:))
     }
 
     // Change favorites

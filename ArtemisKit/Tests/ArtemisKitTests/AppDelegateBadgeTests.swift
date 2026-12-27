@@ -15,6 +15,7 @@ final class AppDelegateBadgeTests: XCTestCase {
         ])
         let delegate = AppDelegate()
         delegate.notificationBadge = NotificationBadge(notifications: notifications)
+        delegate.continueQueuedMessageSendingInBackground = {}
 
         delegate.applicationDidEnterBackground(UIApplication.shared)
 

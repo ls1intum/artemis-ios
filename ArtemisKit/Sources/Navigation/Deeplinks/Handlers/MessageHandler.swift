@@ -45,12 +45,9 @@ struct MessageHandler: Deeplink {
             var conversation = Channel(id: conversationId)
             conversation.name = conversationName
 
-            navigationController.goToCourseConversation(courseId: courseId, conversationId: conversationId)
-
-            let threadPath = ThreadPath(postId: threadId,
-                                        conversation: .channel(conversation: conversation),
-                                        coursePath: .init(id: courseId))
-            navigationController.tabPath.append(threadPath)
+            navigationController.goToCourseConversation(thread: ThreadPath(postId: threadId,
+                                                                           conversation: .channel(conversation: conversation),
+                                                                           coursePath: .init(id: courseId)))
         } else {
             navigationController.goToCourseConversation(courseId: courseId, conversationId: conversationId)
         }

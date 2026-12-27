@@ -312,12 +312,17 @@ func makeDraftViewModel(
     sendMessageWithResult: ((String) async -> Bool)? = nil,
     didEditMessage: ((BaseMessage) -> Void)? = nil
 ) -> SendMessageViewModel {
-    var delegate: SendMessageViewModelDelegate
-    if let sendMessageWithResult {
-        delegate = SendMessageViewModelDelegate(presentError: presentError, sendMessageWithResult: sendMessageWithResult)
-    } else {
-        delegate = SendMessageViewModelDelegate(presentError: presentError, sendMessage: sendMessage)
+    // A reply is queued; the queue accepts it when the stub answers its request with success, and a failure is
+    // presented like the conversation presents a reply it could not queue.
+    let queueAnswer: (String, Message) async -> Bool = { text, message in
+        let result = await messagesService.sendAnswerMessage(for: courseId, message: message, content: text)
+        if case .failure(let error) = result { presentError(UserFacingError(title: error.localizedDescription)) }
+        return if case .success = result { true } else { false }
     }
+    let sendMessageWithResult = sendMessageWithResult ?? { await sendMessage($0); return true }
+    var delegate = SendMessageViewModelDelegate(presentError: presentError,
+                                                sendMessageWithResult: sendMessageWithResult,
+                                                queueAnswer: queueAnswer)
     delegate.didEditMessage = didEditMessage
     return SendMessageViewModel(
         course: CourseForOverviewDTO(course: Course(id: courseId, courseInformationSharingConfiguration: .communicationAndMessaging)),

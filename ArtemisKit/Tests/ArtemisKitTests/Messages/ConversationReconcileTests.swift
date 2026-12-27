@@ -143,7 +143,7 @@ final class ConversationReconcileTests: XCTestCase {
         let load = Task { await model.loadMessages() }
         for await _ in loadStarted.prefix(1) {}
         await reconcileGate.open(with: .done(response: [message(id: 1)]))
-        await reconcile.value
+        _ = await reconcile.value
         await loadGate.open(with: .done(response: [message(id: 1), message(id: 2)]))
         await load.value
 
@@ -200,7 +200,7 @@ final class ConversationReconcileTests: XCTestCase {
         for await _ in started.prefix(1) {}
         await deliver(.init(post: message(id: 3), action: .create, notification: nil), to: model)
         await gate.open(with: .done(response: [forwarding]))
-        await reconcile.value
+        _ = await reconcile.value
         // A replayed message must not load the forwarded previews with an error alert of its own.
         await fulfillment(of: [errorShown], timeout: 1)
 
@@ -229,7 +229,7 @@ final class ConversationReconcileTests: XCTestCase {
         for await _ in started.prefix(1) {}
         await deliver(.init(post: message(id: 2), action: .delete, notification: nil), to: model)
         await gate.open(with: .done(response: [message(id: 1), message(id: 2)]))
-        await reconcile.value
+        _ = await reconcile.value
 
         XCTAssertEqual(ids(of: model), [1])
     }
@@ -244,7 +244,7 @@ final class ConversationReconcileTests: XCTestCase {
         for await _ in started.prefix(1) {}
         await deliver(.init(post: message(id: 3), action: .create, notification: nil), to: model)
         await gate.open(with: .done(response: [message(id: 1)]))
-        await reconcile.value
+        _ = await reconcile.value
 
         XCTAssertEqual(ids(of: model), [1, 3])
     }
@@ -259,7 +259,7 @@ final class ConversationReconcileTests: XCTestCase {
         for await _ in started.prefix(1) {}
         model.filter.selectedFilter = try XCTUnwrap(model.filter.filters.first?.name)
         await gate.open(with: .done(response: [message(id: 1)]))
-        await reconcile.value
+        _ = await reconcile.value
 
         XCTAssertEqual(ids(of: model), [1, 2])
     }
@@ -281,7 +281,7 @@ final class ConversationReconcileTests: XCTestCase {
         for await _ in started.prefix(1) {}
         await model.loadEarlierMessages()
         await gate.open(with: .done(response: [message(id: 1)]))
-        await reconcile.value
+        _ = await reconcile.value
 
         let requested = await recorder.pages
         XCTAssertEqual(requested, [0])
@@ -297,6 +297,8 @@ final class ConversationReconcileTests: XCTestCase {
         continuation.yield(.connected)
         continuation.finish()
         await model.reconnectTask?.value
+        // The listener only requests the reconcile, which runs in a task of its own.
+        await model.reconcileTask?.value
 
         XCTAssertEqual(ids(of: model), [1])
     }

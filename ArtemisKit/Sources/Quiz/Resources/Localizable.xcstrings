@@ -166,6 +166,28 @@
         }
       }
     },
+    "joinQuizFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The quiz could not be joined. Please try again."
+          }
+        }
+      }
+    },
+    "joinQuizWithPasswordFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The quiz could not be joined. Check the password and your connection, then try again."
+          }
+        }
+      }
+    },
     "leaderboard" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -503,6 +525,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Score: %@"
+          }
+        }
+      }
+    },
+    "serverTimeUnreadable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The time of the server could not be read."
           }
         }
       }

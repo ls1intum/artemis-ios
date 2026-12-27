@@ -8,7 +8,8 @@ import Network
 /// `@unchecked Sendable` because every access happens on the main queue: the listener and its connections run there, and the
 /// proxy is started and stopped on the main actor.
 final class LectureMediaProxy: @unchecked Sendable {
-    private let policy: LectureMediaRequestPolicy
+    /// Asked for every fetch, because the token is renewed while a video stays open.
+    private let policy: @Sendable () -> LectureMediaRequestPolicy
     private let isCurrent: @Sendable () -> Bool
     private let nonce = UUID().uuidString
     private var listener: NWListener?
@@ -18,7 +19,7 @@ final class LectureMediaProxy: @unchecked Sendable {
     private var connections: [UUID: NWConnection] = [:]
     private var fetches: [UUID: Fetch] = [:]
 
-    init(policy: LectureMediaRequestPolicy, isCurrent: @escaping @Sendable () -> Bool) {
+    init(policy: @autoclosure @escaping @Sendable () -> LectureMediaRequestPolicy, isCurrent: @escaping @Sendable () -> Bool) {
         self.policy = policy
         self.isCurrent = isCurrent
     }
@@ -135,7 +136,7 @@ final class LectureMediaProxy: @unchecked Sendable {
         let identifier = String(request[1].dropFirst(nonce.count + 2))
         guard registry.acquire(identifier) != nil else { reject(connection, id: id, status: 404); return }
         leases[id] = identifier
-        let fetch = Fetch(source: resource.url, role: resource.role, method: String(request[0]), range: range, policy: policy,
+        let fetch = Fetch(source: resource.url, role: resource.role, method: String(request[0]), range: range, policy: policy(),
                           connection: connection, isCurrent: isCurrent, rewrite: { [weak self] value, base in
             guard let self else { throw CancellationError() }
             return try self.registry.rewrite(value, relativeTo: base, owner: identifier, localURL: self.localURL)

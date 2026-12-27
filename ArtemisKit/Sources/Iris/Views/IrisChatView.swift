@@ -84,6 +84,10 @@ struct IrisChatView: View {
                                             .id("disclaimer")
                                     }
                                 }
+                                // Before the reserve is added, which is empty and nothing to scroll to.
+                                .onHiddenContentBelow { isHidden in
+                                    withAnimation(.easeInOut(duration: 0.2)) { showScrollToBottom = isHidden }
+                                }
                                 .frame(minHeight: reservesResponseSpace ? viewportHeight : nil,
                                        alignment: .top)
                                 .id("activeTurn")
@@ -96,14 +100,6 @@ struct IrisChatView: View {
                         $0.containerSize.height
                     } action: { _, height in
                         viewportHeight = height
-                    }
-                    .onScrollGeometryChange(for: Bool.self) { geometry in
-                        let distanceFromBottom = geometry.contentSize.height
-                            - geometry.contentOffset.y
-                            - geometry.containerSize.height
-                        return distanceFromBottom > 120
-                    } action: { _, isAway in
-                        withAnimation(.easeInOut(duration: 0.2)) { showScrollToBottom = isAway }
                     }
                     .onChange(of: messages.count) {
                         guard let last = messages.last, last.sender == .user else { return }
@@ -215,7 +211,7 @@ struct IrisChatView: View {
             // reaches the live stream. Re-fetch the persisted messages on return to
             // the foreground to catch up (upsert dedupes against the live stream).
             if newPhase == .active {
-                Task { await viewModel.refreshMessages() }
+                Task { await viewModel.loadMessages() }
             }
         }
         .onChange(of: viewModel.sessionTitle) { _, newTitle in

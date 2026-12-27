@@ -36,6 +36,7 @@ private final class Removals {
 @Observable
 private final class SessionStub: RootViewModelSession {
     var isLoggedIn = true
+    let sessionID: UUID? = UUID()
     var user: Account?
     var notificationSetupError: UserFacingError?
 

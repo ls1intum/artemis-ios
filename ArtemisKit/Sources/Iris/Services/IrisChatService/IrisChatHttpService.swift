@@ -6,6 +6,7 @@
 //
 
 import Common
+import SharedModels
 
 protocol IrisChatHttpService: Sendable {
     func getCurrentOrCreateSession(mode: IrisChatMode, entityId: Int) async -> DataState<IrisSession>
@@ -19,6 +20,7 @@ protocol IrisChatHttpService: Sendable {
     func deleteAllSessions() async -> NetworkResponse
     func deleteSession(sessionId: Int) async -> NetworkResponse
 
+    func getMaterialVersion(unitId: Int) async -> DataState<DTO.LectureUnitMaterialVersions>
     func getMessages(sessionId: Int) async -> DataState<[IrisMessageResponseDTO]>
     func sendMessage(sessionId: Int, request: IrisMessageRequestDTO) async -> DataState<IrisMessageResponseDTO>
     func resendMessage(sessionId: Int, messageId: Int) async -> DataState<IrisMessageResponseDTO>

@@ -96,7 +96,7 @@ final class IrisPointOutAndQuizTests: XCTestCase {
         service.messages = .done(response: [try decode(userMessage(id: 1)),
                                             try decode(commandMessage(parameters: #"{"lectureUnitId": 42, "page": 3}"#)),
                                             try decode(textMessage(id: 3))])
-        await viewModel.refreshMessages()
+        await viewModel.loadMessages()
 
         XCTAssertFalse(viewModel.isAwaitingResponse)
     }

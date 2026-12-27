@@ -24,12 +24,17 @@ public struct RootView: View {
 
     public var body: some View {
         Group {
-            if viewModel.isLoading {
+            switch viewModel.launchState {
+            case .checking, .signingOut:
                 Image("Artemis-Logo", bundle: .module)
                     .resizable()
                     .scaledToFit()
                     .frame(width: .extraLargeImage)
-            } else {
+            case .failed:
+                LaunchFailureView(signOutError: viewModel.signOutError,
+                                  retry: viewModel.retryAccountCheck,
+                                  signOut: viewModel.signOut)
+            case .finished:
                 if viewModel.isLoggedIn {
                     if viewModel.didSetupNotifications {
                         contentView
@@ -65,7 +70,7 @@ public struct RootView: View {
         .modifier(ForceAppUpdateViewModifier(updateRequirement: $viewModel.updateRequirement))
         .onChange(of: scenePhase) {
             if scenePhase == .active {
-                Task { await viewModel.checkFeaturesAndUpdates() }
+                viewModel.sceneDidBecomeActive()
             }
         }
     }
@@ -79,6 +84,7 @@ extension RootView {
             }
             .fullScreenCover(item: Bindable(navigationController).selectedCourse) { coursePath in
                 CoursePathView(path: coursePath)
+                    .offeringWayBack()
                     .navigationTransition(.zoom(sourceID: coursePath.id, in: namespace))
                     .disableSwipeDownToDismiss()
                     .modifier(OtherServerLinkAlertModifier(navigationController: navigationController, isPresenter: true))

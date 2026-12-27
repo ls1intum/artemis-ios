@@ -562,6 +562,39 @@
         }
       }
     },
+    "connectionStatusConnecting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting…"
+          }
+        }
+      }
+    },
+    "connectionStatusOutdated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't update. Tap to retry."
+          }
+        }
+      }
+    },
+    "connectionStatusUpdating" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating…"
+          }
+        }
+      }
+    },
     "conversation" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1218,6 +1251,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forwarded from #%@"
+          }
+        }
+      }
+    },
+    "forwardedFromDirectMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forwarded from a direct message"
+          }
+        }
+      }
+    },
+    "forwardedFromGroupMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forwarded from a group message"
           }
         }
       }
@@ -2109,6 +2164,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Public"
+          }
+        }
+      }
+    },
+    "queuedMessageFailedBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affected message: %@"
+          }
+        }
+      }
+    },
+    "queuedMessageFailedTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your message has not been sent"
+          }
+        }
+      }
+    },
+    "queuedReplyFailedBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affected reply: %@"
+          }
+        }
+      }
+    },
+    "queuedReplyFailedTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your reply has not been sent"
           }
         }
       }

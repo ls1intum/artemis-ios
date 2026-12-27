@@ -9,6 +9,8 @@ struct ReconcileMessagesService: MessagesService {
     let pages: @Sendable (Int) async -> DataState<[Message]>
     let forwarded: DataState<[ForwardedMessagesGroupDTO]>
     var conversations: @Sendable () async -> DataState<[Conversation]> = { .loading }
+    /// Answers the forwarded previews instead of `forwarded`, for a test that holds the request back.
+    var loadForwarded: (@Sendable () async -> DataState<[ForwardedMessagesGroupDTO]>)?
 
     func getConversations(for courseId: Int) async -> DataState<[Conversation]> { await conversations() }
     func updateIsConversationFavorite(for courseId: Int, and conversationId: Int64, isFavorite: Bool) async -> NetworkResponse { .loading }
@@ -56,6 +58,11 @@ struct ReconcileMessagesService: MessagesService {
     func getSavedPosts(for courseId: Int, status: SavedPostStatus) async -> DataState<[SavedPostDTO]> { .loading }
     func updateSavedPostStatus(for postId: Int64, with type: PostType, status: SavedPostStatus) async -> NetworkResponse { .loading }
     func deleteSavedPost(with postId: Int64, of type: PostType) async -> NetworkResponse { .loading }
-    func getForwardedMessages(for postIds: [Int64], courseId: Int) async -> DataState<[ForwardedMessagesGroupDTO]> { forwarded }
+    func getForwardedMessages(for postIds: [Int64], courseId: Int) async -> DataState<[ForwardedMessagesGroupDTO]> {
+        if let loadForwarded {
+            return await loadForwarded()
+        }
+        return forwarded
+    }
     func forwardMessage(sourceId: Int64, sourceType: PostType, destinationId: Int64) async -> DataState<ForwardedMessageDTO> { .loading }
 }

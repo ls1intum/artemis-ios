@@ -14,6 +14,7 @@ final class SessionEndRegistrationTests: XCTestCase {
         delegate.removeSessionData = { removals.sessionIDs.append($0) }
         // The notification center is shared with every other test.
         delegate.registerForNotifications = {}
+        delegate.startQueuedMessageSending = {}
         let endedSessionID = UUID()
 
         _ = delegate.application(UIApplication.shared, didFinishLaunchingWithOptions: nil)
