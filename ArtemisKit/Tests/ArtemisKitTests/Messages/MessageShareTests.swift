@@ -234,18 +234,29 @@ final class MessageShareTests: XCTestCase {
 
     // MARK: Conversation
 
-    func testConversationSharesItsNameAndLink() throws {
-        let viewModel = ConversationViewModel(
+    private func viewModel(of conversation: Conversation) throws -> ConversationViewModel {
+        ConversationViewModel(
             course: MessagesServiceStub.course,
-            conversation: .channel(conversation: .mock),
+            conversation: conversation,
             messagesRepository: try MessagesRepository(inMemory: true),
             messagesService: MessagesServiceStub(),
             skipLoadingData: true)
+    }
+
+    func testConversationSharesItsNameAndLink() throws {
+        let viewModel = try viewModel(of: .channel(conversation: .mock))
         let server = try XCTUnwrap(UserSessionFactory.shared.institution?.baseURL)
 
         let link = try XCTUnwrap(viewModel.webLink)
 
         XCTAssertEqual(link.title, "Announcements")
         XCTAssertEqual(link.url, ArtemisWebLinks(serverURL: server).conversation(id: 1, courseId: viewModel.course.id))
+    }
+
+    /// The name of a chat names its members, so it must not leave the app without the question.
+    func testOnlyThePrivateConversationAsksBeforeItsLinkIsShared() throws {
+        XCTAssertTrue(try viewModel(of: .oneToOneChat(conversation: OneToOneChat(id: 1))).asksBeforeSharingLink)
+        XCTAssertTrue(try viewModel(of: .groupChat(conversation: GroupChat(id: 1))).asksBeforeSharingLink)
+        XCTAssertFalse(try viewModel(of: .channel(conversation: .mock)).asksBeforeSharingLink)
     }
 }
