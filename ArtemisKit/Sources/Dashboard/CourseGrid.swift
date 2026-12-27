@@ -76,6 +76,12 @@ struct CourseGrid: View {
             .contentMargins(.horizontal, .l, for: .scrollContent)
             .globalSearchable(searchText: $viewModel.searchText)
             .searchFocused($searchFocused)
+            .onChange(of: navigationController.selectedCourse?.id) { _, openedCourse in
+                // The dashboard stays below an opened course, and so would the keyboard of its search field.
+                if openedCourse != nil {
+                    searchFocused = false
+                }
+            }
             .refreshable {
                 await loadCourses()
             }
@@ -114,4 +120,5 @@ struct CourseGrid: View {
 
 #Preview {
     CourseGrid(namespace: Namespace().wrappedValue, viewModel: DashboardViewModel(courseService: CourseServiceStub()))
+        .environment(NavigationController())
 }
