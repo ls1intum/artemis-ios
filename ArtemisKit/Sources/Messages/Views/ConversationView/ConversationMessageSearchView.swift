@@ -55,16 +55,22 @@ struct ConversationMessageSearchView: View {
 
     private func results(_ messages: [Message]) -> some View {
         List(messages, id: \.id) { message in
-            if let author = message.author, let creationDate = message.creationDate {
-                MessagePreview(user: author,
-                               userRole: message.authorRole,
-                               content: message.content,
-                               threadId: message.id,
-                               creationDate: creationDate,
-                               conversation: message.conversation ?? viewModel.conversation,
-                               conversationName: viewModel.conversation.baseConversation.conversationName,
-                               course: viewModel.course)
-            }
+            preview(of: message)
         }
+    }
+
+    func preview(of message: Message) -> MessagePreview? {
+        guard let author = message.author, let creationDate = message.creationDate else {
+            return nil
+        }
+        // The search covers only this conversation, and the conversation inside a result has no name.
+        return MessagePreview(user: author,
+                              userRole: message.authorRole,
+                              content: message.content,
+                              threadId: message.id,
+                              creationDate: creationDate,
+                              conversation: viewModel.conversation,
+                              conversationName: viewModel.conversation.baseConversation.conversationName,
+                              course: viewModel.course)
     }
 }

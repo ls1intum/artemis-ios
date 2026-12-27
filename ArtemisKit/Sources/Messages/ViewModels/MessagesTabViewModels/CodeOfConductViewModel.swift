@@ -19,8 +19,11 @@ class CodeOfConductViewModel: BaseViewModel {
     var codeOfConduct: DataState<String> = .loading
     var responsibleUsers: DataState<[ResponsibleUserDTO]> = .loading
 
-    init(course: CourseForOverviewDTO) {
+    private let codeOfConductService: CodeOfConductService
+
+    init(course: CourseForOverviewDTO, codeOfConductService: CodeOfConductService = CodeOfConductServiceFactory.shared) {
         self.course = course
+        self.codeOfConductService = codeOfConductService
         self.courseId = course.id
 
         if let courseCodeOfConduct = course.courseInformationSharingMessagingCodeOfConduct, !courseCodeOfConduct.isEmpty {
@@ -34,10 +37,10 @@ class CodeOfConductViewModel: BaseViewModel {
         isLoading = true
         // Get code of conduct if not done
         if case .loading = codeOfConduct {
-            codeOfConduct = await CodeOfConductServiceFactory.shared.getTemplate()
+            codeOfConduct = await codeOfConductService.getTemplate()
         }
         // Get responsible users
-        responsibleUsers = await CodeOfConductServiceFactory.shared.getResponsibleUsers(for: courseId)
+        responsibleUsers = await codeOfConductService.getResponsibleUsers(for: courseId)
         isLoading = false
         // Handle error
         switch (codeOfConduct, responsibleUsers) {
