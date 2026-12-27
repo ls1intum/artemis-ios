@@ -47,7 +47,6 @@ struct ProblemStatementView: View {
             )
             .id("\(html.hashValue)")
             .frame(height: viewModel.webViewHeight + webViewPadding)
-            .allowsHitTesting(false)
             .loadingIndicator(isLoading: $viewModel.isWebViewLoading)
         }
     }
@@ -55,7 +54,6 @@ struct ProblemStatementView: View {
     private func loadProblemStatement(darkMode: Bool) {
         Task {
             await viewModel.loadRenderedProblemStatement(darkMode: darkMode)
-            viewModel.isWebViewLoading = true
         }
     }
 

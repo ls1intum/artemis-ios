@@ -12,9 +12,18 @@ import SwiftUI
 
 struct CourseGridCell: View {
     @Environment(NavigationController.self) private var navigationController
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let courseForDashboard: CourseForDashboardDTO
     let viewModel: DashboardViewModel
+
+    /// A student without any points has statistics too. Only a course without reachable points has none.
+    var statistics: CourseScore? {
+        guard let totalScores = courseForDashboard.totalScores, totalScores.reachablePoints > 0 else {
+            return nil
+        }
+        return totalScores
+    }
 
     var nextExercise: Exercise? {
         // filters out every already successful (100%) exercise, only exercises left that still need work
@@ -53,21 +62,22 @@ private extension CourseGridCell {
     var header: some View {
         HStack(alignment: .center, spacing: .m) {
             ArtemisAsyncImage(imageURL: courseForDashboard.course.courseIconURL) {
-                if let firstChar = courseForDashboard.course.title?.first {
+                if let firstChar = courseForDashboard.course.displayTitle.first {
                     Text(String(firstChar))
                         .font(.largeTitle)
+                        .minimumScaleFactor(0.5)
                         .frame(width: .largeImage * 1.25, height: .largeImage * 1.25, alignment: .center)
                         .background(.regularMaterial, in: .circle)
                 }
             }
             .clipShape(.circle)
-            .frame(width: .largeImage * 1.25)
+            .frame(width: .largeImage * 1.25, height: .largeImage * 1.25)
 
             Spacer()
 
             // If title spans multiple lines, push it to the leading edge
             // Otherwise it looks stupid
-            let title = courseForDashboard.course.title ?? ""
+            let title = courseForDashboard.course.displayTitle
             ViewThatFits(in: .horizontal) {
                 Text(title)
                     .font(.title3)
@@ -76,14 +86,14 @@ private extension CourseGridCell {
                 Text(title)
                     .font(.title3)
                     .multilineTextAlignment(.leading)
-                    .lineLimit(2)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .foregroundStyle(headerTextColor)
 
             Spacer()
         }
-        .frame(height: .largeImage * 1.25)
+        .frame(minHeight: .largeImage * 1.25)
         .padding(.m)
         .frame(maxWidth: .infinity)
         .background(courseForDashboard.course.courseColor)
@@ -108,11 +118,14 @@ private extension CourseGridCell {
     }
 
     var content: some View {
-        HStack(alignment: .center, spacing: .m) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: .m))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: .m))
+        return layout {
             information
             statisticsChart
         }
-        .frame(height: .xxxl)
+        .frame(minHeight: .xxxl)
         .padding(.l)
         .background(Color(uiColor: .secondarySystemGroupedBackground))
     }
@@ -123,8 +136,7 @@ private extension CourseGridCell {
                 .foregroundStyle(.secondary)
                 .fontWeight(.medium)
             Group {
-                if let totalScore = courseForDashboard.totalScores,
-                   totalScore.studentScores.absoluteScore > 0 {
+                if let totalScore = statistics {
                     let achieved = round(totalScore.studentScores.absoluteScore * 10) / 10
                     let possible = round(totalScore.reachablePoints * 10) / 10
                     Text(String(localized: .dashboardScoreLabel(achieved.clean, possible.clean)))
@@ -146,7 +158,7 @@ private extension CourseGridCell {
                 if let nextExercise,
                    let nextExerciseTitle = nextExercise.baseExercise.title {
                     Text(nextExerciseTitle)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                         .onTapGesture {
                             navigationController.goToExercise(courseId: courseForDashboard.id, exerciseId: nextExercise.id)
                         }
@@ -159,14 +171,15 @@ private extension CourseGridCell {
     }
 
     @ViewBuilder var statisticsChart: some View {
-        if let totalScore = courseForDashboard.totalScores,
-           totalScore.studentScores.absoluteScore > 0 && totalScore.reachablePoints > 0 {
+        if let totalScore = statistics {
             ProgressBar(
                 value: totalScore.studentScores.absoluteScore,
                 total: totalScore.reachablePoints
             )
             .foregroundStyle(Color.Artemis.secondaryLabel)
-            .frame(width: .xxxl)
+            // The number has to fit into the ring, which does not grow.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .frame(width: .xxxl, height: .xxxl)
             .padding(.leading)
         }
     }
