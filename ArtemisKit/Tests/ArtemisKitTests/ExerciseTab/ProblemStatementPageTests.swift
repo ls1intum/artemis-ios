@@ -28,6 +28,60 @@ final class ProblemStatementPageTests: XCTestCase {
         XCTAssertEqual(page.height, 640)
     }
 
+    // MARK: Links and wide tables
+
+    private func open(_ link: String) async throws -> [URL] {
+        let page = ProblemStatementPage()
+        var opened: [URL] = []
+        page.onLink = { opened.append($0) }
+        let html = "<!DOCTYPE html><html><body>\(link)</body></html>"
+        await page.show(html: html, baseURL: URL(string: "https://example.invalid"))
+        _ = try await page.page.callJavaScript("document.querySelector('a').click()")
+        // The decision about a later navigation of the same page comes after the one about the first.
+        await page.show(html: html, baseURL: URL(string: "https://example.invalid"))
+        return opened
+    }
+
+    func testATappedLinkIsHandedToTheApp() async throws {
+        let opened = try await open("<a href='https://elsewhere.invalid/docs'>Docs</a>")
+
+        XCTAssertEqual(opened.map(\.absoluteString), ["https://elsewhere.invalid/docs"])
+    }
+
+    func testATappedLinkForANewWindowIsHandedToTheApp() async throws {
+        let opened = try await open("<a target='_blank' href='https://elsewhere.invalid/docs'>Docs</a>")
+
+        XCTAssertEqual(opened.map(\.absoluteString), ["https://elsewhere.invalid/docs"])
+    }
+
+    func testARelativeLinkLeadsToTheServer() async throws {
+        let opened = try await open("<a href='/courses/1/exercises/2'>Exercise</a>")
+
+        XCTAssertEqual(opened.map(\.absoluteString), ["https://example.invalid/courses/1/exercises/2"])
+    }
+
+    func testALinkWithinTheProblemStatementDoesNotLeaveIt() async throws {
+        let opened = try await open("<a href='#part-2'>Part 2</a>")
+
+        XCTAssertEqual(opened, [])
+    }
+
+    func testAWideTableScrollsInsteadOfLeavingThePage() async throws {
+        let page = ProblemStatementPage()
+        let html = "<!DOCTYPE html><html><body><table><tr><td><div style='width:3000px'>Wide</div></td></tr></table></body></html>"
+        await page.show(html: html, baseURL: nil)
+
+        let result = try await page.page.callJavaScript("""
+        const table = document.querySelector('table');
+        return getComputedStyle(table).overflowX === 'auto' && table.scrollWidth > table.clientWidth
+            && document.body.scrollWidth <= document.body.clientWidth;
+        """)
+
+        XCTAssertEqual(result as? Bool, true)
+    }
+
+    // MARK: Navigation
+
     private let page = "about:blank"
 
     private func decide(_ gate: inout ProblemStatementPage.NavigationGate, mainFrame: Bool? = true,

@@ -6,10 +6,15 @@ import Extensions
 import Common
 import UserStore
 
-private struct LectureAttachmentPreview {
-    let file: LectureAttachmentFile
-    let page: Int?
-    let identity: String
+private enum LectureAttachmentPreview {
+    case document(LectureAttachmentFile, page: Int?, identity: String)
+    /// The attachment is a link to another server, which the browser opens without the login of Artemis.
+    case externalLink(URL)
+
+    var file: LectureAttachmentFile? {
+        if case .document(let file, _, _) = self { return file }
+        return nil
+    }
 }
 
 private struct LectureAttachmentSelection {
@@ -17,6 +22,11 @@ private struct LectureAttachmentSelection {
     let studentVersion: String?
     let originalSlideNumber: Int?
     let visibleSlideNumbers: [Int]?
+
+    func externalLink(origin: URL) -> URL? {
+        guard studentVersion == nil, let link = attachment?.link else { return nil }
+        return LectureMediaSource.externalLink(link, origin: origin)
+    }
 }
 
 struct LectureAttachmentSheet: View {
@@ -40,14 +50,23 @@ struct LectureAttachmentSheet: View {
 
     var body: some View {
         DataStateView(data: $previewState, retryHandler: { await loadAttachment() }) { preview in
-            let file = preview.file
-            let url = file.url
-            if url.pathExtension.lowercased() == "pdf" {
-                LecturePDFReader(url: url, explicitPage: preview.page,
-                                 progress: snapshot?.progress(identity: preview.identity + (file.studentVersion ? "/student" : "/original")),
-                                 requiresExactPage: originalSlideNumber != nil || refreshSlide != nil)
-            } else {
-                QuickLookController(url: url)
+            switch preview {
+            case let .document(file, page, identity):
+                if file.url.pathExtension.lowercased() == "pdf" {
+                    LecturePDFReader(url: file.url, explicitPage: page,
+                                     progress: snapshot?.progress(identity: identity + (file.studentVersion ? "/student" : "/original")),
+                                     requiresExactPage: originalSlideNumber != nil || refreshSlide != nil)
+                } else {
+                    QuickLookController(url: file.url)
+                }
+            case .externalLink(let url):
+                ContentUnavailableView {
+                    Label(.lectureAttachmentExternal, systemImage: "link")
+                } description: {
+                    Text(verbatim: url.host() ?? "")
+                } actions: {
+                    Link(String(localized: .openInBrowser), destination: url)
+                }
             }
         }
         .task { await loadAttachment() }
@@ -73,6 +92,10 @@ struct LectureAttachmentSheet: View {
         removeTemporaryFile(previewState.value?.file)
         previewState = .loading
         guard let selection = await selection(for: request, snapshot: snapshot) else { return }
+        if let url = selection.externalLink(origin: snapshot.origin) {
+            previewState = .done(response: .externalLink(url))
+            return
+        }
         let loadedIdentity = identity + (selection.attachment.map { "/attachment/\($0.id)" } ?? "")
         var result: DataState<LectureAttachmentFile>
         if let lectureId, let lectureName {
@@ -110,7 +133,7 @@ struct LectureAttachmentSheet: View {
         case .done(let file):
             // Publish the document and its target as one value. A separate State
             // read inside DataStateView's closure can retain its initial page.
-            previewState = .done(response: LectureAttachmentPreview(file: file, page: resolvedPage, identity: loadedIdentity))
+            previewState = .done(response: .document(file, page: resolvedPage, identity: loadedIdentity))
         case .failure(let error): previewState = .failure(error: error)
         case .loading:
             previewState = .failure(error: UserFacingError(title: String(localized: .lectureAttachmentLoadFailed)))
@@ -203,7 +226,7 @@ struct AttachmentUnitContent: View {
     @ViewBuilder
     private func video(of unit: AttachmentVideoUnit) -> some View {
         if let source = unit.videoSource, let url = URL(string: source), LectureMediaSource.classify(url) != .invalid {
-            LectureVideoContent(unit: unit, videoSource: url, identity: identity)
+            LectureVideoLoader(unit: unit, page: url, identity: identity)
         } else {
             ContentUnavailableView(String(localized: .lectureMediaUnavailable), systemImage: "video.slash",
                                    description: Text(.lectureMediaUnavailableDescription))

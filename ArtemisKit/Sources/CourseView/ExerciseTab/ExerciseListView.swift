@@ -58,7 +58,7 @@ struct ExerciseListView: View {
                 }
                 .onChange(of: exerciseGroups.0) { _, newValue in
                     withAnimation {
-                        if let id = newValue.first(where: { $0.exercises.first?.baseExercise.dueDate ?? .tomorrow > .now })?.id {
+                        if let id = newValue.first(where: { $0.exercises.first?.studentDueDate ?? .tomorrow > .now })?.id {
                             value.scrollTo(id, anchor: .top)
                         }
                     }
@@ -75,6 +75,7 @@ struct ExerciseListView: View {
                                 .glassEffect(.clear.tint(.Artemis.artemisBlue).interactive(), in: .circle)
                                 .shadow(color: Color.gray.opacity(0.2), radius: .m)
                         }
+                        .accessibilityLabel(String(localized: .quizTrainingLabel))
                         .padding()
                         .frame(maxWidth: .infinity, alignment: .trailing)
                     }
@@ -88,17 +89,14 @@ struct ExerciseListView: View {
         } detail: {
             NavigationStack(path: Bindable(navController).tabPath) {
                 Group {
-                    if let path = navController.selectedPath as? ExercisePath {
-                        Group {
-                            if let course = path.coursePath.course,
-                               let exercise = path.exercise {
-                                ExerciseDetailView(course: course, exercise: exercise, participationDidChange: refreshExercises)
-                            } else {
-                                ExerciseDetailView(courseId: path.coursePath.id, exerciseId: path.id,
-                                                   participationDidChange: refreshExercises)
-                            }
+                    if let path = selectedExercise.wrappedValue {
+                        if let course = path.coursePath.course,
+                           let exercise = path.exercise {
+                            ExerciseDetailView(course: course, exercise: exercise, participationDidChange: refreshExercises)
+                        } else {
+                            ExerciseDetailView(courseId: path.coursePath.id, exerciseId: path.id,
+                                               participationDidChange: refreshExercises)
                         }
-                        .id(path.id)
                     } else {
                         SelectDetailView()
                     }
@@ -114,6 +112,9 @@ struct ExerciseListView: View {
                     }
                 }
             }
+            // The identity belongs to the stack, not to its root. An iPhone keeps the stack of the last exercise while the
+            // list is shown. A new root in that stack disappears while it is opened, which cancels what it loads.
+            .id(selectedExercise.wrappedValue?.id)
         }
     }
 }
@@ -143,7 +144,9 @@ private extension ExerciseListView {
             return range != nil
         }
     }
+}
 
+extension ExerciseListView {
     var exerciseGroups: ([ExerciseGroup], ExerciseGroupsInfo) {
         guard let exercises = viewModel.exercisesOverview.value?.exercises else {
             return ([], .init(currentDueCount: 0, futureCount: 0, pastCount: 0))
@@ -151,7 +154,7 @@ private extension ExerciseListView {
 
         let groupedDates = exercises.reduce(into: [ExerciseGroup.GroupType: [Exercise]]()) { partialResult, exercise in
             let start = exercise.baseExercise.releaseDate
-            let end = exercise.baseExercise.dueDate
+            let end = exercise.studentDueDate
             let type: ExerciseGroup.GroupType
 
             if let start, start > .now {
@@ -175,8 +178,8 @@ private extension ExerciseListView {
 
         let groups = groupedDates.map { group in
             let exercises = group.value.sorted {
-                if let lhsDue = $0.baseExercise.dueDate,
-                   let rhsDue = $1.baseExercise.dueDate {
+                if let lhsDue = $0.studentDueDate,
+                   let rhsDue = $1.studentDueDate {
                     return lhsDue.compare(rhsDue) == .orderedDescending
                 }
                 let lhs = $0.baseExercise.title?.lowercased() ?? ""
@@ -186,7 +189,7 @@ private extension ExerciseListView {
             return ExerciseGroup(type: group.key, exercises: exercises)
         }
 
-        let currentCount = groups.first(where: { $0.type == .current || $0.type == .dueSoon })?.exercises.count ?? 0
+        let currentCount = groups.filter { $0.type == .current || $0.type == .dueSoon }.reduce(0) { $0 + $1.exercises.count }
         let futureCount = groups.first(where: { $0.type == .future })?.exercises.count ?? 0
         let pastCount = groups.first(where: { $0.type == .past })?.exercises.count ?? 0
         let info = ExerciseGroupsInfo(currentDueCount: currentCount, futureCount: futureCount, pastCount: pastCount)
@@ -195,7 +198,7 @@ private extension ExerciseListView {
     }
 }
 
-private struct ExerciseGroupsInfo {
+struct ExerciseGroupsInfo {
     let currentDueCount: Int
     let futureCount: Int
     let pastCount: Int
@@ -208,7 +211,7 @@ struct ExerciseListSection: View {
 
     @State private var isExpanded: Bool
 
-    fileprivate init(course: CourseForOverviewDTO, exerciseGroup: ExerciseGroup, groupsInfo: ExerciseGroupsInfo) {
+    init(course: CourseForOverviewDTO, exerciseGroup: ExerciseGroup, groupsInfo: ExerciseGroupsInfo) {
         self.course = course
         self.exerciseGroup = exerciseGroup
 
@@ -251,7 +254,7 @@ struct ExerciseListSection: View {
 }
 
 struct WeeklyExerciseView: View {
-    fileprivate let weeklyExercise: WeeklyExercise
+    let weeklyExercise: WeeklyExercise
     let course: CourseForOverviewDTO
 
     var body: some View {
@@ -262,7 +265,7 @@ struct WeeklyExerciseView: View {
     }
 }
 
-private struct WeeklyExerciseId: Identifiable, Hashable {
+struct WeeklyExerciseId: Identifiable, Hashable {
     let week: Int?
     let year: Int?
 
@@ -299,12 +302,12 @@ private struct WeeklyExerciseId: Identifiable, Hashable {
     }
 }
 
-private struct WeeklyExercise: Identifiable, Hashable {
+struct WeeklyExercise: Identifiable, Hashable {
     let id: WeeklyExerciseId
     var exercises: [Exercise]
 }
 
-private struct ExerciseGroup: Identifiable, Hashable, Comparable {
+struct ExerciseGroup: Identifiable, Hashable, Comparable {
     static func < (lhs: ExerciseGroup, rhs: ExerciseGroup) -> Bool {
         lhs.type < rhs.type
     }
@@ -320,9 +323,9 @@ private struct ExerciseGroup: Identifiable, Hashable, Comparable {
         let groupedDates = exercises.reduce(into: [WeeklyExerciseId: [Exercise]]()) { partialResult, exercise in
             var week: Int?
             var year: Int?
-            if let dueDate = exercise.baseExercise.dueDate {
+            if let dueDate = exercise.studentDueDate {
                 week = Calendar.current.component(.weekOfYear, from: dueDate)
-                year = Calendar.current.component(.year, from: dueDate)
+                year = Calendar.current.component(.yearForWeekOfYear, from: dueDate)
             }
 
             let weeklyExerciseId = WeeklyExerciseId(week: week, year: year)

@@ -14,6 +14,21 @@ struct SearchResultsView: View {
     @Bindable var viewModel: SearchTabViewModel
 
     var body: some View {
+        Group {
+            if viewModel.isSearchTermTooShort {
+                ContentUnavailableView(String(localized: .searchTermTooShort), systemImage: "magnifyingglass")
+            } else {
+                results
+            }
+        }
+        .task(id: "getRecents") {
+            if case .loading = viewModel.searchResults {
+                await viewModel.performSearch()
+            }
+        }
+    }
+
+    private var results: some View {
         DataStateView(data: $viewModel.searchResults) {
             await viewModel.performSearch()
         } content: { results in
@@ -21,15 +36,10 @@ struct SearchResultsView: View {
                 ContentUnavailableView.search
                     .loadingIndicator(isLoading: $viewModel.isLoading)
             } else {
-                ForEach(results.filter(\.isDisplayable), id: \.hashValue) { result in
+                ForEach(results, id: \.hashValue) { result in
                     SearchResultView(result: result)
                         .loadingIndicator(isLoading: $viewModel.isLoading)
                 }
-            }
-        }
-        .task(id: "getRecents") {
-            if case .loading = viewModel.searchResults {
-                await viewModel.performSearch()
             }
         }
     }
