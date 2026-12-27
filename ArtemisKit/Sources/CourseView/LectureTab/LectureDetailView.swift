@@ -41,7 +41,7 @@ public struct LectureDetailView: View {
                       retryHandler: { await viewModel.loadLecture() }) { lecture in
             ScrollView {
                 VStack(alignment: .leading, spacing: .l) {
-                    if lecture.startDate != nil || lecture.description != nil || viewModel.channel.value != nil {
+                    if viewModel.showsOverview(of: lecture, offersIris: tabs.iris) {
                         Text(.overview)
                             .font(.title2).bold()
 
@@ -200,25 +200,21 @@ struct BaseLectureUnitCell: View {
 
     @Bindable var viewModel: LectureDetailViewModel
 
-    @State private var lectureUnit: LectureUnit
+    let lectureUnit: LectureUnit
+
     @State private var isLoading = false
     @Environment(NavigationController.self) private var navigationController
 
     private var isCompleted: Binding<Bool> {
         Binding(get: {
-            lectureUnit.baseUnit.completed ?? false
+            viewModel.isCompleted(unitId: lectureUnit.id)
         }, set: { completed in
             isLoading = true
             Task {
-                lectureUnit = await viewModel.updateLectureUnitCompletion(lectureUnit: lectureUnit, completed: completed)
+                await viewModel.updateLectureUnitCompletion(lectureUnit: lectureUnit, completed: completed)
                 isLoading = false
             }
         })
-    }
-
-    init(viewModel: LectureDetailViewModel, lectureUnit: LectureUnit) {
-        self.viewModel = viewModel
-        self._lectureUnit = State(initialValue: lectureUnit)
     }
 
     var body: some View {
@@ -251,11 +247,6 @@ struct BaseLectureUnitCell: View {
         .onTapGesture {
             navigationController.openLectureMedia(courseId: viewModel.courseId, lectureId: viewModel.lectureId,
                                                   target: LectureMediaTarget(unitId: lectureUnit.id))
-        }
-        .onChange(of: viewModel.lecture.value, initial: true) { _, _ in
-            if let fresh = viewModel.lecture.value?.lectureUnits?.first(where: { $0.id == lectureUnit.id }) {
-                lectureUnit = fresh
-            }
         }
     }
 }
@@ -302,26 +293,35 @@ struct RoundGreenCheckbox: View {
     @Binding var isChecked: Bool
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(isChecked ? Color.green : Color.gray)
-                .frame(width: 24, height: 24)
-                .overlay(
-                    Circle()
-                        .stroke(isChecked ? Color.green : Color.gray, lineWidth: 2)
-                )
-                .onTapGesture {
-                    isChecked.toggle()
-                }
+        Button {
+            isChecked.toggle()
+        } label: {
+            ZStack {
+                Circle()
+                    .fill(isChecked ? Color.green : Color.gray)
+                    .frame(width: 24, height: 24)
+                    .overlay(
+                        Circle()
+                            .stroke(isChecked ? Color.green : Color.gray, lineWidth: 2)
+                    )
 
-            if isChecked {
-                Image(systemName: "checkmark")
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundColor(.white)
-                    .frame(width: 12, height: 12)
+                if isChecked {
+                    Image(systemName: "checkmark")
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundColor(.white)
+                        .frame(width: 12, height: 12)
+                }
             }
+            .frame(width: .buttonMinSize, height: .buttonMinSize)
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(.lectureUnitCompletion))
+        .accessibilityValue(isChecked ? Text(.lectureUnitCompleted) : Text(.lectureUnitNotCompleted))
+        .accessibilityAddTraits(.isToggle)
+        // The tap target reaches into the padding of the row, so that it does not make the row higher.
+        .padding(-.m)
         .animation(.easeInOut, value: isChecked)
     }
 }

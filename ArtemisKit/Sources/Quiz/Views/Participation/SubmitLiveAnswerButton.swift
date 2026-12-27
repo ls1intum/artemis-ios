@@ -22,11 +22,11 @@ struct SubmitLiveAnswerButton: View {
                 viewModel.saveAnswer(answer)
             }
             .toolbar {
-                if viewModel.answers.count >= viewModel.questionCount && viewModel.submissionSuccessful != true {
+                if viewModel.answers.count >= viewModel.questionCount && viewModel.submissionSuccessful != true && !viewModel.waitingForResults {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
                             viewModel.saveAnswer(answer)
-                            submit()
+                            send(viewModel.submit)
                         } label: {
                             Text(.submit)
                         }
@@ -77,15 +77,15 @@ struct SubmitLiveAnswerButton: View {
             ) {
                 Button(.ok) {}
                 Button(.retry) {
-                    submit()
+                    send(viewModel.retry)
                 }
             }
     }
 
-    func submit() {
+    private func send(_ request: @escaping @MainActor () async -> Void) {
         isLoading = true
         Task {
-            await viewModel.submit()
+            await request()
             isLoading = false
         }
     }

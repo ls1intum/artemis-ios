@@ -16,6 +16,8 @@ struct SubmissionResultStatusView: View {
         case full, short
     }
 
+    private static let noStatus = "–"
+
     let exercise: Exercise
 
     var length: TextLength = .full
@@ -53,12 +55,21 @@ struct SubmissionResultStatusView: View {
         case .quiz:
             return false
         default:
-            let afterDueDate = (exercise.baseExercise.dueDate ?? .distantFuture) < .now
+            let afterDueDate = (exercise.studentDueDate ?? .distantFuture) < .now
             let hasParticipation = studentParticipation != nil
             let hasNoSubmissions = studentParticipation?.submissions?.isEmpty ?? true
 
-            return afterDueDate && hasParticipation && hasNoSubmissions
+            return afterDueDate && hasParticipation && hasNoSubmissions && !isFinishedBySubmitting
         }
+    }
+
+    /// The overview of the exercises can omit the submissions. Except for programming exercises, only submitting finishes a
+    /// participation.
+    private var isFinishedBySubmitting: Bool {
+        if case .programming = exercise {
+            return false
+        }
+        return studentParticipation?.initializationState == .finished
     }
 
     /// The participation of a quiz is only finished when the quiz ends, not when the student submits.
@@ -91,7 +102,7 @@ struct SubmissionResultStatusView: View {
         if notSubmitted {
             result.append(length == .full
                           ? String(localized: .exerciseNotSubmitted)
-                          : "–")
+                          : Self.noStatus)
         }
         if studentParticipation?.initializationState == .finished || hasSubmittedRunningQuiz {
             result.append(length == .full
@@ -109,13 +120,25 @@ struct SubmissionResultStatusView: View {
             // The list of exercises does not say whether the quiz waits for its start or for the student.
             result.append(String(localized: .notYetStarted))
         }
+        if result.isEmpty {
+            if case .programming = exercise {
+                result.append(String(localized: .noGradedResult))
+            } else {
+                result.append(Self.noStatus)
+            }
+        }
         return length == .full ? result : (result.first.map { [$0] } ?? [])
     }
 
     var result: Result? {
         let submissionResults: [Result] = studentParticipation?.submissions?
             .flatMap { submission in
-                (submission.baseSubmission.results ?? []).compactMap { $0 }
+                (submission.baseSubmission.results ?? []).compactMap { $0 }.map { result in
+                    // The server sends the result inside its submission, which knows whether the build failed.
+                    var result = result
+                    result.submission = result.submission ?? submission
+                    return result
+                }
             }
             .filter { $0.rated == true } ?? []
 

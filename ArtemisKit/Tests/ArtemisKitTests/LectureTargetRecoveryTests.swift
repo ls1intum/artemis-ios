@@ -23,6 +23,22 @@ final class LectureTargetRecoveryTests: XCTestCase {
         XCTAssertNil(model.targetPresentation)
     }
 
+    /// The push of the page can cancel the task of the view although the page stays, and SwiftUI does not start the task again.
+    func testLectureIsShownAlthoughTheTaskOfTheViewIsCancelled() async throws {
+        let service = RecoveryLectureService()
+        service.failsFirstLoad = false
+        service.delaysLoad = true
+        let model = LectureDetailViewModel(course: CourseForOverviewDTO(course: Course(id: 1, courseInformationSharingConfiguration: .communicationAndMessaging)), lectureId: 2,
+                                           lectureService: service, isCurrent: { true })
+        let taskOfView = Task { await model.loadLecture() }
+        for _ in 0..<100 where service.load == nil { await Task.yield() }
+        let load = try XCTUnwrap(service.load)
+        taskOfView.cancel()
+        load.resume()
+        await taskOfView.value
+        XCTAssertEqual(model.lecture.value?.id, 2)
+    }
+
     func testSlideRefreshReadsACompleteNewSnapshotAndRejectsHiddenIdentity() async throws {
         let service = RecoveryLectureService()
         let first = try JSONDecoder().decode(LectureMediaDetails.self, from: Data(#"""
@@ -116,7 +132,9 @@ private final class RecoveryLectureService: LectureService {
     var failsFirstLoad = true
     var failsCompletion = false
     var delaysCompletion = false
+    var delaysLoad = false
     var completion: CheckedContinuation<NetworkResponse, Never>?
+    var load: CheckedContinuation<Void, Never>?
     var loads = 0
     var slideLoads = 0
     var slideSnapshots: [LectureMediaDetails] = []
@@ -125,6 +143,9 @@ private final class RecoveryLectureService: LectureService {
     @MainActor
     func getLectureDetails(lectureId: Int) async -> DataState<LectureMediaDetails> {
         loads += 1
+        if delaysLoad { await withCheckedContinuation { load = $0 } }
+        // A cancelled request fails, as with URLSession.
+        if Task.isCancelled { return .failure(error: UserFacingError(title: "Cancelled")) }
         if !detailSnapshots.isEmpty { return .done(response: detailSnapshots.removeFirst()) }
         if failsFirstLoad, loads == 1 { return .failure(error: UserFacingError(title: "Offline")) }
         let data = Data(#"{"id":2,"lectureUnits":[{"type":"text","id":5,"name":"Requested unit","content":"Requested unit content","visibleToStudents":true,"completed":true}]}"#.utf8)
@@ -141,6 +162,8 @@ private final class RecoveryLectureService: LectureService {
     }
     @MainActor
     func getAttachmentFile(link: String, name: String?) async -> DataState<LectureAttachmentFile> { .failure(error: UserFacingError(title: "unused")) }
+    @MainActor
+    func getVideoStream(lectureUnitId: Int64) async -> DataState<URL> { .failure(error: UserFacingError(title: "unused")) }
     @MainActor
     func updateLectureUnitCompletion(lectureId: Int, lectureUnitId: Int64, completed: Bool) async -> NetworkResponse {
         if delaysCompletion { return await withCheckedContinuation { completion = $0 } }
