@@ -153,8 +153,10 @@ class LectureDetailViewModel: BaseViewModel {
 
     func loadLecture() async {
         let generation = lectureGeneration.begin()
-        let result = await lectureService.getLectureDetails(lectureId: lectureId)
-        guard !Task.isCancelled, lectureGeneration.accepts(generation) else { return }
+        // In a task of its own, because the push of the page can cancel the task of the view although the page stays.
+        // SwiftUI does not start that task again, so the page would keep its loading indicator.
+        let result = await Task { await lectureService.getLectureDetails(lectureId: lectureId) }.value
+        guard lectureGeneration.accepts(generation) else { return }
         guard isCurrent else {
             lecture = .failure(error: UserFacingError(title: LectureMediaError.sessionChanged.localizedDescription))
             return
