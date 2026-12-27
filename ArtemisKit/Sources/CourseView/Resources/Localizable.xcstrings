@@ -672,6 +672,17 @@
         }
       }
     },
+    "manualResult" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual result"
+          }
+        }
+      }
+    },
     "messagesTabLabel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1086,6 +1097,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The quiz is not active."
+          }
+        }
+      }
+    },
+    "quizTrainingLabel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quiz training"
           }
         }
       }

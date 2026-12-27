@@ -7,6 +7,7 @@ import WebKit
 /// Shows the rendered problem statement of an exercise and reports the height of its content, so that the page can sit
 /// inside the scroll view of the exercise instead of scrolling on its own.
 struct ProblemStatementWebView: View {
+    @Environment(\.openURL) private var openURL
     let html: String
     @Binding var contentHeight: CGFloat
     @Binding var isLoading: Bool
@@ -16,7 +17,10 @@ struct ProblemStatementWebView: View {
         WebView(content.page)
             .webViewContentBackground(.hidden)
             .scrollDisabled(true)
+            .webViewMagnificationGestures(.disabled)
+            .webViewLinkPreviews(.disabled)
             .task(id: html) {
+                content.onLink = { openURL($0) }
                 isLoading = true
                 await content.show(html: html, baseURL: UserSessionFactory.shared.institution?.baseURL)
                 isLoading = false
@@ -32,12 +36,22 @@ struct ProblemStatementWebView: View {
 final class ProblemStatementPage {
     let page: WebPage
     private(set) var height: CGFloat = .zero
+    /// Opens a link that the student tapped, because the page itself never leaves the problem statement.
+    @ObservationIgnored var onLink: (URL) -> Void = { _ in }
 
     private static let sizeMessage = "problemStatementSize"
     private static let reportSize = """
     new ResizeObserver(() => {
         window.webkit.messageHandlers.\(sizeMessage).postMessage(document.body.scrollHeight);
     }).observe(document.body);
+    """
+
+    /// Only wide tables scroll. The server's style lets them grow beyond the page, and the page itself has to leave every
+    /// other movement to the scroll view of the exercise, also where its content is a little higher than reported.
+    private static let scrollOnlyTables = """
+    const style = document.createElement('style');
+    style.textContent = 'html { overflow: hidden; } table { display: block; max-width: 100%; overflow-x: auto; }';
+    document.head.appendChild(style);
     """
 
     /// What `WebPage.load(html:)` uses when it gets no base URL.
@@ -52,13 +66,17 @@ final class ProblemStatementPage {
         configuration.userContentController.add(handler, name: Self.sizeMessage)
         configuration.userContentController.addUserScript(
             WKUserScript(source: Self.reportSize, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: Self.scrollOnlyTables, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         page = WebPage(configuration: configuration, navigationDecider: navigation)
         page.isInspectable = false
         handler.onHeight = { [weak self] height in self?.height = height }
+        navigation.onLink = { [weak self] url in self?.onLink(url) }
     }
 
     /// Loads the document. Without a base URL the page gets an opaque origin (`about:blank`), never a file URL.
     func show(html: String, baseURL: URL?) async {
+        navigation.document = baseURL ?? URL(string: Self.blankPage)
         let load = navigation.gate.expectOwnLoad(url: baseURL?.absoluteString ?? Self.blankPage)
         defer { navigation.gate.finishOwnLoad(load) }
         do {
@@ -79,9 +97,18 @@ final class ProblemStatementPage {
     @MainActor
     private final class OwnDocumentNavigation: WebPage.NavigationDeciding {
         var gate = NavigationGate()
+        /// The address the problem statement is loaded for.
+        var document: URL?
+        var onLink: ((URL) -> Void)?
 
         func decidePolicy(for action: WebPage.NavigationAction, preferences: inout WebPage.NavigationPreferences) async -> WKNavigationActionPolicy {
-            gate.decide(targetIsMainFrame: action.target?.isMainFrame, url: action.request.url?.absoluteString, isProgrammatic: action.navigationType == .other)
+            if action.navigationType == .linkActivated, let url = action.request.url {
+                if !NavigationGate.isSection(url, of: document) {
+                    onLink?(url)
+                }
+                return .cancel
+            }
+            return gate.decide(targetIsMainFrame: action.target?.isMainFrame, url: action.request.url?.absoluteString, isProgrammatic: action.navigationType == .other)
         }
     }
 
@@ -112,6 +139,13 @@ final class ProblemStatementPage {
             guard isProgrammatic, let expectedURL, Self.withoutTrailingSlash(url) == Self.withoutTrailingSlash(expectedURL) else { return .cancel }
             self.expectedURL = nil
             return .allow
+        }
+
+        /// Whether `url` only leads to another place in `document`.
+        static func isSection(_ url: URL, of document: URL?) -> Bool {
+            guard url.fragment() != nil, var components = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return false }
+            components.fragment = nil
+            return withoutTrailingSlash(components.string) == withoutTrailingSlash(document?.absoluteString)
         }
 
         /// WebKit reports `https://host` as `https://host/` for the load of a document.

@@ -48,7 +48,7 @@ public struct ExerciseDetailView: View {
                         .padding(.m)
                         .frame(maxWidth: .infinity, alignment: .center)
                     }
-                    if case .text = exercise {
+                    if viewModel.isTextParticipationAvailable {
                         Button {
                             viewModel.showTextParticipation = true
                         } label: {

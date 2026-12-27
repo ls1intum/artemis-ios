@@ -48,7 +48,7 @@ struct ExerciseListCell: View {
                             .font(.title3)
                             .lineLimit(1)
                     }
-                    if let dueDate = exercise.baseExercise.dueDate {
+                    if let dueDate = exercise.studentDueDate {
                         Text(dueDate, style: .date)
                     } else {
                         Text(.noDueDate)

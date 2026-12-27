@@ -10,7 +10,9 @@ import Foundation
 import SharedModels
 
 protocol ProblemStatementService: Sendable {
-    func getRenderedProblemStatement(for markdown: String, darkMode: Bool) async -> DataState<String>
+    /// The results of the tests that the student may see. The server leaves out the hidden ones.
+    func getTestResults(participationId: Int, resultId: Int) async -> DataState<[ProblemStatementTestResult]>
+    func getRenderedProblemStatement(for markdown: String, testResults: [ProblemStatementTestResult], darkMode: Bool) async -> DataState<String>
 }
 
 enum ProblemStatementServiceFactory {
