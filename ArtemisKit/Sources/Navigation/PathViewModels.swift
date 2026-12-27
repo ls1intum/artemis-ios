@@ -19,6 +19,7 @@ final class CoursePathViewModel {
     var tabs: DataState<CourseAvailableTabsDTO>
 
     private let courseService: CourseService
+    @ObservationIgnored private var runningLoad: Task<Void, Never>?
 
     init(path: CoursePath, courseService: CourseService = CourseServiceFactory.shared) {
         self.path = path
@@ -44,6 +45,17 @@ final class CoursePathViewModel {
             break
         }
 
+        // In a task of its own, because the presentation of the course can cancel the task of the view although the course
+        // stays, and SwiftUI does not start that task again. A view that appears again waits for the same load.
+        let load = runningLoad ?? Task {
+            await requestCourse()
+            runningLoad = nil
+        }
+        runningLoad = load
+        await load.value
+    }
+
+    private func requestCourse() async {
         async let course = await courseService.getCourse(courseId: path.id)
         async let tabs = await courseService.getAvailableTabs(courseId: path.id)
 
