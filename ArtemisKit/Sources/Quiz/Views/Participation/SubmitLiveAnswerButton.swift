@@ -22,7 +22,7 @@ struct SubmitLiveAnswerButton: View {
                 viewModel.saveAnswer(answer)
             }
             .toolbar {
-                if viewModel.answers.count >= viewModel.questionCount && viewModel.submissionSuccessful != true {
+                if viewModel.answers.count >= viewModel.questionCount && viewModel.submissionSuccessful != true && !viewModel.waitingForResults {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
                             viewModel.saveAnswer(answer)
