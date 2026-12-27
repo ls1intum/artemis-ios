@@ -17,6 +17,8 @@ final class ArtemisUITests: XCTestCase {
         app = XCUIApplication()
         // The app shows prepared demo data instead of a server when it is started for screenshots.
         app.launchArguments += ["-ARTEMIS_SCREENSHOTS", "YES", "-ui_testing"]
+        // The steps below find the buttons by their English names.
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     }
 
     /// Keeps a screenshot of the screen in the test results, where it can be exported from the xcresult bundle.

@@ -10,9 +10,11 @@ import Common
 import Foundation
 import Observation
 import Navigation
+import Notifications
 import SharedModels
 import SwiftUI
 import SwiftyBeaver
+import UserNotifications
 import UserStore
 
 @MainActor
@@ -40,6 +42,7 @@ class MessagesAvailableViewModel: BaseViewModel {
     private let currentUserId: @MainActor () -> Int64?
     /// Numbers the reads of each conversation. A message arriving unseen takes a number too, so earlier reads lapse.
     @ObservationIgnored var readRequests: [Int64: Int] = [:]
+    private let notifications: DeliveredNotifications
 
     @ObservationIgnored private var socketTasks: [Task<Void, Never>] = []
     @ObservationIgnored var reconnectTask: Task<Void, Never>?
@@ -53,7 +56,8 @@ class MessagesAvailableViewModel: BaseViewModel {
         userSession: UserSession = UserSessionFactory.shared,
         isReading: @escaping @MainActor (Int64) -> Bool = { DeeplinkHandler.shared.isReading(conversationId: $0) },
         currentUserId: (@MainActor () -> Int64?)? = nil,
-        loginSession: MessagesLoginSession? = nil
+        loginSession: MessagesLoginSession? = nil,
+        notifications: DeliveredNotifications = UNUserNotificationCenter.current()
     ) {
         self.course = course
         self.courseId = course.id
@@ -63,6 +67,7 @@ class MessagesAvailableViewModel: BaseViewModel {
         self.sessionID = (loginSession ?? userSession).sessionID
         self.isReading = isReading
         self.currentUserId = currentUserId ?? { userSession.user?.id }
+        self.notifications = notifications
 
         super.init()
 
@@ -100,6 +105,7 @@ class MessagesAvailableViewModel: BaseViewModel {
 
         let conversations = socketConnection.conversations(courseId: courseId)
         let messages = socketConnection.messages()
+        let conversationsRead = socketConnection.conversationsRead()
         socketTasks = [
             Task { [weak self] in
                 for await conversationWebsocketDTO in conversations {
@@ -116,13 +122,22 @@ class MessagesAvailableViewModel: BaseViewModel {
                     }
                     onNewSocketMessageReceived(messageWebsocketDTO: messageWebsocketDTO)
                 }
+            },
+            Task { [weak self] in
+                for await conversationReadDTO in conversationsRead {
+                    guard let self else {
+                        return
+                    }
+                    await onConversationsRead(conversationReadDTO)
+                }
             }
         ]
 
         socketSubscriptions = [
             socketConnection.subscribeToMembershipNotifications(courseId: courseId, userId: userId),
             socketConnection.subscribeToChannelNotifications(courseId: courseId),
-            socketConnection.subscribeToConversationNotifications(userId: userId)
+            socketConnection.subscribeToConversationNotifications(userId: userId),
+            socketConnection.subscribeToReadNotifications(courseId: courseId, userId: userId)
         ]
     }
 
@@ -341,6 +356,28 @@ extension MessagesAvailableViewModel {
         conversations[conversationIndex] = updatedConversation
 
         allConversations = .done(response: conversations)
+    }
+
+    /// Shows the conversations that the user read, on this device or another one, as read and removes their
+    /// notifications. Ids that are not in the list change no count; their notifications go anyway, because the server
+    /// says that they were read, also while the list is still loading. A read of this device that is still running lapses,
+    /// so that its answer cannot bring back a count from before this read.
+    func onConversationsRead(_ conversationReadDTO: ConversationReadDTO) async {
+        let conversationIds = Set(conversationReadDTO.conversationIds)
+        conversationIds.forEach { nextReadRequest(for: $0) }
+        if var conversations = allConversations.value {
+            for index in conversations.indices where conversationIds.contains(conversations[index].id) {
+                var conversation = conversations[index].baseConversation
+                conversation.unreadMessagesCount = 0
+                guard let readConversation = Conversation(conversation: conversation) else {
+                    log.error("Error marking a conversation as read")
+                    continue
+                }
+                conversations[index] = readConversation
+            }
+            allConversations = .done(response: conversations)
+        }
+        await NotificationBadge(notifications: notifications).remove(ofConversations: conversationIds)
     }
 }
 

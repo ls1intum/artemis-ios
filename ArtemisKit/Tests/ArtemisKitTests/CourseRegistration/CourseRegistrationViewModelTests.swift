@@ -93,6 +93,18 @@ final class CourseRegistrationViewModelTests: XCTestCase {
         XCTAssertEqual(messages, [nil, nil, "**Really?**"])
     }
 
+    /// Four spaces before every line would show the Markdown of the whole description as code.
+    func testIndentationOfTheWholeDescriptionIsRemoved() throws {
+        let descriptions = try courses(#"""
+        [{"id": 1},
+         {"id": 2, "description": " \n"},
+         {"id": 3, "description": "    # Title\n\n    - One\n      - Two\n  \n    **End**"},
+         {"id": 4, "description": "Text\n\n    code"}]
+        """#).map(\.shownDescription)
+
+        XCTAssertEqual(descriptions, [nil, nil, "# Title\n\n- One\n  - Two\n\n**End**", "Text\n\n    code"])
+    }
+
     func testOnlyPrerequisitesWithATextAreListed() throws {
         let listed = try courses("""
         [{"id": 1}, {"id": 2, "prerequisites": [

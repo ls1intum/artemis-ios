@@ -21,7 +21,7 @@ struct ArtemisCalendarWidget: Widget {
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .supportedFamilies([.systemMedium, .systemSmall])
-        .configurationDisplayName("Calendar")
-        .description("Keep an overview of upcoming events.")
+        .configurationDisplayName(Text(.calendarWidgetName))
+        .description(Text(.calendarWidgetDescription))
     }
 }

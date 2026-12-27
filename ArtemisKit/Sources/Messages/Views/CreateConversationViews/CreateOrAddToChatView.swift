@@ -93,8 +93,8 @@ private extension CreateOrAddToChatView {
         }
     }
 
-    var saveButtonLabel: LocalizedStringKey {
-        "\(String(localized: .addUserButtonLabelPrefix)) ^[\(viewModel.selectedUsers.count) \(String(localized: .addUserButtonLabelSuffix))](inflect:true)"
+    var saveButtonLabel: String {
+        String(localized: .addSelectedUsers(viewModel.selectedUsers.count))
     }
 
     var selectedUsers: some View {

@@ -11,9 +11,18 @@ final class ThreadLinkTests: XCTestCase {
     private let link = MessageHandler(courseId: 3, conversationId: 462, threadId: 51, conversationName: "general")
     private var window: UIWindow?
 
+    override func setUp() async throws {
+        try await super.setUp()
+        // The shown views load their data. Without this, the requests reach the production server.
+        RecordingURLProtocol.reset()
+        URLProtocol.registerClass(RecordingURLProtocol.self)
+    }
+
     override func tearDown() async throws {
         window?.isHidden = true
         window = nil
+        URLProtocol.unregisterClass(RecordingURLProtocol.self)
+        RecordingURLProtocol.reset()
         try await super.tearDown()
     }
 

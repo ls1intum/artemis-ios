@@ -9,9 +9,10 @@ import AppIntents
 import WidgetKit
 
 public struct CalendarCourseConfigurationIntent: WidgetConfigurationIntent {
-    public static let title: LocalizedStringResource = "Select course"
+    // App Intents reads titles at build time and accepts only literals. The system looks the keys up in the catalog of the widget extension.
+    public static let title = LocalizedStringResource("calendarIntentTitle", defaultValue: "Select course")
 
-    @Parameter(title: "Course")
+    @Parameter(title: LocalizedStringResource("calendarIntentCourse", defaultValue: "Course"))
     var course: Course?
 
     public init() {}

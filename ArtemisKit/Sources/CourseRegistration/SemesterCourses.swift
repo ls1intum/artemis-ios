@@ -64,6 +64,24 @@ extension CourseForEnrollmentDTO {
         return title
     }
 
+    /// The description in Markdown. Some instructors indent all of it, which Markdown would show as code, so the
+    /// indentation that every line has is removed.
+    var shownDescription: String? {
+        guard let description else {
+            return nil
+        }
+        let lines = description.split(separator: "\n", omittingEmptySubsequences: false)
+        let indentations = lines
+            .filter { !$0.allSatisfy(\.isWhitespace) }
+            .map { $0.prefix(while: { $0 == " " }).count }
+        guard let indentation = indentations.min() else {
+            return nil
+        }
+        return lines
+            .map { $0.allSatisfy(\.isWhitespace) ? "" : $0.dropFirst(indentation) }
+            .joined(separator: "\n")
+    }
+
     /// The prerequisites that say something, which are the ones with a title or a description.
     var listedPrerequisites: [CoursePrerequisiteDTO] {
         (prerequisites ?? []).filter { $0.shownTitle != nil || $0.shownDescription != nil }

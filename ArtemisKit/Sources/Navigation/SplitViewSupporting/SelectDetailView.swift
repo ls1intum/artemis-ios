@@ -52,7 +52,7 @@ public struct SelectDetailView: View {
         case .faq:
             String(localized: .selectFaq)
         case .search:
-            "Search"
+            String(localized: .searchTitle)
         case .iris:
             String(localized: .selectConversation)
         }

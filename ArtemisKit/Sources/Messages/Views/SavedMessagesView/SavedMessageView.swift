@@ -104,8 +104,8 @@ private extension SavedMessageView {
     func getConversationForPath() -> Conversation {
         var conversation = Channel(id: post.conversation.id)
         if post.conversation.type == .channel {
+            // Whether the channel is public is unknown until the thread loads it.
             conversation.name = post.conversation.title
-            conversation.isPublic = true
         } else {
             conversation.name = post.conversation.title ?? String(localized: .privateChannelLabel)
             conversation.isPublic = false

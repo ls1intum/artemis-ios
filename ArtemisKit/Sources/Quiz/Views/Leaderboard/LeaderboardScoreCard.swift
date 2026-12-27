@@ -29,12 +29,15 @@ struct LeaderboardScoreCard: View {
 
                     VStack {
                         Text(String(localized: .leagueTitle(league.title)))
-                        let pointsRange = league.points
-                        Text(String(localized: .leaguePoints(
-                            (entry.score ?? 0).formatted(),
-                            pointsRange.upperBound.formatted())))
-                        ProgressView(value: Float(Int(entry.score ?? 0) - pointsRange.lowerBound),
-                                     total: Float(pointsRange.upperBound - pointsRange.lowerBound))
+                        let score = entry.score ?? 0
+                        if let nextLeagueScore = league.nextLeagueScore {
+                            let lowerBound = league.points.lowerBound
+                            Text(String(localized: .leaguePoints(score.formatted(), nextLeagueScore.formatted())))
+                            ProgressView(value: Float(Int(score) - lowerBound),
+                                         total: Float(nextLeagueScore - lowerBound))
+                        } else {
+                            Text(String(localized: .scoreValue(score.formatted())))
+                        }
                     }
 
                     Spacer()

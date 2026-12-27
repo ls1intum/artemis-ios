@@ -15,7 +15,8 @@ public struct Course: AppEntity {
     public let id: Int
     let name: String
 
-    public static let typeDisplayRepresentation: TypeDisplayRepresentation = "Course"
+    // A literal key for the same reason as in `CalendarCourseConfigurationIntent`.
+    public static let typeDisplayRepresentation = TypeDisplayRepresentation(name: LocalizedStringResource("calendarIntentCourse", defaultValue: "Course"))
     public static let defaultQuery = CourseQuery()
 
     public var displayRepresentation: DisplayRepresentation {
@@ -31,7 +32,7 @@ public struct CourseQuery: EntityQuery {
             return try await suggestedEntities().filter { identifiers.contains($0.id) }
         } catch {
             // Fallback: If loading courses fails, use same id and a sensible name to display
-            return identifiers.map { Course(id: $0, name: "Selected Course") }
+            return identifiers.map { Course(id: $0, name: String(localized: .widgetSelectedCourse)) }
         }
     }
 

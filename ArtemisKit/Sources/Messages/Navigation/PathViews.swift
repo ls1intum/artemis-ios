@@ -59,6 +59,9 @@ struct ThreadPathView: View {
         .task {
             await viewModel.loadMessage()
         }
+        .task {
+            await viewModel.loadChannel()
+        }
     }
 }
 

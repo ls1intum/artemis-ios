@@ -12,8 +12,8 @@ final class LectureReferenceLookup {
         case network, missing
         var message: String {
             switch self {
-            case .network: "Lecture units could not be loaded. Retry, or open the course's lectures."
-            case .missing: "This lecture unit or slide is no longer available. Retry, or open the course's lectures."
+            case .network: String(localized: .lectureUnitsLoadFailed)
+            case .missing: String(localized: .lectureReferenceUnavailable)
             }
         }
     }
