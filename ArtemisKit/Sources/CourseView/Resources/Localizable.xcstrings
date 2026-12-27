@@ -1123,17 +1123,6 @@
         }
       }
     },
-    "quizNotStarted" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The quiz is not active."
-          }
-        }
-      }
-    },
     "quizTrainingLabel" : {
       "extractionState" : "manual",
       "localizations" : {
