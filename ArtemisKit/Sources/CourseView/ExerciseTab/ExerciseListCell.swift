@@ -12,6 +12,7 @@ import SwiftUI
 
 struct ExerciseListCell: View {
     @Environment(\.availableTabs) private var tabs
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(NavigationController.self) var navigationController
 
     let course: CourseForOverviewDTO
@@ -46,7 +47,7 @@ struct ExerciseListCell: View {
                             .frame(width: .smallImage)
                         Text(exercise.baseExercise.title ?? "")
                             .font(.title3)
-                            .lineLimit(1)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     }
                     if let dueDate = exercise.studentDueDate {
                         Text(dueDate, style: .date)
