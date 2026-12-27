@@ -18,6 +18,11 @@ final class CoursePathViewModel {
     var course: DataState<CourseForOverviewDTO>
     var tabs: DataState<CourseAvailableTabsDTO>
 
+    /// Whether the course is shown, instead of the loading or the error state.
+    var isLoaded: Bool {
+        course.value != nil && tabs.value != nil
+    }
+
     private let courseService: CourseService
 
     init(path: CoursePath, courseService: CourseService = CourseServiceFactory.shared) {
