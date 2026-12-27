@@ -57,6 +57,7 @@ final class ConversationPathViewModel {
 @Observable
 final class ThreadPathViewModel {
     typealias MessageLoader = (_ messageId: Int64, _ courseId: Int, _ conversationId: Int64) async -> DataState<Message>
+    typealias ConversationsLoader = (_ courseId: Int) async -> DataState<[Conversation]>
 
     let path: ThreadPath
     var message: DataState<BaseMessage>
@@ -65,6 +66,9 @@ final class ThreadPathViewModel {
     @ObservationIgnored private(set) var reconnectTask: Task<Void, Never>?
     @ObservationIgnored private var socketSubscription: SocketSubscription?
     private let loader: MessageLoader
+    private let conversationsLoader: ConversationsLoader
+    /// The conversation of the path, or the loaded one if the path only knows its id and name.
+    private var conversation: Conversation
     @ObservationIgnored private var conversationViewModel: ConversationViewModel?
     /// Increases when a load starts or the shown message is deleted, so that only the latest load shows its result and
     /// a load that started before a deletion cannot restore the message.
@@ -72,10 +76,13 @@ final class ThreadPathViewModel {
 
     init(path: ThreadPath,
          loader: @escaping MessageLoader = MessagesServiceFactory.shared.getMessage(with:for:and:),
+         conversationsLoader: @escaping ConversationsLoader = MessagesServiceFactory.shared.getConversations(for:),
          subscribeToSocket: Bool = true) {
         self.path = path
         self.message = .loading
         self.loader = loader
+        self.conversationsLoader = conversationsLoader
+        self.conversation = path.conversation
 
         if subscribeToSocket {
             subscribeToUpdates()
@@ -94,9 +101,23 @@ final class ThreadPathViewModel {
         if let conversationViewModel {
             return conversationViewModel
         }
-        let model = ConversationViewModel(course: course, conversation: path.conversation, skipLoadingData: true)
+        let model = ConversationViewModel(course: course, conversation: conversation, skipLoadingData: true)
         conversationViewModel = model
         return model
+    }
+
+    /// Loads the channel of a thread that was opened from a link or a bookmark, because only the server knows whether
+    /// it is public.
+    func loadChannel() async {
+        guard let channel = conversation.baseConversation as? Channel, channel.isPublic == nil,
+              let loaded = await conversationsLoader(path.coursePath.id).value?.first(where: { $0.id == channel.id }) else {
+            return
+        }
+        conversation = loaded
+        // An update that arrived meanwhile is newer.
+        if (conversationViewModel?.conversation.baseConversation as? Channel)?.isPublic == nil {
+            conversationViewModel?.conversation = loaded
+        }
     }
 
     @MainActor

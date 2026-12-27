@@ -240,6 +240,7 @@ private extension MessageDetailView {
                 }
             }
             .environment(\.isOriginalMessageAuthor, message.isCurrentUserAuthor)
+            .environment(\.threadMessageId, message.id)
         }
     }
 

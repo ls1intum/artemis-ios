@@ -100,6 +100,11 @@ public struct LectureDetailView: View {
         }
         .navigationTitle(viewModel.lecture.value?.title ?? String(localized: .loading))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                WebLinkShareButton(link: viewModel.webLink)
+            }
+        }
         .task(id: target) {
             viewModel.configureTarget(target)
             await viewModel.loadLecture()
