@@ -19,4 +19,10 @@ final class WebSocketTopicTests: XCTestCase {
             WebSocketTopic.makeConversationMembershipNotifications(courseId: 42, userId: 7),
             "/user/topic/communication/courses/42/conversations/user/7")
     }
+
+    func testConversationReadNotificationsTopic() {
+        XCTAssertEqual(
+            WebSocketTopic.makeConversationReadNotifications(courseId: 42, userId: 7),
+            "/user/topic/communication/courses/42/conversations/user/7/read")
+    }
 }
