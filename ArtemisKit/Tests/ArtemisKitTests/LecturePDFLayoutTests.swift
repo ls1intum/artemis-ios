@@ -90,7 +90,9 @@ final class LecturePDFLayoutTests: XCTestCase {
         for size in [CGSize(width: 844, height: 390), CGSize(width: 390, height: 844)] {
             resize(host, window, to: size)
             let view = try await pdf(in: host)
-            XCTAssertEqual(view.bounds.width, size.width, accuracy: 0.5)
+            // An iPhone Duo keeps the pages away from one side.
+            let insets = window.safeAreaInsets
+            XCTAssertEqual(view.bounds.width, size.width - insets.left - insets.right, accuracy: 0.5)
             XCTAssertEqual(view.minScaleFactor, view.scaleFactorForSizeToFit, accuracy: 0.001)
             XCTAssertEqual(view.scaleFactor, view.scaleFactorForSizeToFit, accuracy: 0.001)
         }
