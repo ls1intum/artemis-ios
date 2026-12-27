@@ -108,7 +108,7 @@ struct ExerciseOverviewChipsRow: View {
                 let remainder = cats.count - min(cats.count, maxVisibleCategories)
                 if remainder > 0 {
                     badges.append(
-                        AnyView(Chip(text: "+\(remainder) more",
+                        AnyView(Chip(text: String(localized: .exerciseMoreChips(remainder)),
                                      backgroundColor: Color.Artemis.badgeSecondaryColor,
                                      padding: .s))
                     )

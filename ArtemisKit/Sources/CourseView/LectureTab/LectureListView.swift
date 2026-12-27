@@ -160,7 +160,7 @@ private struct LectureListSectionView: View {
 
     var body: some View {
         DisclosureGroup(
-            "\(lectureGroup.type.description) (^[\(lectureGroup.lectures.count) \(String(localized: .lecture))](inflect:true))",
+            "\(lectureGroup.type.description) (\(String(localized: .lectureGroupCount(lectureGroup.lectures.count))))",
             isExpanded: $isExpanded
         ) {
             ForEach(lectureGroup.weeklyLectures, id: \.id) { weeklyLecture in
@@ -212,7 +212,7 @@ private struct LectureListCellView: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: .smallImage)
-                    Text(lecture.title ?? "Unknown")
+                    Text(lecture.title ?? String(localized: .lectureUntitled))
                         .font(.title3)
                     Spacer()
                 }

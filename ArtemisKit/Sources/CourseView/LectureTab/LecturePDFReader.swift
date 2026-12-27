@@ -44,14 +44,12 @@ struct LecturePDFReader: View {
                         }
                         .padding()
                         .accessibilityLabel(String(localized: .pdfPageLabel))
-                        .accessibilityValue("\(page + 1) of \(document.pageCount)")
+                        .accessibilityValue(String(localized: .pdfPageValue(page + 1, document.pageCount)))
                     }
                 }
             } else if loaded {
-                let title = targetUnavailable ? "Referenced slide is unavailable" : "PDF could not be opened"
-                let message = targetUnavailable
-                    ? "This slide is not present in the available PDF. Export the file or return to the lecture."
-                    : "Export the file to try another app."
+                let title = String(localized: targetUnavailable ? .pdfSlideUnavailable : .pdfCouldNotBeOpened)
+                let message = String(localized: targetUnavailable ? .pdfSlideUnavailableDescription : .pdfCouldNotBeOpenedDescription)
                 ContentUnavailableView(title, systemImage: "doc.questionmark", description: Text(message))
             } else {
                 ProgressView(String(localized: .pdfOpening))
