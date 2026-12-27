@@ -25,6 +25,8 @@ struct ConversationInfoSheetView: View {
 
     // Triggers view update
     @Binding private var conversation: Conversation
+    /// Changes whenever the server announces a change of the conversation, which the members may have to show.
+    private let membershipRevision: Int
     @State private var showDeleteConfirmation = false
     @State private var showLeaveConfirmation = false
     @State private var showTogglePrivacyAlert = false
@@ -64,6 +66,11 @@ struct ConversationInfoSheetView: View {
                     return
                 }
                 await viewModel.searchMembers()
+            }
+            .onChange(of: membershipRevision) {
+                Task {
+                    await viewModel.reloadMembers()
+                }
             }
             .navigationTitle(conversation.baseConversation.conversationName)
             .toolbar {
@@ -113,8 +120,10 @@ struct ConversationInfoSheetView: View {
 }
 
 extension ConversationInfoSheetView {
-    init(course: CourseForOverviewDTO, conversation: Binding<Conversation>) {
-        self.init(viewModel: ConversationInfoSheetViewModel(course: course, conversation: conversation), conversation: conversation)
+    init(course: CourseForOverviewDTO, conversation: Binding<Conversation>, membershipRevision: Int) {
+        self.init(viewModel: ConversationInfoSheetViewModel(course: course, conversation: conversation),
+                  conversation: conversation,
+                  membershipRevision: membershipRevision)
     }
 }
 

@@ -22,7 +22,7 @@ struct ForwardedMessageView: View {
                if let sourceMessage = forwardedDTO.sourceMessage {
                    ForwardedMessageCell(message: sourceMessage)
                } else {
-                   ArtemisHintBox(text: "Forwarded message not found", hintType: .warning)
+                   ArtemisHintBox(text: String(localized: .forwardedMessageNotFound), hintType: .warning)
                }
         }
     }
@@ -82,10 +82,24 @@ struct ForwardedMessageCell: View {
         return nil
     }
 
+    /// Names only channels. The name of a chat could tell who its members are.
+    var forwardedFrom: String? {
+        switch conversation {
+        case .oneToOneChat:
+            String(localized: .forwardedFromDirectMessage)
+        case .groupChat:
+            String(localized: .forwardedFromGroupMessage)
+        case .channel, .unknown:
+            (conversation?.baseConversation.conversationName).map { String(localized: .forwardedFromChannel($0)) }
+        case nil:
+            nil
+        }
+    }
+
     @ViewBuilder var forwardedFromHeader: some View {
-        if let conversationName = conversation?.baseConversation.conversationName {
+        if let forwardedFrom {
             HStack {
-                Text(String(localized: .forwardedFromChannel(conversationName)))
+                Text(forwardedFrom)
 
                 Spacer()
 

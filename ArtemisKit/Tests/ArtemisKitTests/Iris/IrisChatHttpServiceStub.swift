@@ -1,4 +1,5 @@
 import Common
+import SharedModels
 @testable import Iris
 
 /// A choice the stub received.
@@ -14,6 +15,10 @@ final class IrisChatHttpServiceStub: IrisChatHttpService {
     var choiceResult: DataState<IrisMessageResponseDTO> = .loading
     var onChoose: (() async -> Void)?
     private(set) var choices: [SolutionChoiceRequest] = []
+    var session: DataState<IrisSession>?
+    var materialVersion: DataState<DTO.LectureUnitMaterialVersions> = .loading
+    var onMaterialVersion: (() async -> Void)?
+    private(set) var materialVersionRequests: [Int] = []
 
     private let unused = UserFacingError(title: "Not used by these tests")
 
@@ -46,8 +51,9 @@ final class IrisChatHttpServiceStub: IrisChatHttpService {
         .failure(error: unused)
     }
 
+    @MainActor
     func getChatSession(courseId: Int, sessionId: Int) async -> DataState<IrisSession> {
-        .failure(error: unused)
+        session ?? .failure(error: unused)
     }
 
     func getSessionAndMessageCount() async -> DataState<IrisSessionCountDTO> {
@@ -72,5 +78,12 @@ final class IrisChatHttpServiceStub: IrisChatHttpService {
 
     func rateMessage(sessionId: Int, messageId: Int, helpful: Bool) async -> DataState<IrisMessageResponseDTO> {
         .failure(error: unused)
+    }
+
+    @MainActor
+    func getMaterialVersion(unitId: Int) async -> DataState<DTO.LectureUnitMaterialVersions> {
+        materialVersionRequests.append(unitId)
+        await onMaterialVersion?()
+        return materialVersion
     }
 }

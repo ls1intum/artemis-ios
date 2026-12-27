@@ -23,6 +23,7 @@ extension ConversationViewModel {
         switch change.action {
         case .update:
             conversation = change.conversation
+            membershipRevision += 1
         case .delete:
             isMembershipEnded = true
         case .create, .newMessage:

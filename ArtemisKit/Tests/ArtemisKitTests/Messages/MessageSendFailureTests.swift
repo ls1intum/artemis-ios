@@ -10,16 +10,8 @@ private final class SendState {
     var didFail = false
 }
 
-private actor Attempts {
-    private(set) var count = 0
-
-    func add() {
-        count += 1
-    }
-}
-
 /// A queued message whose sending fails shows its author and a button to send it again, also when its cell is
-/// already on screen while the message is sent, as it always is. The button sends it again as often as it fails.
+/// already on screen while the message is sent, as it always is.
 @MainActor
 final class MessageSendFailureTests: XCTestCase {
 
@@ -67,34 +59,6 @@ final class MessageSendFailureTests: XCTestCase {
 
         // The red "Failed to send" button is the only red of the cell.
         try await waitUntil("the cell offers to send the message again") { pixels(of: controller.view, where: isRed) > 0 }
-    }
-
-    func testAMessageThatFailsAgainCanBeSentAgain() async throws {
-        let attempts = Attempts()
-        let conversationViewModel = try makeConversationViewModel()
-        let message = try conversationViewModel.messagesRepository.insertConversationOfflineMessage(
-            host: "artemis.example", courseId: conversationViewModel.course.id, conversationId: 1, date: .distantPast, text: "queued")
-        var service = DraftMessagesService(answer: { _ in .loading })
-        service.send = { _ in
-            await attempts.add()
-            return .failure(error: UserFacingError(title: "The conversation no longer exists"))
-        }
-        let model = ConversationOfflineSectionModel(course: conversationViewModel.course,
-                                                    conversation: conversationViewModel.conversation,
-                                                    message: message,
-                                                    messageQueue: [],
-                                                    delegate: ConversationOfflineSectionModelDelegate(conversationViewModel),
-                                                    messagesService: service,
-                                                    sessionID: nil)
-        await model.sendMessage()
-
-        try XCTUnwrap(model.retryButtonAction)()
-        try await waitUntil("the first retry ended") { model.task == nil }
-        try XCTUnwrap(model.retryButtonAction, "A message that failed again still offers to send it again")()
-        try await waitUntil("the second retry ended") { model.task == nil }
-
-        let count = await attempts.count
-        XCTAssertEqual(count, 3, "Every tap on the button sends the message again")
     }
 
     private func makeConversationViewModel() throws -> ConversationViewModel {

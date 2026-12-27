@@ -40,6 +40,7 @@ public struct MessagesAvailableView: View {
             }
             .scrollContentBackground(.hidden)
             .listSectionSpacing(.compact)
+            .connectionStatusBar()
             .refreshable {
                 await viewModel.loadConversations()
             }
@@ -49,6 +50,9 @@ public struct MessagesAvailableView: View {
             .onAppear {
                 viewModel.subscribeToWebsocketUpdates()
             }
+            .modifier(ForegroundRefreshModifier {
+                await viewModel.refreshConversationsSilently()
+            })
             .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
             .loadingIndicator(isLoading: $viewModel.isLoading)
             .sheet(isPresented: $viewModel.isCodeOfConductPresented) {
@@ -77,6 +81,10 @@ public struct MessagesAvailableView: View {
                 Group {
                     if let path = navController.selectedPath as? ConversationPath {
                         ConversationPathView(path: path)
+                            // Also when it appears, because a link can select the conversation and name a thread.
+                            .onChange(of: navController.pendingThread, initial: true) {
+                                navController.openPendingThread()
+                            }
                             .id(path.id)
                     } else {
                         SelectDetailView()

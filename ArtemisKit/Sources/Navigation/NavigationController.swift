@@ -19,6 +19,9 @@ public class NavigationController {
     }
     public var tabPath: NavigationPath
     public var selectedPath: (any Hashable)?
+    /// The thread of a link whose conversation is not on screen yet. SwiftUI drops a thread that is pushed before, so
+    /// the conversation opens it with ``openPendingThread()`` once it appears.
+    public private(set) var pendingThread: ThreadPath?
 
     public var courseTab = TabIdentifier.exercise
 
@@ -68,9 +71,12 @@ public extension NavigationController {
         tabPath = NavigationPath()
         selectedCourse = nil
         selectedPath = nil
+        pendingThread = nil
     }
 
     func goToCourse(id: Int) {
+        // A later navigation replaces a thread that was not opened yet.
+        pendingThread = nil
         if let currentCourseId = selectedCourse?.id, currentCourseId == id {
             // Keeps the open course instead of loading it again, but nothing may cover the target.
             outerPath = NavigationPath()
@@ -169,8 +175,24 @@ public extension NavigationController {
     /// Closes the open conversation and what was opened from it, for example after the user left it, so that no screen
     /// shows a conversation the user no longer belongs to. The course and its tab stay open.
     func closeConversation() {
+        pendingThread = nil
         selectedPath = nil
         tabPath = NavigationPath()
+    }
+
+    /// Opens the conversation of `thread`, and the thread above it as soon as the conversation is on screen.
+    func goToCourseConversation(thread: ThreadPath) {
+        goToCourseConversation(courseId: thread.coursePath.id, conversationId: thread.conversation.id)
+        pendingThread = thread
+    }
+
+    /// Opens the thread of a link. Called by the conversation on screen.
+    func openPendingThread() {
+        guard let thread = pendingThread, (selectedPath as? ConversationPath)?.id == thread.conversation.id else {
+            return
+        }
+        pendingThread = nil
+        tabPath.append(thread)
     }
 
     func goToThread(for messageId: Int64, in conversation: Conversation, courseId: Int) {

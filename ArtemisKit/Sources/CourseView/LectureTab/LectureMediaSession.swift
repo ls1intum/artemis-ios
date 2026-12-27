@@ -3,21 +3,35 @@ import Foundation
 import SharedModels
 import UserStore
 
-struct LectureMediaSession: Equatable {
+/// The login that opened a medium. The medium must not be shown to another account or for another server.
+struct LectureMediaSession {
     let account: String
     let origin: URL
     let token: String?
+    /// Every login has its own identifier. The token cannot tell logins apart, because the server renews it during a login.
+    var sessionID: UUID?
 
     static func capture() -> Self? {
         let session = UserSessionFactory.shared
         guard session.isLoggedIn, !session.tokenExpired,
               let account = session.user?.login ?? session.username, let origin = session.institution?.baseURL,
               LectureMediaOrigin.normalized(origin) != nil else { return nil }
-        return Self(account: account, origin: origin, token: session.getToken())
+        return Self(account: account, origin: origin, token: session.getToken(), sessionID: session.sessionID)
     }
 
-    var isCurrent: Bool { self == Self.capture() }
-    var policy: LectureMediaRequestPolicy { .init(origin: origin, token: token) }
+    var isCurrent: Bool { Self.capture().map(isSameLogin) == true }
+
+    /// Uses the renewed token of the same login, as the captured one expires while a medium stays open.
+    var policy: LectureMediaRequestPolicy { policy(for: .capture()) }
+
+    func policy(for login: Self?) -> LectureMediaRequestPolicy {
+        guard let login, isSameLogin(as: login) else { return .init(origin: origin, token: token) }
+        return .init(origin: origin, token: login.token ?? token)
+    }
+
+    private func isSameLogin(as login: Self) -> Bool {
+        login.sessionID == sessionID && login.account == account && login.origin == origin
+    }
 
     func progress(identity: String) -> LectureMediaProgress {
         LectureMediaProgress(account: account, server: origin, identity: identity)
@@ -29,13 +43,13 @@ enum LectureMediaError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL: return "This media link is invalid."
-        case .sessionChanged: return "Your session changed or expired. Close this media and sign in again."
+        case .invalidURL: return String(localized: .lectureMediaInvalidLink)
+        case .sessionChanged: return String(localized: .lectureMediaSessionChanged)
         case .response(let status) where status == 401 || status == 403:
-            return "Access to this media was denied. Sign in again or open it in your browser."
-        case .response: return "The media could not be loaded. Try again or open it in your browser."
-        case .invalidDocument: return "This PDF could not be opened. You can export the file to another app."
-        case .unavailable: return "This media could not be played. Try again or open it in your browser."
+            return String(localized: .lectureMediaAccessDenied)
+        case .response: return String(localized: .lectureMediaLoadFailed)
+        case .invalidDocument: return String(localized: .lectureMediaInvalidDocument)
+        case .unavailable: return String(localized: .lectureMediaPlaybackFailed)
         }
     }
 }

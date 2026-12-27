@@ -185,7 +185,7 @@ final class ConversationLiveReadTests: XCTestCase {
         // Seen live while the reconcile loads; the reconcile replays it afterwards.
         await deliver(event(by: otherId), to: model)
         gate.open()
-        await reconcile.value
+        _ = await reconcile.value
         await model.readTask?.value
 
         XCTAssertEqual(calls.readConversations, [conversationId])

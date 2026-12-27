@@ -48,7 +48,7 @@ public struct ExerciseDetailView: View {
                         .padding(.m)
                         .frame(maxWidth: .infinity, alignment: .center)
                     }
-                    if case .text = exercise {
+                    if viewModel.isTextParticipationAvailable {
                         Button {
                             viewModel.showTextParticipation = true
                         } label: {
@@ -77,6 +77,9 @@ public struct ExerciseDetailView: View {
                             .font(.headline)
                     }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    WebLinkShareButton(link: viewModel.webLink)
+                }
             }
             .overlay(alignment: .bottomTrailing) {
                 feedback(exercise: exercise)
@@ -99,7 +102,7 @@ public struct ExerciseDetailView: View {
             await viewModel.loadAssociatedChannel()
         }
         .refreshable {
-            await viewModel.refreshExercise()
+            await viewModel.refreshExerciseAndProblemStatement()
             await viewModel.loadReviewMetadata()
         }
         .environment(\.resultScorePrecision, viewModel.scorePrecision)

@@ -55,6 +55,40 @@ final class LectureServiceImpl: LectureService {
         }
     }
 
+    struct GetVideoStreamRequest: APIRequest {
+        typealias Response = RawResponse
+
+        let lectureUnitId: Int64
+
+        var method: HTTPMethod {
+            .get
+        }
+
+        var resourceName: String {
+            "api/lecture/lecture-units/\(lectureUnitId)/playlist"
+        }
+    }
+
+    func getVideoStream(lectureUnitId: Int64) async -> DataState<URL> {
+        let result = await client.sendRequest(GetVideoStreamRequest(lectureUnitId: lectureUnitId))
+
+        switch result {
+        case .success((let response, _)):
+            guard let url = Self.streamURL(from: response.rawData) else {
+                return .failure(error: UserFacingError(title: LectureMediaError.invalidURL.localizedDescription))
+            }
+            return .done(response: url)
+        case .failure(let error):
+            return .failure(error: UserFacingError(error: error))
+        }
+    }
+
+    static func streamURL(from body: String) -> URL? {
+        guard let url = URL(string: body.trimmingCharacters(in: .whitespacesAndNewlines)),
+              LectureMediaSource.classify(url) == .video else { return nil }
+        return url
+    }
+
     struct UpdateLectureUnitCompletionRequest: APIRequest {
         typealias Response = RawResponse
 
@@ -100,8 +134,9 @@ final class LectureServiceImpl: LectureService {
             do {
                 (data, response) = try await loader.data(from: url)
             } catch LectureMediaError.response(403) where !studentVersion {
+                guard !Task.isCancelled, snapshot.isCurrent else { throw LectureMediaError.sessionChanged }
+                guard let studentURL = LectureMediaSource.studentAttachmentURL(from: url) else { throw LectureMediaError.response(403) }
                 studentVersion = true
-                let studentURL = url.deletingLastPathComponent().appending(path: "student").appending(path: url.lastPathComponent)
                 (data, response) = try await loader.data(from: studentURL)
             }
             try Task.checkCancellation()
@@ -110,12 +145,12 @@ final class LectureServiceImpl: LectureService {
             let fileExtension = isPDF ? "pdf" : url.pathExtension
             let directory = FileManager.default.temporaryDirectory.appendingPathComponent("lecture-media-" + UUID().uuidString)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let safeName = (name.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "Attachment")
+            let safeName = (name.map { URL(fileURLWithPath: $0).lastPathComponent } ?? String(localized: .lectureAttachmentDefaultName))
             let previewURL = directory.appendingPathComponent(safeName).appendingPathExtension(fileExtension)
             try data.write(to: previewURL, options: .atomic)
             return .done(response: LectureAttachmentFile(url: previewURL, studentVersion: studentVersion))
         } catch {
-            return .failure(error: UserFacingError(title: error is CancellationError ? "Loading was cancelled. Try again." : error.localizedDescription))
+            return .failure(error: UserFacingError(title: error is CancellationError ? String(localized: .lectureLoadingCancelled) : error.localizedDescription))
         }
     }
 

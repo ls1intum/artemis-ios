@@ -16,6 +16,8 @@ final class MemberSearchCalls {
     var queries: [Query] = []
     var results: [Query: [ConversationUser]] = [:]
     var gates: [String: NotificationMuteActionTests.Gate] = [:]
+    /// Holds back the answer to one page of one search, before any gate for the search as a whole.
+    var pageGates: [Query: NotificationMuteActionTests.Gate] = [:]
     /// The conversations the user asked to be removed from, and the server's answer to it.
     var removals: [Int64] = []
     var removalResult: NetworkResponse = .success
@@ -28,12 +30,14 @@ final class MemberSearchCalls {
         return removalResult
     }
 
+    /// The server answers with the members as they were when the request arrived, even if the answer is held back.
     func answer(_ query: Query) async -> DataState<[ConversationUser]> {
         queries.append(query)
-        if let gate = gates[query.searchText] {
+        let found = results[query] ?? []
+        if let gate = pageGates[query] ?? gates[query.searchText] {
             await gate.pass()
         }
-        return .done(response: results[query] ?? [])
+        return .done(response: found)
     }
 }
 

@@ -58,7 +58,7 @@ scripts/lint.sh        # strict SwiftLint with the pinned version
 - `UI-9` Accessibility is part of done: labels from the String Catalog, Dynamic Type text styles, 44 pt targets, no color-only meaning, checked with VoiceOver, the largest text size and dark mode.
 
 **Localization** ([details](docs/development/localization.md))
-- `L10N-1/2` English only. Every user-visible string is a key in the module's `Resources/Localizable.xcstrings`, read through its generated symbol: `Text(.camelCase)` or `String(localized: .camelCase(argument))`. No `NSLocalizedString`, `String(localized: "literal")`, literals in `Text`, other languages, other tables or lookup helpers.
+- `L10N-1/2` English is the source language and German is complete: every key has both, and there is no other language. Every user-visible string is a key in the module's `Resources/Localizable.xcstrings`, read through its generated symbol: `Text(.camelCase)` or `String(localized: .camelCase(argument))`. No `NSLocalizedString`, `String(localized: "literal")`, literals in `Text`, other tables or lookup helpers.
 - `L10N-4` One key per sentence with format arguments. No concatenated fragments.
 - `L10N-6/8` Delete keys with their UI. Format dates and numbers with `FormatStyle`.
 

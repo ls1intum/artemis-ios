@@ -218,4 +218,17 @@ final class SocketSubscriptionOwnerTests: XCTestCase {
         XCTAssertEqual(secondReceived.map(\.conversation.id), [20])
         withExtendedLifetime((first, second)) {}
     }
+
+    func testReadEventsReachTheReadStream() async {
+        let stomp = FakeStomp()
+        let handler = handler(stomp)
+        let reads = handler.conversationsRead()
+        let subscription = handler.subscribeToReadNotifications(courseId: 1, userId: 3)
+
+        stomp.send(#"{"conversationIds":[10,11]}"#, on: WebSocketTopic.makeConversationReadNotifications(courseId: 1, userId: 3))
+
+        let received = await elements(1, of: reads)
+        XCTAssertEqual(received.map(\.conversationIds), [[10, 11]])
+        withExtendedLifetime(subscription) {}
+    }
 }

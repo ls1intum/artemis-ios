@@ -1,4 +1,5 @@
 import Common
+import Foundation
 import SharedModels
 import UserStore
 
@@ -8,7 +9,9 @@ import UserStore
 /// reaction to a logout with a session of their own.
 protocol RootViewModelSession: AnyObject {
     var isLoggedIn: Bool { get }
-    var user: Account? { get set }
+    var sessionID: UUID? { get }
+    /// Read only: the account service stores the account, for the login that loaded it.
+    var user: Account? { get }
     var notificationSetupError: UserFacingError? { get set }
 
     func setTokenExpired(expired: Bool)

@@ -20,6 +20,11 @@ enum League: CaseIterable {
         }
     }
 
+    /// The points at which the next league starts, nil in the highest league.
+    var nextLeagueScore: Int? {
+        self == Self.allCases.last ? nil : points.upperBound
+    }
+
     /// The name of the image in the asset catalog.
     var assetName: String {
         switch self {

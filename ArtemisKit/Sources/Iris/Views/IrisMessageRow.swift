@@ -70,7 +70,7 @@ struct IrisMessageRow: View {
     private func content(of item: IrisMessageItem) -> some View {
         switch item.content {
         case .text(let text):
-            ArtemisMarkdownView(string: text)
+            IrisCitedText(text: text, viewModel: viewModel)
                 .foregroundStyle(.primary)
         case .solutionOffer(let offer):
             IrisSolutionOfferView(offer: offer) { choice in
@@ -94,7 +94,7 @@ private struct MessageActionBar: View {
     @State private var didCopy = false
 
     private var plainText: String {
-        message.content.compactMap(\.textContent).joined(separator: "\n\n")
+        message.content.compactMap(\.textContent).map(IrisCitation.removingMarkers(from:)).joined(separator: "\n\n")
     }
 
     var body: some View {

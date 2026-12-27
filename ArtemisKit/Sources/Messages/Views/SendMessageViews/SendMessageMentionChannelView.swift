@@ -27,17 +27,20 @@ struct SendMessageMentionChannelView: View {
                 }
             } else {
                 ScrollView {
-                    ForEach(channels) { channel in
-                        HStack {
-                            Button {
-                                sendMessageViewModel.replace(channel: channel)
-                            } label: {
-                                Label(channel.name, systemImage: "number")
+                    // Inside of a bar, a scroll view does not stack its content by itself.
+                    LazyVStack {
+                        ForEach(channels) { channel in
+                            HStack {
+                                Button {
+                                    sendMessageViewModel.replace(channel: channel)
+                                } label: {
+                                    Label(channel.name, systemImage: "number")
+                                }
+                                .foregroundStyle(.secondary)
+                                Spacer()
                             }
-                            .foregroundStyle(.secondary)
-                            Spacer()
+                            Divider()
                         }
-                        Divider()
                     }
                 }
                 .contentMargins([.horizontal, .top], .l, for: .scrollContent)

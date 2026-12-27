@@ -12,17 +12,45 @@ struct LectureMediaNavigation: View {
     let course: CourseForOverviewDTO
 
     var body: some View {
-        NavigationStack(path: Bindable(navigation).lectureMediaPath) {
-            Color.clear
-                .toolbar(.hidden, for: .navigationBar)
-                .navigationDestination(for: LectureMediaPath.self) { path in
-                    LectureMediaPage(course: course, path: path)
-                        .toolbar(.visible, for: .navigationBar)
-                }
+        LectureMediaStack(paths: pushedPaths) { path in
+            LectureMediaPage(course: course, path: path)
         }
-        .opacity(navigation.lectureMediaPath.isEmpty ? 0 : 1)
-        .allowsHitTesting(!navigation.lectureMediaPath.isEmpty)
-        .accessibilityHidden(navigation.lectureMediaPath.isEmpty)
+        .opacity(pushedPaths.wrappedValue.isEmpty ? 0 : 1)
+        .allowsHitTesting(!pushedPaths.wrappedValue.isEmpty)
+        .accessibilityHidden(pushedPaths.wrappedValue.isEmpty)
+        .sheet(item: attachmentSheet) { path in
+            NavigationStack {
+                LectureMediaPage(course: course, path: path)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(.close, systemImage: "xmark") {
+                                attachmentSheet.wrappedValue = nil
+                            }
+                            .labelStyle(.iconOnly)
+                        }
+                    }
+            }
+        }
+    }
+
+    private var pushedPaths: Binding<[LectureMediaPath]> {
+        Binding {
+            navigation.lectureMediaPath.filter { !$0.presentsAttachmentSheet }
+        } set: { paths in
+            if !navigation.lectureMediaPath.contains(where: \.presentsAttachmentSheet) {
+                navigation.lectureMediaPath = paths
+            }
+        }
+    }
+
+    private var attachmentSheet: Binding<LectureMediaPath?> {
+        Binding {
+            navigation.lectureMediaPath.last(where: \.presentsAttachmentSheet)
+        } set: { path in
+            if path == nil {
+                navigation.lectureMediaPath.removeAll(where: \.presentsAttachmentSheet)
+            }
+        }
     }
 }
 
@@ -51,7 +79,8 @@ struct LectureMediaPage: View {
                                    originalSlideNumber: path.target?.originalSlideNumber,
                                    visibleSlideNumbers: path.target?.visibleSlideNumbers,
                                    studentVersion: presentation.studentVersion,
-                                   refreshSlide: slideRefresh)
+                                   refreshSlide: slideRefresh,
+                                   preferredMedia: path.target?.preferredMedia)
                 .onAppear { viewModel.completePresentedUnitIfNeeded() }
             } else {
                 ContentUnavailableView {
@@ -65,7 +94,7 @@ struct LectureMediaPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.background)
-        .navigationTitle(viewModel.targetPresentation?.unit.baseUnit.name ?? viewModel.lecture.value?.title ?? "Lecture")
+        .navigationTitle(viewModel.targetPresentation?.unit.baseUnit.name ?? viewModel.lecture.value?.title ?? String(localized: .lecture))
         .navigationBarTitleDisplayMode(.inline)
         .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
         .task {

@@ -50,7 +50,7 @@ struct ThreadPathView: View {
                     await viewModel.loadMessage()
                 } content: { _ in
                     CoursePathView(path: viewModel.path.coursePath) { course, _ in
-                        MessageDetailView(viewModel: .init(course: course, conversation: viewModel.path.conversation, skipLoadingData: true),
+                        MessageDetailView(viewModel: viewModel.conversationViewModel(course: course),
                                           message: $viewModel.message)
                     }
                 }
@@ -58,6 +58,9 @@ struct ThreadPathView: View {
         }
         .task {
             await viewModel.loadMessage()
+        }
+        .task {
+            await viewModel.loadChannel()
         }
     }
 }

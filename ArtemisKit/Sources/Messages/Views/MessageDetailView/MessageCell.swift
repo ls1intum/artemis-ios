@@ -67,6 +67,9 @@ struct MessageCell: View {
 
             actionsMenuIfAvailable
         }
+        // Content that cannot wrap, such as a table with many columns, is cut off. Without a minimum it would widen the
+        // whole conversation, which puts all messages and the composer outside of the screen.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, .m)
         .padding(isHeaderVisible ? .vertical : .bottom, useFullWidth ? 0 : .m)
         .contentShape(.rect)

@@ -93,7 +93,7 @@ struct ResultReviewPage: View {
                     let precision = min(10, max(0, document.exercise.course?.accuracyOfScores ?? 1))
                     VStack(alignment: .leading, spacing: 2) {
                         if let points = ReviewScore.points(score: score, maximum: document.exercise.maxPoints, precision: precision), let maximum = document.exercise.maxPoints {
-                            Text("\(points.formatted()) / \(maximum.formatted()) \(String(localized: .reviewPoints))").font(.title3.bold())
+                            Text(String(localized: .reviewPointsOfMaximum(points.formatted(), maximum.formatted()))).font(.title3.bold())
                         }
                         Text("\(ReviewScore.rounded(score, precision: precision).formatted(.number.precision(.fractionLength(0...precision)))) %").font(.subheadline)
                     }.monospacedDigit()
@@ -107,10 +107,10 @@ struct ResultReviewPage: View {
                 }.font(.subheadline).foregroundStyle(.secondary)
             }
             if let passed = document.result.passedTestCaseCount, let total = document.result.testCaseCount, total > 0 {
-                Text("\(passed) / \(total) \(String(localized: .reviewTests))").font(.subheadline).monospacedDigit()
+                Text(String(localized: .reviewTestsPassed(passed, total))).font(.subheadline).monospacedDigit()
             }
             if let issues = document.result.codeIssueCount, issues > 0 {
-                Text("\(issues >= 255 ? "255+" : String(issues)) \(String(localized: .reviewCodeIssues))").font(.subheadline)
+                Text(String(localized: .reviewCodeIssueCount(issues >= 255 ? "255+" : String(issues)))).font(.subheadline)
             }
             if references.count > 1 {
                 Picker(String(localized: .reviewAttempt), selection: $reference) {
@@ -126,7 +126,7 @@ struct ResultReviewPage: View {
         let date = reference.submissionDate ?? reference.completionDate
         if let date { return date.formatted(date: .abbreviated, time: .shortened) }
         let ordinal = references.firstIndex(of: reference).map { $0 + 1 } ?? 1
-        return "\(String(localized: .reviewAttemptNumber)) \(ordinal)"
+        return String(localized: .reviewAttemptOrdinal(ordinal))
     }
 
     @ViewBuilder
