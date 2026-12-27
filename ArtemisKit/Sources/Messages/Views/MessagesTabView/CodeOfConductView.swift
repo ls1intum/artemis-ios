@@ -16,8 +16,8 @@ struct CodeOfConductView: View {
 
     @LazyViewModel private var viewModel: CodeOfConductViewModel
 
-    init(course: CourseForOverviewDTO) {
-        self._viewModel = LazyViewModel(wrappedValue: CodeOfConductViewModel(course: course))
+    init(course: CourseForOverviewDTO, codeOfConductService: CodeOfConductService = CodeOfConductServiceFactory.shared) {
+        self._viewModel = LazyViewModel(wrappedValue: CodeOfConductViewModel(course: course, codeOfConductService: codeOfConductService))
     }
 
     var body: some View {
