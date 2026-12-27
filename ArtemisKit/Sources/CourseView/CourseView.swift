@@ -92,6 +92,7 @@ public struct CourseView: View {
             }
         }
         .environment(\.availableTabs, viewModel.availableTabs)
+        .environment(\.courseWebLink, viewModel.webLink)
         .tabViewSearchActivation(.searchTabSelection)
         .courseToolbar(title: viewModel.course.title ?? String(localized: .loading))
         .alert(isPresented: Bindable(viewModel).showError, error: viewModel.error, actions: {})

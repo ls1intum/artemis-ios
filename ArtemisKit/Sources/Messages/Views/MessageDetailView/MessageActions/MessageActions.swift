@@ -36,6 +36,7 @@ struct MessageActionsMenu: View {
 }
 
 private struct MessageActions: View {
+    @Environment(\.actionsDisplayMode) private var displayMode
     @Bindable var viewModel: ConversationViewModel
     @Binding var message: DataState<BaseMessage>
     let conversationPath: ConversationPath?
@@ -48,6 +49,7 @@ private struct MessageActions: View {
                 BookmarkButton(viewModel: viewModel, message: $message)
             }
             CopyTextButton(viewModel: viewModel, message: $message)
+            MessageShareSection(viewModel: viewModel, message: message.value, isMenu: displayMode == .bar)
             PinButton(viewModel: viewModel, message: $message)
             MarkResolvingButton(viewModel: viewModel, message: $message)
             EditDeleteSection(viewModel: viewModel, message: $message)

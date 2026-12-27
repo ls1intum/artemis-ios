@@ -994,6 +994,17 @@
         }
       }
     },
+    "copyLink" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Link"
+          }
+        }
+      }
+    },
     "copyText" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2435,6 +2446,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Link preview: %@"
+          }
+        }
+      }
+    },
+    "linksInMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links in This Message"
           }
         }
       }
@@ -4115,6 +4137,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Settings"
+          }
+        }
+      }
+    },
+    "share" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share"
+          }
+        }
+      }
+    },
+    "shareConversationLink" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share Link"
           }
         }
       }
