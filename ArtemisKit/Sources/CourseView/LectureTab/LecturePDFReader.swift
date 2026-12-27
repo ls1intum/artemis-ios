@@ -12,6 +12,13 @@ struct LecturePDFReader: View {
     @State private var targetUnavailable = false
     @State private var restorationError = false
     @State private var readerGeneration = UUID()
+    @State private var isReadingWithoutBars = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+
+    /// Only the pages can bring the bars back, and VoiceOver needs the bars to reach their buttons.
+    private var hidesBars: Bool {
+        isReadingWithoutBars && document != nil && !restorationError && !voiceOverEnabled
+    }
 
     var body: some View {
         Group {
@@ -25,16 +32,20 @@ struct LecturePDFReader: View {
                 }
             } else if let document, document.pageCount > 0 {
                 VStack(spacing: 0) {
-                    LecturePDFView(document: document, page: $page, onRestoreFailure: { restorationError = true })
+                    LecturePDFView(document: document, page: $page,
+                                   onTap: { withAnimation { isReadingWithoutBars.toggle() } },
+                                   onRestoreFailure: { restorationError = true })
                         .id(readerGeneration)
-                    Divider()
-                    Stepper(value: $page, in: 0...(document.pageCount - 1)) {
-                        Text(String(localized: .pdfPageOfCount(page + 1, document.pageCount)))
-                            .monospacedDigit()
+                    if !hidesBars {
+                        Divider()
+                        Stepper(value: $page, in: 0...(document.pageCount - 1)) {
+                            Text(String(localized: .pdfPageOfCount(page + 1, document.pageCount)))
+                                .monospacedDigit()
+                        }
+                        .padding()
+                        .accessibilityLabel(String(localized: .pdfPageLabel))
+                        .accessibilityValue("\(page + 1) of \(document.pageCount)")
                     }
-                    .padding()
-                    .accessibilityLabel(String(localized: .pdfPageLabel))
-                    .accessibilityValue("\(page + 1) of \(document.pageCount)")
                 }
             } else if loaded {
                 let title = targetUnavailable ? "Referenced slide is unavailable" : "PDF could not be opened"
@@ -51,6 +62,8 @@ struct LecturePDFReader: View {
                 ShareLink(item: url) { Label(.share, systemImage: "square.and.arrow.up") }
             }
         }
+        .toolbarVisibility(hidesBars ? .hidden : .visible, for: .navigationBar)
+        .statusBarHidden(hidesBars)
         .task {
             guard !loaded else { return }
             document = PDFDocument(url: url)
@@ -75,9 +88,10 @@ struct LecturePDFReader: View {
     }
 }
 
-private struct LecturePDFView: UIViewRepresentable {
+struct LecturePDFView: UIViewRepresentable {
     let document: PDFDocument
     @Binding var page: Int
+    let onTap: () -> Void
     let onRestoreFailure: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -110,7 +124,7 @@ private struct LecturePDFView: UIViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject {
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var parent: LecturePDFView
         private var observer: NSObjectProtocol?
         private weak var readingView: LectureReadingPDFView?
@@ -126,13 +140,19 @@ private struct LecturePDFView: UIViewRepresentable {
 
         func attach(_ view: LectureReadingPDFView) {
             readingView = view
+            let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
+            tap.delegate = self
+            view.addGestureRecognizer(tap)
             // A gesture during deferred placement would be discarded by the restore gate.
             view.isUserInteractionEnabled = false
             view.willLayout = { [weak self, weak view] in
                 guard let self, let view, self.active, view.bounds.size != self.lastSize else { return }
                 // PDFKit can emit page zero while rebuilding its document view.
                 // Gate those notifications before calling super.layoutSubviews.
-                self.beginRestoration(to: self.parent.page)
+                // Hiding the bars only changes the height, which keeps the pages and the reading position.
+                if self.restoring || view.bounds.width != self.lastSize.width {
+                    self.beginRestoration(to: self.parent.page)
+                }
                 self.lastSize = view.bounds.size
             }
             view.didLayout = { [weak self, weak view] in
@@ -142,7 +162,7 @@ private struct LecturePDFView: UIViewRepresentable {
                 // The observer is registered for the main queue, so the block runs on the main actor.
                 MainActor.assumeIsolated {
                     guard let self, let view, self.active else { return }
-                    guard view.bounds.size == self.lastSize else {
+                    guard view.bounds.width == self.lastSize.width else {
                         self.beginRestoration(to: self.parent.page)
                         view.setNeedsLayout()
                         return
@@ -155,6 +175,26 @@ private struct LecturePDFView: UIViewRepresentable {
                     if self.parent.page != index { self.parent.page = index }
                 }
             }
+        }
+
+        @objc
+        func handleTap() {
+            parent.onTap()
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            readingView.map { $0.acceptsTap(at: touch.location(in: $0)) } ?? false
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            true
+        }
+
+        /// A double tap zooms, so it must not hide the bars as well.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            (otherGestureRecognizer as? UITapGestureRecognizer).map { $0.numberOfTapsRequired > 1 } ?? false
         }
 
         func beginRestoration(to page: Int) {
@@ -204,15 +244,5 @@ private struct LecturePDFView: UIViewRepresentable {
             observer = nil
         }
         isolated deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
-    }
-}
-
-private final class LectureReadingPDFView: PDFView {
-    var willLayout: (() -> Void)?
-    var didLayout: (() -> Void)?
-    override func layoutSubviews() {
-        willLayout?()
-        super.layoutSubviews()
-        didLayout?()
     }
 }
