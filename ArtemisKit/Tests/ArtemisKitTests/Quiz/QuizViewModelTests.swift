@@ -68,7 +68,7 @@ final class QuizViewModelTests: XCTestCase {
 
         XCTAssertEqual(service.joinedBatches.map(\.exerciseId), [5])
         XCTAssertEqual(service.joinedBatches.map(\.password), ["secret"])
-        XCTAssertEqual(viewModel.batchStartError, failure.localizedDescription)
+        XCTAssertEqual(viewModel.batchStartError, String(localized: .joinQuizWithPasswordFailed))
     }
 
     func testLiveSubmissionFailureIsNotReportedAsSuccess() async throws {
@@ -153,6 +153,8 @@ private final class QuizServiceStub: QuizService, @unchecked Sendable {
     private(set) var loadedTrainingPages: [LoadedTrainingPage] = []
     private(set) var loadedLeaderboardCourseIds: [Int] = []
     private(set) var submittedTrainingAnswers: [TrainingAnswer] = []
+
+    func loadServerTime() async -> DataState<Date> { .loading }
 
     func startParticipation(exerciseId: Int) async -> DataState<DTO.StudentQuizParticipation> {
         participation
