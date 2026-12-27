@@ -58,7 +58,7 @@ struct StartBatchView: View {
                     showWaitingScreen = true
                 }
             }
-            .alert(viewModel.batchStartError ?? String(localized: .quizBatchJoinFailed), isPresented: Binding {
+            .alert(viewModel.batchStartError ?? "", isPresented: Binding {
                 viewModel.batchStartError != nil
             } set: { newValue in
                 if !newValue {

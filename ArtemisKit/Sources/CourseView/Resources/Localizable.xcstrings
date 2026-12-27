@@ -790,6 +790,17 @@
         }
       }
     },
+    "lectureAttachmentExternal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This attachment is on another website."
+          }
+        }
+      }
+    },
     "lectureAttachmentLoadFailed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1154,6 +1165,28 @@
         }
       }
     },
+    "lectureUnitCompleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completed"
+          }
+        }
+      }
+    },
+    "lectureUnitCompletion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completion"
+          }
+        }
+      }
+    },
     "lectureUnitCouldNotBeOpened" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1167,6 +1200,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The referenced lecture unit could not be opened."
+          }
+        }
+      }
+    },
+    "lectureUnitNotCompleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not completed"
           }
         }
       }
@@ -1201,23 +1245,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture unit is unavailable"
-          }
-        }
-      }
-    },
-    "lectureUnitUpdateFailed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Vorlesungseinheit konnte nicht aktualisiert werden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not update Lecture Unit"
           }
         }
       }
@@ -1269,6 +1296,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Loading..."
+          }
+        }
+      }
+    },
+    "manualResult" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual result"
           }
         }
       }
@@ -1987,19 +2025,13 @@
         }
       }
     },
-    "quizNotStarted" : {
+    "quizTrainingLabel" : {
       "extractionState" : "manual",
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Quiz ist nicht aktiv."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The quiz is not active."
+            "value" : "Quiz training"
           }
         }
       }

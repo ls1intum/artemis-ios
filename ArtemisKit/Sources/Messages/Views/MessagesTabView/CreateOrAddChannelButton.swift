@@ -76,5 +76,6 @@ struct CreateOrAddChannelButton: View {
             .padding()
             .glassEffect(.clear.tint(.Artemis.artemisBlue).interactive(), in: .circle)
             .shadow(color: Color.gray.opacity(0.2), radius: .m)
+            .accessibilityLabel(Text(.newConversationTitle))
     }
 }
