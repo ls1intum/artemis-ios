@@ -34,7 +34,7 @@ struct ForwardMessageView: View {
     }
 
     var conversationName: String {
-        viewModel.selectedConversation?.baseConversation.conversationName ?? "Select…"
+        viewModel.selectedConversation?.baseConversation.conversationName ?? String(localized: .forwardMessageSelectConversation)
     }
 
     var body: some View {

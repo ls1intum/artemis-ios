@@ -1,3 +1,4 @@
+import Navigation
 import PDFKit
 import SwiftUI
 import UIKit
@@ -67,6 +68,147 @@ final class LecturePDFLayoutTests: XCTestCase {
         XCTAssertEqual(index(ready), 2)
     }
 
+    func testPagesCannotBecomeNarrowerThanTheView() async throws {
+        let url = try makePDF()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let (host, window) = try mount(LecturePDFReader(url: url, explicitPage: nil, progress: nil))
+        defer { window.isHidden = true; window.rootViewController = nil }
+        let view = try await pdf(in: host)
+        XCTAssertEqual(view.minScaleFactor, view.scaleFactorForSizeToFit, accuracy: 0.001)
+        XCTAssertEqual(view.scaleFactor, view.scaleFactorForSizeToFit, accuracy: 0.001)
+        XCTAssertGreaterThan(view.maxScaleFactor, view.minScaleFactor)
+    }
+
+    func testPagesFillTheWidthAgainAfterARotation() async throws {
+        let url = try makePDF()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let (host, window) = try mount(LecturePDFReader(url: url, explicitPage: nil, progress: nil))
+        defer { window.isHidden = true; window.rootViewController = nil }
+        let portrait = try await pdf(in: host)
+        // A pinch that ends at the smallest zoom turns the automatic zoom off.
+        portrait.scaleFactor = portrait.scaleFactorForSizeToFit
+        for size in [CGSize(width: 844, height: 390), CGSize(width: 390, height: 844)] {
+            resize(host, window, to: size)
+            let view = try await pdf(in: host)
+            // An iPhone Duo keeps the pages away from one side.
+            let insets = window.safeAreaInsets
+            XCTAssertEqual(view.bounds.width, size.width - insets.left - insets.right, accuracy: 0.5)
+            XCTAssertEqual(view.minScaleFactor, view.scaleFactorForSizeToFit, accuracy: 0.001)
+            XCTAssertEqual(view.scaleFactor, view.scaleFactorForSizeToFit, accuracy: 0.001)
+        }
+    }
+
+    func testTapHidesTheBarsAndKeepsTheReadingPosition() async throws {
+        let url = try makePDF()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let (host, window) = try mount(NavigationStack { LecturePDFReader(url: url, explicitPage: 3, progress: nil) })
+        defer { window.isHidden = true; window.rootViewController = nil }
+        let view = try await pdf(in: host)
+        let scrollView = try XCTUnwrap(findScrollView(in: view))
+        scrollView.contentOffset.y += 150
+        let height = view.bounds.height
+        let top = try XCTUnwrap(view.currentDestination)
+
+        try tap(view)
+        try await waitUntil(host) { view.bounds.height > height + 50 }
+        XCTAssertGreaterThan(view.bounds.height, height + 50)
+        _ = try await pdf(in: host)
+        let topWithoutBars = try XCTUnwrap(view.currentDestination)
+        XCTAssertEqual(topWithoutBars.page, top.page)
+        XCTAssertEqual(topWithoutBars.point.y, top.point.y, accuracy: 120 / view.scaleFactor)
+
+        try tap(view)
+        try await waitUntil(host) { abs(view.bounds.height - height) < 1 }
+        XCTAssertEqual(view.bounds.height, height, accuracy: 1)
+    }
+
+    func testTapHidesTheNavigationBarOfAPushedPage() async throws {
+        let url = try makePDF()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let stack = LectureMediaStack(paths: .constant([LectureMediaPath(courseId: 1, lectureId: 1)])) { _ in
+            LecturePDFReader(url: url, explicitPage: nil, progress: nil)
+        }
+        let (host, window) = try mount(stack)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        let mounted = try await pdf(in: host)
+        let view = try XCTUnwrap(mounted as? LectureReadingPDFView)
+        let navigation = try XCTUnwrap(findNavigationController(in: host))
+        try await waitUntil(host) { !navigation.isNavigationBarHidden }
+        XCTAssertFalse(navigation.isNavigationBarHidden)
+
+        try tap(view)
+        try await waitUntil(host) { navigation.isNavigationBarHidden }
+        XCTAssertTrue(navigation.isNavigationBarHidden)
+
+        try tap(view)
+        try await waitUntil(host) { !navigation.isNavigationBarHidden }
+        XCTAssertFalse(navigation.isNavigationBarHidden)
+    }
+
+    func testPushedPageWithoutSlidesShowsTheNavigationBar() async throws {
+        let stack = LectureMediaStack(paths: .constant([LectureMediaPath(courseId: 1, lectureId: 1)])) { _ in Text(verbatim: "Video") }
+        let (host, window) = try mount(stack)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        try await waitUntil(host) { self.findNavigationController(in: host)?.viewControllers.count == 2 }
+        let navigation = try XCTUnwrap(findNavigationController(in: host))
+        XCTAssertEqual(navigation.viewControllers.count, 2)
+        try await waitUntil(host) { !navigation.isNavigationBarHidden }
+        XCTAssertFalse(navigation.isNavigationBarHidden)
+    }
+
+    func testTapOnALinkDoesNotHideTheBars() async throws {
+        let url = try makePDF()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let (host, window) = try mount(LecturePDFReader(url: url, explicitPage: nil, progress: nil))
+        defer { window.isHidden = true; window.rootViewController = nil }
+        let mounted = try await pdf(in: host)
+        let view = try XCTUnwrap(mounted as? LectureReadingPDFView)
+        let page = try XCTUnwrap(view.document?.page(at: 0))
+        let link = PDFAnnotation(bounds: CGRect(x: 100, y: 600, width: 200, height: 100), forType: .link, withProperties: nil)
+        link.url = URL(string: "https://example.org")
+        page.addAnnotation(link)
+        let recognizer = try tapRecognizer(of: view)
+        let onLink = TouchStub(point: view.convert(CGPoint(x: 200, y: 650), from: page))
+        let besideLink = TouchStub(point: view.convert(CGPoint(x: 400, y: 650), from: page))
+        XCTAssertEqual(recognizer.delegate?.gestureRecognizer?(recognizer, shouldReceive: onLink), false)
+        XCTAssertEqual(recognizer.delegate?.gestureRecognizer?(recognizer, shouldReceive: besideLink), true)
+    }
+
+    private func resize(_ host: UIHostingController<AnyView>, _ window: UIWindow, to size: CGSize) {
+        window.frame = CGRect(origin: .zero, size: size)
+        host.view.frame = window.bounds
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+    }
+
+    private func waitUntil(_ host: UIHostingController<AnyView>, _ condition: () -> Bool) async throws {
+        for _ in 0..<200 where !condition() {
+            host.view.setNeedsLayout()
+            host.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    private func tapRecognizer(of view: PDFView) throws -> UITapGestureRecognizer {
+        let recognizers = (view.gestureRecognizers ?? []).compactMap { $0 as? UITapGestureRecognizer }
+        return try XCTUnwrap(recognizers.first { $0.delegate is LecturePDFView.Coordinator })
+    }
+
+    private func tap(_ view: PDFView) throws {
+        let coordinator = try XCTUnwrap(tapRecognizer(of: view).delegate as? LecturePDFView.Coordinator)
+        coordinator.handleTap()
+    }
+
+    private func findNavigationController(in controller: UIViewController) -> UINavigationController? {
+        if let navigation = controller as? UINavigationController { return navigation }
+        return controller.children.lazy.compactMap { self.findNavigationController(in: $0) }.first
+    }
+
+    private func findScrollView(in view: UIView) -> UIScrollView? {
+        if let scrollView = view as? UIScrollView { return scrollView }
+        return view.subviews.lazy.compactMap { self.findScrollView(in: $0) }.first
+    }
+
     private func index(_ view: PDFView) -> Int? { view.currentPage.flatMap { view.document?.index(for: $0) } }
     private func mount(_ reader: some View) throws -> (UIHostingController<AnyView>, UIWindow) {
         let host = UIHostingController(rootView: AnyView(reader))
@@ -101,4 +243,15 @@ final class LecturePDFLayoutTests: XCTestCase {
         try XCTUnwrap(document.dataRepresentation()).write(to: url)
         return url
     }
+}
+
+private final class TouchStub: UITouch {
+    private let point: CGPoint
+
+    init(point: CGPoint) {
+        self.point = point
+        super.init()
+    }
+
+    override func location(in view: UIView?) -> CGPoint { point }
 }

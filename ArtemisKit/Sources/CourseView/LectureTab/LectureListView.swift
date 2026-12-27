@@ -12,7 +12,6 @@ import Navigation
 import Notifications
 import SharedModels
 import SwiftUI
-import Messages
 
 struct LectureListView: View {
     @Environment(\.availableTabs) private var tabs
@@ -84,6 +83,7 @@ struct LectureListView: View {
                                 .glassEffect(.clear.tint(.Artemis.artemisBlue).interactive(), in: .circle)
                                 .shadow(color: Color.gray.opacity(0.2), radius: .m)
                         }
+                        .accessibilityLabel(String(localized: .faqTabLabel))
                         .padding()
                         .frame(maxWidth: .infinity, alignment: .trailing)
                     }
@@ -96,30 +96,7 @@ struct LectureListView: View {
             }
             .courseToolbar()
         } detail: {
-            NavigationStack(path: Bindable(navController).tabPath) {
-                Group {
-                    if let path = navController.selectedPath as? LecturePath {
-                        Group {
-                            if let course = path.coursePath.course {
-                                LectureDetailView(course: course, lectureId: path.id, target: path.target)
-                            } else {
-                                LectureDetailView(courseId: path.coursePath.id, lectureId: path.id, target: path.target)
-                            }
-                        }
-                        .id(path.presentationIdentity)
-                    } else {
-                        SelectDetailView()
-                    }
-                }
-                .modifier(NavigationDestinationMessagesModifier())
-                .navigationDestination(for: LecturePath.self) { lecturePath in
-                    if let course = lecturePath.coursePath.course {
-                        LectureDetailView(course: course, lectureId: lecturePath.id, target: lecturePath.target)
-                    } else {
-                        LectureDetailView(courseId: lecturePath.coursePath.id, lectureId: lecturePath.id, target: lecturePath.target)
-                    }
-                }
-            }
+            LectureDetailColumn(viewModel: viewModel)
         }
     }
 }
@@ -140,47 +117,13 @@ private extension LectureListView {
             return ([], .init(currentCount: 0, futureCount: 0, pastCount: 0))
         }
 
-        let groupedDates = lectures.reduce(into: [LectureGroup.GroupType: [Lecture]]()) { partialResult, lecture in
-            let start = lecture.startDate
-            let end = lecture.endDate
-            let type: LectureGroup.GroupType
-
-            if let start, start > .now {
-                type = .future
-            } else if let end, end < .now {
-                type = .past
-            } else if let end, end > .now {
-                type = .current
-            } else {
-                type = .noDate
-            }
-
-            if partialResult[type] == nil {
-                partialResult[type] = [lecture]
-            } else {
-                partialResult[type]?.append(lecture)
-            }
-        }
-
-        let groups = groupedDates.map { group in
-            let lectures = group.value.sorted {
-                if let lhsDue = $0.endDate,
-                   let rhsDue = $1.endDate {
-                    return lhsDue.compare(rhsDue) == .orderedDescending
-                }
-                let lhs = $0.title?.lowercased() ?? ""
-                let rhs = $1.title?.lowercased() ?? ""
-                return lhs.compare(rhs) == .orderedAscending
-            }
-            return LectureGroup(type: group.key, lectures: lectures)
-        }
-
+        let groups = LectureGroup.groups(of: lectures, at: .now)
         let currentCount = groups.first(where: { $0.type == .current })?.lectures.count ?? 0
         let futureCount = groups.first(where: { $0.type == .future })?.lectures.count ?? 0
         let pastCount = groups.first(where: { $0.type == .past })?.lectures.count ?? 0
         let info = LectureGroupsInfo(currentCount: currentCount, futureCount: futureCount, pastCount: pastCount)
 
-        return (groups.sorted(by: <), info)
+        return (groups, info)
     }
 }
 
@@ -217,7 +160,7 @@ private struct LectureListSectionView: View {
 
     var body: some View {
         DisclosureGroup(
-            "\(lectureGroup.type.description) (^[\(lectureGroup.lectures.count) \(String(localized: .lecture))](inflect:true))",
+            "\(lectureGroup.type.description) (\(String(localized: .lectureGroupCount(lectureGroup.lectures.count))))",
             isExpanded: $isExpanded
         ) {
             ForEach(lectureGroup.weeklyLectures, id: \.id) { weeklyLecture in
@@ -238,7 +181,7 @@ private struct LectureListSectionView: View {
 }
 
 struct WeeklyLectureView: View {
-    fileprivate let weeklyLecture: WeeklyLecture
+    let weeklyLecture: WeeklyLecture
     let course: CourseForOverviewDTO
 
     var body: some View {
@@ -269,7 +212,7 @@ private struct LectureListCellView: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: .smallImage)
-                    Text(lecture.title ?? "Unknown")
+                    Text(lecture.title ?? String(localized: .lectureUntitled))
                         .font(.title3)
                     Spacer()
                 }
@@ -287,107 +230,5 @@ private struct LectureListCellView: View {
         .foregroundColor(Color.Artemis.primaryLabel)
         .listRowBackground(Color.Artemis.exerciseCardBackgroundColor)
         .tag(LecturePath(lecture: lecture, coursePath: CoursePath(course: course, tabs: tabs)))
-    }
-}
-
-// MARK: - WeeklyLecture
-
-private struct WeeklyLecture: Identifiable, Hashable {
-    let id: WeeklyLectureId
-    var lectures: [Lecture]
-}
-
-private struct WeeklyLectureId: Hashable, Identifiable {
-    let week: Int?
-    let year: Int?
-
-    var id: String {
-        guard let week, let year else {
-            return "undefined"
-        }
-        return "\(week)/\(year)"
-    }
-
-    var description: String {
-        guard let startOfWeek, let endOfWeek else {
-            return String(localized: .noDateAssociated)
-        }
-        return "\(startOfWeek.dateOnly) - \(endOfWeek.dateOnly)"
-    }
-
-    var startOfWeek: Date? {
-        guard let week, let year else {
-            return nil
-        }
-
-        var dateComponents = DateComponents()
-        dateComponents.yearForWeekOfYear = year
-        dateComponents.weekOfYear = week
-        dateComponents.weekday = Calendar.current.firstWeekday
-        return Calendar.current.date(from: dateComponents)
-    }
-
-    var endOfWeek: Date? {
-        guard let startOfWeek else {
-            return nil
-        }
-        return Calendar.current.date(byAdding: .day, value: 6, to: startOfWeek)
-    }
-}
-
-private struct LectureGroup: Identifiable, Hashable, Comparable {
-    static func < (lhs: LectureGroup, rhs: LectureGroup) -> Bool {
-        lhs.type < rhs.type
-    }
-
-    var id: Int {
-        type.hashValue
-    }
-
-    let type: GroupType
-    var lectures: [Lecture]
-
-    var weeklyLectures: [WeeklyLecture] {
-        let groupedDates = lectures.reduce(into: [WeeklyLectureId: [Lecture]]()) { partialResult, lecture in
-            var week: Int?
-            var year: Int?
-            if let dueDate = lecture.endDate {
-                week = Calendar.current.component(.weekOfYear, from: dueDate)
-                year = Calendar.current.component(.year, from: dueDate)
-            }
-
-            let weeklyLectureId = WeeklyLectureId(week: week, year: year)
-
-            if partialResult[weeklyLectureId] == nil {
-                partialResult[weeklyLectureId] = [lecture]
-            } else {
-                partialResult[weeklyLectureId]?.append(lecture)
-            }
-        }
-        let weeklyLectures = groupedDates.map { week in
-            WeeklyLecture(id: week.key, lectures: week.value)
-        }
-        return weeklyLectures.sorted {
-            let lhs = $0.id.startOfWeek ?? .distantFuture
-            let rhs = $1.id.startOfWeek ?? .distantFuture
-            return lhs.compare(rhs) == .orderedDescending
-        }
-    }
-
-    enum GroupType: Hashable, Comparable {
-        case future, current, past, noDate
-
-        var description: String {
-            return switch self {
-            case .noDate:
-                String(localized: .noDateAssociated)
-            case .past:
-                String(localized: .past)
-            case .current:
-                String(localized: .current)
-            case .future:
-                String(localized: .future)
-            }
-        }
     }
 }

@@ -12,13 +12,8 @@ struct LectureMediaNavigation: View {
     let course: CourseForOverviewDTO
 
     var body: some View {
-        NavigationStack(path: pushedPaths) {
-            Color.clear
-                .toolbar(.hidden, for: .navigationBar)
-                .navigationDestination(for: LectureMediaPath.self) { path in
-                    LectureMediaPage(course: course, path: path)
-                        .toolbar(.visible, for: .navigationBar)
-                }
+        LectureMediaStack(paths: pushedPaths) { path in
+            LectureMediaPage(course: course, path: path)
         }
         .opacity(pushedPaths.wrappedValue.isEmpty ? 0 : 1)
         .allowsHitTesting(!pushedPaths.wrappedValue.isEmpty)
@@ -99,7 +94,7 @@ struct LectureMediaPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.background)
-        .navigationTitle(viewModel.targetPresentation?.unit.baseUnit.name ?? viewModel.lecture.value?.title ?? "Lecture")
+        .navigationTitle(viewModel.targetPresentation?.unit.baseUnit.name ?? viewModel.lecture.value?.title ?? String(localized: .lecture))
         .navigationBarTitleDisplayMode(.inline)
         .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
         .task {

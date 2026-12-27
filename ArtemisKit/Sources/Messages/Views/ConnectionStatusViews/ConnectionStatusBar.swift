@@ -17,7 +17,9 @@ struct ConnectionStatusBar: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .safeAreaBar(edge: .top) {
+            // Not a `safeAreaBar`: below a search field that hides while scrolling, its height feeds back into the scroll
+            // position, and the list trembles under the finger.
+            .safeAreaInset(edge: .top, spacing: 0) {
                 switch viewModel.status(for: dataStatus) {
                 case .hidden:
                     EmptyView()
@@ -34,6 +36,7 @@ struct ConnectionStatusBar: ViewModifier {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
+                    .background(.bar)
                 case .updating:
                     progress(.connectionStatusUpdating)
                 }
@@ -52,6 +55,7 @@ struct ConnectionStatusBar: ViewModifier {
         }
         // The same height as the retry button, so the content does not move when a retry starts.
         .frame(maxWidth: .infinity, minHeight: .buttonMinSize)
+        .background(.bar)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: text))
     }

@@ -11,6 +11,8 @@ import Common
 import DesignLibrary
 
 struct ExerciseOverviewChipsRow: View {
+    static let durationFormat: Duration.UnitsFormatStyle = .units(allowed: [.minutes, .seconds], width: .wide)
+
     let exercise: Exercise
     let score: String
 
@@ -37,7 +39,7 @@ struct ExerciseOverviewChipsRow: View {
         }
 
         // Submission Chip
-        if let due = exercise.baseExercise.dueDate {
+        if let due = exercise.studentDueDate {
             let remaining = due.timeIntervalSinceNow
             let isLessThanADay = remaining > 0 && remaining < 86_400 // 24 * 60 * 60
 
@@ -106,7 +108,7 @@ struct ExerciseOverviewChipsRow: View {
                 let remainder = cats.count - min(cats.count, maxVisibleCategories)
                 if remainder > 0 {
                     badges.append(
-                        AnyView(Chip(text: "+\(remainder) more",
+                        AnyView(Chip(text: String(localized: .exerciseMoreChips(remainder)),
                                      backgroundColor: Color.Artemis.badgeSecondaryColor,
                                      padding: .s))
                     )
@@ -134,7 +136,7 @@ struct ExerciseOverviewChipsRow: View {
         if case let .quiz(exercise) = exercise {
             if let duration = exercise.duration {
                 TwoLineChip(title: String(localized: .durationTitle)) {
-                    Text(Measurement(value: Double(duration) / 60, unit: UnitDuration.minutes), format: .measurement(width: .wide))
+                    Text(Duration.seconds(duration), format: Self.durationFormat)
                 }
             }
             if let mode = exercise.quizMode {

@@ -21,7 +21,8 @@ struct ProposeFaqView: View {
                     TextField(String(localized: .question), text: $viewModel.proposedFaq.questionTitle)
                 }
                 Section(.answer) {
-                    TextField(String(localized: .answer), text: $viewModel.proposedFaq.questionAnswer)
+                    TextField(String(localized: .answer), text: $viewModel.proposedFaq.questionAnswer, axis: .vertical)
+                        .lineLimit(5...)
                 }
                 Section {
                     proposeButton
@@ -40,13 +41,15 @@ struct ProposeFaqView: View {
             }
         }
         .loadingIndicator(isLoading: $viewModel.isLoading)
-        .alert(viewModel.error?.title ?? "An error occurred", isPresented: Binding<Bool>(get: {
+        // Input would be lost without a question. The close button discards it on purpose.
+        .interactiveDismissDisabled(viewModel.hasProposalInput)
+        .alert(isPresented: Binding<Bool>(get: {
             viewModel.error != nil
         }, set: { newValue in
             if newValue == false {
                 viewModel.error = nil
             }
-        })) {}
+        }), error: viewModel.error, actions: {})
     }
 
     var proposeButton: some View {
@@ -55,5 +58,6 @@ struct ProposeFaqView: View {
                 await viewModel.proposeFaq()
             }
         }
+        .disabled(!viewModel.canSubmitProposal)
     }
 }

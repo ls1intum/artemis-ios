@@ -18,6 +18,7 @@ public struct ConversationView: View {
     @LazyViewModel var viewModel: ConversationViewModel
     @State private var scrollPosition: Int64?
     @State private var isMessageSearchPresented = false
+    @State private var linkQuestion = PrivateShareQuestion<SharedWebLink>()
 
     var dailyMessages: [(key: Date?, value: [Message])] {
         Dictionary(grouping: viewModel.messages, by: \.rawValue.creationDate?.startOfDay)
@@ -147,11 +148,7 @@ public struct ConversationView: View {
                     } label: {
                         Label(.searchConversationMessages, systemImage: "magnifyingglass")
                     }
-                    if let link = viewModel.webLink {
-                        ShareLink(item: link.text, subject: Text(verbatim: link.title ?? "")) {
-                            Label(.shareConversationLink, systemImage: "square.and.arrow.up")
-                        }
-                    }
+                    ConversationShareButton(viewModel: viewModel, question: $linkQuestion)
                     Picker(selection: $viewModel.filter.selectedFilter) {
                         Text(.allFilter)
                             .tag("all")
@@ -172,6 +169,7 @@ public struct ConversationView: View {
                         .foregroundStyle(viewModel.filter.selectedFilter != "all" ? .blue : .primary)
                         .symbolVariant(viewModel.filter.selectedFilter != "all" ? .fill : .none)
                 }
+                .privateShareQuestion($linkQuestion) { ConversationShareLink(link: $0, title: .share) }
             }
         }
         .reportsVisibleCommunication(.conversation(id: viewModel.conversation.id))

@@ -253,7 +253,7 @@ struct MessageEditorInlineParser {
         let labelSpans = try labelParser.parse()
         guard labelSpans.allSatisfy({ $0.reference == nil && $0.link == nil }) else { throw ParseError.unsupported }
         let title = labelSpans.map(\.text).joined()
-        let reference = MessageEditorReference(markup: markup, label: "Image: " + title, imageName: title, imagePath: path)
+        let reference = MessageEditorReference(markup: markup, label: String(localized: .editorImageLabel(title)), imageName: title, imagePath: path)
         return MessageEditorSpan(text: "\u{FFFC}", style: style, reference: reference)
     }
 

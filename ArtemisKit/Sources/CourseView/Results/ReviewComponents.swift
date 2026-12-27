@@ -139,7 +139,7 @@ struct FeedbackReviewRow: View {
 
     @ViewBuilder private var credits: some View {
         if let credits = feedback.credits {
-            Text("\(credits.formatted()) \(String(localized: .reviewPoints))")
+            Text(String(localized: .reviewPointsValue(credits.formatted())))
                 .font(.subheadline).monospacedDigit()
                 .fixedSize(horizontal: false, vertical: true)
         }
