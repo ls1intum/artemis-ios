@@ -99,7 +99,7 @@ public struct ExerciseDetailView: View {
             await viewModel.loadAssociatedChannel()
         }
         .refreshable {
-            await viewModel.refreshExercise()
+            await viewModel.refreshExerciseAndProblemStatement()
             await viewModel.loadReviewMetadata()
         }
         .environment(\.resultScorePrecision, viewModel.scorePrecision)

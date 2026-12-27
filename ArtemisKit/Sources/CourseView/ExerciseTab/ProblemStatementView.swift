@@ -55,7 +55,6 @@ struct ProblemStatementView: View {
     private func loadProblemStatement(darkMode: Bool) {
         Task {
             await viewModel.loadRenderedProblemStatement(darkMode: darkMode)
-            viewModel.isWebViewLoading = true
         }
     }
 
