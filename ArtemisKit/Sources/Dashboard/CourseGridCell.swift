@@ -17,6 +17,14 @@ struct CourseGridCell: View {
     let courseForDashboard: CourseForDashboardDTO
     let viewModel: DashboardViewModel
 
+    /// A student without any points has statistics too. Only a course without reachable points has none.
+    var statistics: CourseScore? {
+        guard let totalScores = courseForDashboard.totalScores, totalScores.reachablePoints > 0 else {
+            return nil
+        }
+        return totalScores
+    }
+
     var nextExercise: Exercise? {
         // filters out every already successful (100%) exercise, only exercises left that still need work
         let exercisesWithOpenTasks = courseForDashboard.course.upcomingExercises.filter { exercise in
@@ -128,8 +136,7 @@ private extension CourseGridCell {
                 .foregroundStyle(.secondary)
                 .fontWeight(.medium)
             Group {
-                if let totalScore = courseForDashboard.totalScores,
-                   totalScore.studentScores.absoluteScore > 0 {
+                if let totalScore = statistics {
                     let achieved = round(totalScore.studentScores.absoluteScore * 10) / 10
                     let possible = round(totalScore.reachablePoints * 10) / 10
                     Text(String(localized: .dashboardScoreLabel(achieved.clean, possible.clean)))
@@ -164,8 +171,7 @@ private extension CourseGridCell {
     }
 
     @ViewBuilder var statisticsChart: some View {
-        if let totalScore = courseForDashboard.totalScores,
-           totalScore.studentScores.absoluteScore > 0 && totalScore.reachablePoints > 0 {
+        if let totalScore = statistics {
             ProgressBar(
                 value: totalScore.studentScores.absoluteScore,
                 total: totalScore.reachablePoints
