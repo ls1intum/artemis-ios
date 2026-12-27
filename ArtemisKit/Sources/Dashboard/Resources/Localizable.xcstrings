@@ -4,6 +4,12 @@
     "courseWithoutTitle" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurs ohne Titel"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -134,6 +140,12 @@
     "otherCourses" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Kurse"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",

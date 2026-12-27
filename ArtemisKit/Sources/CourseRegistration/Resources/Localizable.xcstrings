@@ -38,6 +38,12 @@
     "course_registration_course_without_title" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurs ohne Titel"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -66,6 +72,12 @@
     "course_registration_no_semester" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Semester"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",

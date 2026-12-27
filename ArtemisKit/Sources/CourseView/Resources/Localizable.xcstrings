@@ -793,6 +793,12 @@
     "lectureAttachmentExternal" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Anhang liegt auf einer anderen Website."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1168,6 +1174,12 @@
     "lectureUnitCompleted" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erledigt"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1179,6 +1191,12 @@
     "lectureUnitCompletion" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearbeitungsstatus"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1207,6 +1225,12 @@
     "lectureUnitNotCompleted" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht erledigt"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1303,6 +1327,12 @@
     "manualResult" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manuelles Ergebnis"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2028,6 +2058,12 @@
     "quizTrainingLabel" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quiz-Training"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",

@@ -259,6 +259,12 @@
     "joinQuizFailed" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Beitritt zum Quiz ist fehlgeschlagen. Bitte versuche es erneut."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -270,6 +276,12 @@
     "joinQuizWithPasswordFailed" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Beitritt zum Quiz ist fehlgeschlagen. Prüfe das Passwort und deine Verbindung und versuche es dann erneut."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -686,23 +698,6 @@
         }
       }
     },
-    "quizBatchJoinFailed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Gruppe konnte nicht beigetreten werden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not join batch"
-          }
-        }
-      }
-    },
     "quizExplanationText" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -876,6 +871,12 @@
     "serverTimeUnreadable" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Uhrzeit des Servers konnte nicht gelesen werden."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",

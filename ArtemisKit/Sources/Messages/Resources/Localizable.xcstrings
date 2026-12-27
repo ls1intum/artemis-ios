@@ -1983,6 +1983,12 @@
     "forwardedFromDirectMessage" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitergeleitet aus einer Direktnachricht"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1994,6 +2000,12 @@
     "forwardedFromGroupMessage" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitergeleitet aus einem Gruppenchat"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
