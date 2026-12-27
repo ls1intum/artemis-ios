@@ -347,6 +347,7 @@ final class ProblemStatementTestResultsTests: XCTestCase {
         let markdown: String
         let testResults: [TestResult]?
         let darkMode: Bool
+        var inlineImages = true
     }
 
     private func sent(_ markdown: String, testResults: [ProblemStatementTestResult]) throws -> SentRequest {
@@ -364,6 +365,11 @@ final class ProblemStatementTestResultsTests: XCTestCase {
 
         XCTAssertEqual(try sent(markdown, testResults: results),
                        SentRequest(markdown: markdown, testResults: [.init(testId: 2, testName: "testSort", passed: false)], darkMode: true))
+    }
+
+    func testRequestAsksForEmbeddedImages() throws {
+        // The page that shows the problem statement is not signed in, so it cannot load the images of the server itself.
+        XCTAssertTrue(try sent("Text", testResults: []).inlineImages)
     }
 
     func testRequestWithoutReferencedTestsHasNoTestResults() throws {

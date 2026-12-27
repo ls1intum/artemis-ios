@@ -12,7 +12,6 @@ import Navigation
 import Notifications
 import SharedModels
 import SwiftUI
-import Messages
 
 struct LectureListView: View {
     @Environment(\.availableTabs) private var tabs
@@ -96,30 +95,7 @@ struct LectureListView: View {
             }
             .courseToolbar()
         } detail: {
-            NavigationStack(path: Bindable(navController).tabPath) {
-                Group {
-                    if let path = navController.selectedPath as? LecturePath {
-                        Group {
-                            if let course = path.coursePath.course {
-                                LectureDetailView(course: course, lectureId: path.id, target: path.target)
-                            } else {
-                                LectureDetailView(courseId: path.coursePath.id, lectureId: path.id, target: path.target)
-                            }
-                        }
-                        .id(path.presentationIdentity)
-                    } else {
-                        SelectDetailView()
-                    }
-                }
-                .modifier(NavigationDestinationMessagesModifier())
-                .navigationDestination(for: LecturePath.self) { lecturePath in
-                    if let course = lecturePath.coursePath.course {
-                        LectureDetailView(course: course, lectureId: lecturePath.id, target: lecturePath.target)
-                    } else {
-                        LectureDetailView(courseId: lecturePath.coursePath.id, lectureId: lecturePath.id, target: lecturePath.target)
-                    }
-                }
-            }
+            LectureDetailColumn(viewModel: viewModel)
         }
     }
 }
