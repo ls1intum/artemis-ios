@@ -12,6 +12,9 @@ import SwiftUI
 struct ShortAnswerQuestionView: View {
     @Environment(QuizViewModel.self) private var viewModel
 
+    /// The server rejects a submission with a longer text.
+    private static let maxTextLength = 255
+
     let question: DTO.QuizQuestionTraining
     let questionWithSolution: DTO.ShortAnswerQuizQuestionWithSolution
     private let segments: [Segment]
@@ -24,9 +27,7 @@ struct ShortAnswerQuestionView: View {
          previousAnswer: DTO.SubmittedAnswerFromLiveClient? = nil) {
         self.question = question
         self.questionWithSolution = questionWithSolution
-        self.segments = question.isRated != nil
-            ? Segment.createTraining(question: questionWithSolution)
-            : Segment.create(from: questionWithSolution.text)
+        self.segments = Segment.create(question: questionWithSolution)
 
         let inputs = segments.filter(\.isInput)
         if let previousAnswer, case let .shortAnswer(answer) = previousAnswer, var texts = answer.submittedTexts {
@@ -49,7 +50,7 @@ struct ShortAnswerQuestionView: View {
     }
 
     var body: some View {
-        ForEach(segments, id: \.self) { segment in
+        ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
             switch segment {
             case .input(let spot):
                 Group {
@@ -77,9 +78,7 @@ struct ShortAnswerQuestionView: View {
                     }
                 }
                     .overlay(alignment: .trailing) {
-                        let text = textBinding(for: spot).wrappedValue
-                        if viewModel.hasSubmitted, let solutions = solutions(for: spot) {
-                            let isCorrect = solutions.contains(text)
+                        if viewModel.hasSubmitted, let isCorrect = viewModel.isCorrect(questionId: question.id, spotId: spot) {
                             Image(systemName: isCorrect ? "checkmark.circle" : "xmark.circle")
                                 .symbolVariant(.fill)
                                 .foregroundStyle(isCorrect ? .green : .red)
@@ -89,7 +88,7 @@ struct ShortAnswerQuestionView: View {
                     }
                 if viewModel.hasSubmitted,
                    let solutions = solutions(for: spot),
-                   !solutions.contains(textBinding(for: spot).wrappedValue) {
+                   viewModel.isCorrect(questionId: question.id, spotId: spot) != true {
                     GroupBox(String(localized: .solution) + ":") {
                         VStack(alignment: .leading) {
                             ForEach(solutions, id: \.self) { solution in
@@ -114,16 +113,24 @@ struct ShortAnswerQuestionView: View {
         .shortAnswer(.init(quizQuestion: .init(id: question.id), submittedTexts: textInputs, _type: .shortAnswer))
     }
 
-    /// Spot ids are server ids in training and can be large, so the field label uses the position among the inputs.
+    /// Spot ids are server ids and can be large, so the field label uses the position among the inputs.
     private func inputNumber(of spot: Int64) -> Int {
         (segments.filter(\.isInput).firstIndex(of: .input(spot: spot)) ?? 0) + 1
     }
 
     private func solutions(for spot: Int64) -> [String]? {
         guard let mappings = questionWithSolution.correctMappings else { return nil }
-        let solutions = mappings.filter { $0.spot?.spotNr ?? -1 == spot }
+        let solutions = mappings.filter { $0.spot?.id == spot }
 
         return solutions.compactMap(\.solution?.text)
+    }
+
+    private static func limited(_ text: String) -> String {
+        var limited = text
+        while limited.utf16.count > maxTextLength {
+            limited.removeLast()
+        }
+        return limited
     }
 
     func textBinding(for spot: Int64) -> Binding<String> {
@@ -134,7 +141,7 @@ struct ShortAnswerQuestionView: View {
         } set: { newValue in
             textInputs = textInputs.map {
                 if $0.spot?.id == spot {
-                    return .init(text: newValue, spot: $0.spot)
+                    return .init(text: Self.limited(newValue), spot: $0.spot)
                 } else {
                     return $0
                 }
@@ -155,33 +162,12 @@ private enum Segment: Hashable {
         }
     }
 
-    static func createTraining(question: DTO.ShortAnswerQuizQuestionWithSolution) -> [Segment] {
+    static func create(question: DTO.ShortAnswerQuizQuestionWithSolution) -> [Segment] {
         ShortAnswerReviewPresentation(question: question, answer: nil).segments.compactMap { segment in
             switch segment {
             case .text(let text): return .text(text: text)
             case .answer(let answer): return answer.spotID.map { .input(spot: $0) }
             }
         }
-    }
-
-    static func create(from text: String?) -> [Segment] {
-        guard let text else { return [] }
-
-        let regex = #/\[-spot\s+(\d+)\]/#
-
-        let textSegments = text.split(separator: regex, omittingEmptySubsequences: true)
-        var matches = text.matches(of: regex).map { String($0.output.1) }
-
-        var result: [Segment] = []
-
-        for segment in textSegments {
-            result.append(.text(text: String(segment)))
-            if let match = matches.first {
-                result.append(.input(spot: Int64(match) ?? 0))
-                matches.removeFirst()
-            }
-        }
-
-        return result
     }
 }

@@ -21,8 +21,11 @@ class MessagesTabViewModel: BaseViewModel {
     var codeOfConduct: DataState<String> = .loading
     var codeOfConductAgreement: DataState<Bool> = .loading
 
-    init(course: CourseForOverviewDTO) {
+    private let codeOfConductService: CodeOfConductService
+
+    init(course: CourseForOverviewDTO, codeOfConductService: CodeOfConductService = CodeOfConductServiceFactory.shared) {
         self.course = course
+        self.codeOfConductService = codeOfConductService
         self.courseId = course.id
 
         super.init()
@@ -33,9 +36,9 @@ class MessagesTabViewModel: BaseViewModel {
         // Get code of conduct and agreement
         if let remoteCodeOfConduct = course.courseInformationSharingMessagingCodeOfConduct, !remoteCodeOfConduct.isEmpty {
             codeOfConduct = .done(response: remoteCodeOfConduct)
-            codeOfConductAgreement = await CodeOfConductServiceFactory.shared.getAgreement(for: courseId)
+            codeOfConductAgreement = await codeOfConductService.getAgreement(for: courseId)
         } else {
-            codeOfConduct = await CodeOfConductServiceFactory.shared.getTemplate()
+            codeOfConduct = await codeOfConductService.getTemplate()
             codeOfConduct.value.map { codeOfConduct in
                 let agreement = CodeOfConductStorageServiceFactory.shared.getAgreement(for: courseId, codeOfConduct: codeOfConduct)
                 codeOfConductAgreement = .done(response: agreement)
@@ -61,7 +64,7 @@ class MessagesTabViewModel: BaseViewModel {
             CodeOfConductStorageServiceFactory.shared.acceptCodeOfConduct(for: courseId, codeOfConduct: codeOfConduct)
             result = .success
         } else {
-            result = await CodeOfConductServiceFactory.shared.acceptCodeOfConduct(for: courseId)
+            result = await codeOfConductService.acceptCodeOfConduct(for: courseId)
         }
         // Handle error
         switch result {

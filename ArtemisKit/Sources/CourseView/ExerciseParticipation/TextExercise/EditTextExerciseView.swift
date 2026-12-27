@@ -28,6 +28,7 @@ struct EditTextExerciseView: View {
             }
             .toolbar {
                 if compactKeyboard {
+                    ToolbarItem(placement: .primaryAction) { hideKeyboardButton }
                     ToolbarItem(placement: .primaryAction) { submitButton }
                 }
             }
@@ -44,15 +45,6 @@ struct EditTextExerciseView: View {
                 } label: {
                     Label(.textExerciseAssignment, systemImage: "doc.text")
                 }
-            }
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button {
-                    answerFocused = false
-                } label: {
-                    Image(systemName: "keyboard.chevron.compact.down")
-                }
-                .accessibilityLabel(String(localized: .close))
             }
         }
         .task { await viewModel.load() }
@@ -147,12 +139,17 @@ struct EditTextExerciseView: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 16) {
                 copyButton
+                footerHideKeyboardButton
                 Spacer(minLength: 8)
                 counter
                 submitButton
             }
             VStack(alignment: .leading, spacing: 8) {
-                counter
+                HStack {
+                    counter
+                    Spacer(minLength: 8)
+                    footerHideKeyboardButton
+                }
                 HStack {
                     copyButton
                     Spacer(minLength: 8)
@@ -176,6 +173,23 @@ struct EditTextExerciseView: View {
         .disabled(viewModel.text.isEmpty)
     }
 
+    /// Part of the footer rather than of the keyboard toolbar, which floats above the content and covered the submit button.
+    @ViewBuilder private var footerHideKeyboardButton: some View {
+        if answerFocused {
+            hideKeyboardButton
+        }
+    }
+
+    private var hideKeyboardButton: some View {
+        Button {
+            answerFocused = false
+        } label: {
+            Image(systemName: "keyboard.chevron.compact.down")
+        }
+        .accessibilityLabel(String(localized: .close))
+        .frame(minWidth: 44, minHeight: 44)
+    }
+
     private var counter: some View {
         Text("\(viewModel.characterCount.formatted()) / 30,000")
             .font(.caption.monospacedDigit())
@@ -196,6 +210,8 @@ struct EditTextExerciseView: View {
             .disabled(!viewModel.canSubmit)
             .accessibilityIdentifier("textExerciseSubmit")
         }
+        // A spacer next to the button would otherwise get half of the free width and make its title wrap.
+        .layoutPriority(1)
     }
 
     private var assignment: some View {

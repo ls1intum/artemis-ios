@@ -28,17 +28,20 @@ struct SendMessageMentionMemberView: View {
                 }
             } else {
                 ScrollView {
-                    ForEach(members, id: \.login) { member in
-                        HStack {
-                            Button {
-                                sendMessageViewModel.replace(member: member)
-                            } label: {
-                                Label(member.name ?? "", systemImage: "at")
+                    // Inside of a bar, a scroll view does not stack its content by itself.
+                    LazyVStack {
+                        ForEach(members, id: \.login) { member in
+                            HStack {
+                                Button {
+                                    sendMessageViewModel.replace(member: member)
+                                } label: {
+                                    Label(member.name ?? "", systemImage: "at")
+                                }
+                                .foregroundStyle(.secondary)
+                                Spacer()
                             }
-                            .foregroundStyle(.secondary)
-                            Spacer()
+                            Divider()
                         }
-                        Divider()
                     }
                 }
                 .contentMargins([.horizontal, .top], .l, for: .scrollContent)
