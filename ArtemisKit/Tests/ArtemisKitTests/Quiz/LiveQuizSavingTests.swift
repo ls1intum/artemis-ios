@@ -95,6 +95,48 @@ final class LiveQuizSavingTests: XCTestCase {
 
         XCTAssertFalse(viewModel.isSubmitting)
     }
+
+    func testRetryAfterAFailedSaveDoesNotSubmit() async {
+        service.responses = [.failure(error: UserFacingError(title: "offline"))]
+        let viewModel = makeViewModel()
+        viewModel.saveAnswer(answer("draft"))
+        viewModel.startAutoSave()
+        viewModel.autoSaveTimer?.fire()
+        await waitUntil("The save fails") { viewModel.submissionSuccessful == false }
+
+        await viewModel.retry()
+
+        XCTAssertEqual(service.requests.map(\.submit), [false, false])
+        XCTAssertTrue(viewModel.savedResults)
+        XCTAssertFalse(viewModel.waitingForResults)
+        XCTAssertNotNil(viewModel.autoSaveTimer)
+    }
+
+    func testRetryAfterAFailedSubmissionSubmits() async throws {
+        service.responses = [.failure(error: UserFacingError(title: "offline"))]
+        let viewModel = makeViewModel()
+        await viewModel.submit()
+        XCTAssertEqual(viewModel.autoSaveTimer?.isValid, true, "The answers can still be edited, so they are saved again")
+
+        await viewModel.retry()
+
+        XCTAssertEqual(service.requests.map(\.submit), [true, true])
+        XCTAssertTrue(try XCTUnwrap(viewModel.submissionSuccessful))
+        XCTAssertNil(viewModel.autoSaveTimer)
+    }
+
+    func testRetryAfterTheEndSavesTheAnswers() async throws {
+        service.responses = [.failure(error: UserFacingError(title: "offline"))]
+        let viewModel = makeViewModel()
+        viewModel.saveAnswer(answer("last change"))
+        viewModel.registerSubmit(at: .now)
+        await waitUntil("The save fails") { viewModel.submissionSuccessful == false }
+
+        await viewModel.retry()
+
+        XCTAssertEqual(service.requests.map(\.submit), [false, false])
+        XCTAssertTrue(try XCTUnwrap(viewModel.submissionSuccessful))
+    }
 }
 
 private extension LiveQuizSavingTests {
