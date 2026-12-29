@@ -31,14 +31,8 @@ struct LeagueInfoView: View {
                             Text(league.title)
                                 .gridColumnAlignment(.leading)
 
-                            let range = league.points
-                            if range.upperBound == Int.max {
-                                Text("\(range.lowerBound)+")
-                                    .gridColumnAlignment(.leading)
-                            } else {
-                                Text("\(range.lowerBound) - \(range.upperBound)")
-                                    .gridColumnAlignment(.leading)
-                            }
+                            Text(league.pointsText)
+                                .gridColumnAlignment(.leading)
                         }
                         .font(.title3)
                     }

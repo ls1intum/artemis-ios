@@ -52,7 +52,7 @@ struct DNDQuestionView: View {
             Text(.failedToLoadImage)
         }
         .scaledToFit()
-        .modifier(TrainingQuestionImageWidth(training: viewModel is QuizTrainingViewModel))
+        .frame(maxWidth: .infinity)
         .overlay {
             DNDDropLocations(mappings: $mappings, question: questionWithAnswer)
         }
@@ -220,12 +220,5 @@ enum QuizDropEvaluation {
         let valid = correctMappings.filter { $0.dropLocation?.id == locationID }
         guard let selectedItemID else { return valid.isEmpty }
         return valid.contains { $0.dragItem?.id == selectedItemID }
-    }
-}
-
-private struct TrainingQuestionImageWidth: ViewModifier {
-    let training: Bool
-    func body(content: Content) -> some View {
-        if training { content.frame(maxWidth: .infinity) } else { content.containerRelativeFrame(.horizontal) }
     }
 }

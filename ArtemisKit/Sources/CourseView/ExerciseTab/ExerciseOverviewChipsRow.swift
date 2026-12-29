@@ -13,7 +13,7 @@ import DesignLibrary
 struct ExerciseOverviewChipsRow: View {
     static let durationFormat: Duration.UnitsFormatStyle = .units(allowed: [.minutes, .seconds], width: .wide)
 
-    let exercise: Exercise
+    @RefreshedWithParent var exercise: Exercise
     let score: String
 
     private let relFormatter: RelativeDateTimeFormatter = {

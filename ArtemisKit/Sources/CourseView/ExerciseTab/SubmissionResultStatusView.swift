@@ -18,7 +18,7 @@ struct SubmissionResultStatusView: View {
 
     private static let noStatus = "–"
 
-    let exercise: Exercise
+    @RefreshedWithParent var exercise: Exercise
 
     var length: TextLength = .full
 
@@ -35,7 +35,7 @@ struct SubmissionResultStatusView: View {
     var quizNotStarted: Bool {
         switch exercise {
         case .quiz(let quiz):
-            return quiz.notStarted
+            return quiz.notStarted || isWaitingForQuizStart
         default:
             return false
         }
@@ -80,6 +80,17 @@ struct SubmissionResultStatusView: View {
         return studentParticipation?.submissions?.contains { $0.baseSubmission.submitted == true } ?? false
     }
 
+    /// Opening a quiz creates the participation, also when the quiz has not been started yet.
+    private var isWaitingForQuizStart: Bool {
+        guard case .quiz(let quiz) = exercise,
+              quiz.quizEnded != true,
+              studentParticipation?.initializationState == .initialized,
+              let batches = quiz.quizBatches, !batches.isEmpty else {
+            return false
+        }
+        return batches.allSatisfy { $0.started == false }
+    }
+
     var text: [String] {
         var result: [String] = []
         if exercise.baseExercise.teamMode ?? false,
@@ -111,7 +122,8 @@ struct SubmissionResultStatusView: View {
         }
         if studentParticipation?.initializationState == .initialized,
            case .quiz = exercise,
-           !hasSubmittedRunningQuiz {
+           !hasSubmittedRunningQuiz,
+           !isWaitingForQuizStart {
             result.append(length == .full
                           ? String(localized: .userParticipating)
                           : String(localized: .userParticipatingShort))

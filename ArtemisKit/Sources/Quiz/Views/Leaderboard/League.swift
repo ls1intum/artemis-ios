@@ -20,6 +20,14 @@ enum League: CaseIterable {
         }
     }
 
+    /// The first and the last number of points of this league.
+    var pointsText: String {
+        guard let nextLeagueScore else {
+            return String(localized: .leaguePointsFrom(points.lowerBound))
+        }
+        return String(localized: .leaguePointsRange(points.lowerBound, nextLeagueScore - 1))
+    }
+
     /// The points at which the next league starts, nil in the highest league.
     var nextLeagueScore: Int? {
         self == Self.allCases.last ? nil : points.upperBound
