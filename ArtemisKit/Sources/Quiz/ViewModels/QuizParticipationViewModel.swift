@@ -24,7 +24,7 @@ class QuizParticipationViewModel: QuizViewModel {
     let courseId: Int
     let quizService: QuizService
     private let subscribe: Subscribe
-    private let connectionStates: ConnectionStates
+    let connectionStates: ConnectionStates
 
     var participation: DataState<DTO.StudentQuizParticipation> = .loading
     var loadingQuizStart = false
@@ -41,6 +41,9 @@ class QuizParticipationViewModel: QuizViewModel {
     private(set) var startRefreshTimer: Timer?
 
     var selectedQuestion = 0
+
+    /// Whether the messages of the server arrive, or nil until that is known.
+    var isConnected: Bool?
 
     var answers = [DTO.SubmittedAnswerFromLiveClient]()
 
@@ -68,22 +71,28 @@ class QuizParticipationViewModel: QuizViewModel {
     private var serverTimeOffset: TimeInterval = 0
     private var isServerTimeLoaded = false
     private var didRefreshOverdueStart = false
+    /// The requests can overlap, and only the answer to the latest one counts.
+    private var startRequestCount = 0
     /// A submission is final, so the answers cannot be changed any more while it is sent.
     private(set) var isSubmitting = false
 
     // MARK: Lifecycle
 
     func startParticipation() async {
+        startRequestCount += 1
+        let request = startRequestCount
         loadingQuizStart = true
         defer {
-            loadingQuizStart = false
+            if request == startRequestCount {
+                loadingQuizStart = false
+            }
         }
 
         async let serverTime: Void = loadServerTime()
         let participation = await quizService.startParticipation(exerciseId: exercise.id)
         await serverTime
-        // Something newer can have arrived as a message in the meantime.
-        guard !isClosed, !isOutdated(participation) else { return }
+        // Something newer can have arrived in the meantime, as a message or as the answer to a later request.
+        guard !isClosed, request == startRequestCount, !isOutdated(participation) else { return }
 
         if isLiveQuiz {
             switch participation.value {
@@ -102,7 +111,8 @@ class QuizParticipationViewModel: QuizViewModel {
     private func loadServerTime() async {
         guard !isServerTimeLoaded else { return }
         let requestDate = Date.now
-        guard case .done(let serverTime) = await quizService.loadServerTime() else { return }
+        // An overlapping request can have loaded the time meanwhile. The first answer counts, as it had the shortest way.
+        guard case .done(let serverTime) = await quizService.loadServerTime(), !isServerTimeLoaded else { return }
         // The server read its clock about halfway between the request and the response.
         let middle = requestDate.addingTimeInterval(Date.now.timeIntervalSince(requestDate) / 2)
         serverTimeOffset = serverTime.timeIntervalSince(middle)
@@ -137,23 +147,6 @@ class QuizParticipationViewModel: QuizViewModel {
         }
         startRefreshTimer = timer
         RunLoop.main.add(timer, forMode: .common)
-    }
-
-    /// Messages that are sent while there is no connection are lost, so what they would have told is loaded after a reconnect.
-    func refreshAfterReconnects() async {
-        var wasInterrupted = false
-        for await state in connectionStates() {
-            switch state {
-            case .connected:
-                if wasInterrupted && isWaitingForMessage {
-                    await startParticipation()
-                }
-                wasInterrupted = false
-            case .disconnected:
-                wasInterrupted = true
-            case .connecting: break
-            }
-        }
     }
 
     func startWaitingForQuizStart() {

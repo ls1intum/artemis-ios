@@ -69,6 +69,23 @@
         }
       }
     },
+    "connected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        }
+      }
+    },
     "correct" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -303,6 +320,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leaderboard"
+          }
+        }
+      }
+    },
+    "leaderboardEmptyInfo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starte das Training und sammle die ersten Punkte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start the training and collect the first points."
+          }
+        }
+      }
+    },
+    "leaderboardEmptyTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Einträge in der Bestenliste"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No entries in the leaderboard yet"
           }
         }
       }
@@ -630,6 +681,23 @@
         }
       }
     },
+    "multipleChoiceInstruction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle alle richtigen Antwortmöglichkeiten aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select all correct options."
+          }
+        }
+      }
+    },
     "nextQuestion" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -660,6 +728,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No more questions for now"
+          }
+        }
+      }
+    },
+    "notConnected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht verbunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not connected"
           }
         }
       }
@@ -711,6 +796,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Password"
+          }
+        }
+      }
+    },
+    "questionPoints" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkte: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points: %@"
           }
         }
       }
@@ -813,6 +915,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Status: Unsaved"
+          }
+        }
+      }
+    },
+    "quizTotalScore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ von %@ Punkten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of %@ points"
           }
         }
       }
@@ -932,6 +1051,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Input %@"
+          }
+        }
+      }
+    },
+    "singleChoiceInstruction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle die richtige Antwortmöglichkeit aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select the correct option."
           }
         }
       }

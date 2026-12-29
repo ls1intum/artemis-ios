@@ -19,6 +19,9 @@ struct ExerciseListCell: View {
     @RefreshedWithParent var exercise: Exercise
 
     var showAdditionalBadges: Bool {
+        if exercise.liveQuizEnd() != nil {
+            return true
+        }
         if let releaseDate = exercise.baseExercise.releaseDate,
            releaseDate > .now {
             return true
@@ -57,6 +60,9 @@ struct ExerciseListCell: View {
                     SubmissionResultStatusView(exercise: exercise)
                     if showAdditionalBadges {
                         FlowLayout(spacing: .xs) {
+                                if let end = exercise.liveQuizEnd() {
+                                    LiveQuizChip(end: end)
+                                }
                                 if let releaseDate = exercise.baseExercise.releaseDate,
                                    releaseDate > .now {
                                     Chip(

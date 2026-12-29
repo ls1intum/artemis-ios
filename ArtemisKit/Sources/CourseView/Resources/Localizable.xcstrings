@@ -41,13 +41,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewertungsfrist:"
+            "value" : "Bewertungsfrist"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Assessment due:"
+            "value" : "Assessment due"
           }
         }
       }
@@ -211,13 +211,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beschwerde möglich:"
+            "value" : "Beschwerde möglich"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Complaint possible:"
+            "value" : "Complaint possible"
           }
         }
       }
@@ -1307,6 +1307,23 @@
         }
       }
     },
+    "liveQuiz" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live"
+          }
+        }
+      }
+    },
     "loading" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2078,13 +2095,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Veröffentlichungsdatum:"
+            "value" : "Veröffentlichungsdatum"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Release date:"
+            "value" : "Release date"
           }
         }
       }
@@ -3489,13 +3506,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe auf „Abgeben“, um deine Antwort an Artemis zu senden."
+            "value" : "Entwürfe bleiben auf diesem Gerät. Tippe auf „Abgeben“, um deine Antwort an Artemis zu senden."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap Submit to send your answer to Artemis."
+            "value" : "Drafts stay on this device. Tap Submit to send your answer to Artemis."
           }
         }
       }
@@ -4057,6 +4074,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Submission"
+          }
+        }
+      }
+    },
+    "yes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
           }
         }
       }
