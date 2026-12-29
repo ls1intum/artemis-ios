@@ -139,11 +139,23 @@ struct ExerciseOverviewChipsRow: View {
                     Text(Duration.seconds(duration), format: Self.durationFormat)
                 }
             }
-            if let mode = exercise.quizMode {
+            if let mode = exercise.quizMode?.name {
                 TwoLineChip(title: String(localized: .quizModeTitle)) {
-                    Text(mode.rawValue.capitalized)
+                    Text(mode)
                 }
             }
+        }
+    }
+}
+
+extension QuizMode {
+    /// How the students join the quiz, in the words of the web client.
+    var name: LocalizedStringResource? {
+        switch self {
+        case .synchronized: .quizModeSynchronized
+        case .batched: .quizModeBatched
+        case .individual: .quizModeIndividual
+        case .unknown: nil
         }
     }
 }
