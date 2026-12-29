@@ -15,6 +15,7 @@ struct SubmitLiveAnswerButton: View {
     let answer: DTO.SubmittedAnswerFromLiveClient
 
     @State private var isLoading = false
+    @State private var isConfirmingSubmission = false
 
     var body: some View {
         Spacer()
@@ -22,11 +23,11 @@ struct SubmitLiveAnswerButton: View {
                 viewModel.saveAnswer(answer)
             }
             .toolbar {
-                if viewModel.answers.count >= viewModel.questionCount && viewModel.submissionSuccessful != true && !viewModel.waitingForResults {
+                if viewModel.canSubmit {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
                             viewModel.saveAnswer(answer)
-                            send(viewModel.submit)
+                            isConfirmingSubmission = true
                         } label: {
                             Text(.submit)
                         }
@@ -61,6 +62,20 @@ struct SubmitLiveAnswerButton: View {
                         Image(systemName: "chevron.forward")
                     }
                 }
+            }
+            .onChange(of: viewModel.canSubmit) {
+                // The quiz can end while the question is open. Then there is nothing left to submit, so the question closes.
+                if !viewModel.canSubmit {
+                    isConfirmingSubmission = false
+                }
+            }
+            .alert(Text(.submitQuestionTitle), isPresented: $isConfirmingSubmission) {
+                Button(.submit) {
+                    send(viewModel.submit)
+                }
+                Button(.cancel, role: .cancel) {}
+            } message: {
+                Text(viewModel.hasUnansweredQuestions ? .submitQuestionUnanswered : .submitQuestionMessage)
             }
             .alert(String(localized: .failedToSubmit), isPresented: .init(
                 get: {

@@ -97,6 +97,16 @@ struct CourseGrid: View {
                 }
             }
         }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu(.sortCourses, systemImage: "arrow.up.arrow.down") {
+                    Picker(.sortCourses, selection: $viewModel.sortOrder) {
+                        Text(.sortTitleAscending).tag(SortOrder.forward)
+                        Text(.sortTitleDescending).tag(SortOrder.reverse)
+                    }
+                }
+            }
+        }
         .task {
             await loadCourses()
         }

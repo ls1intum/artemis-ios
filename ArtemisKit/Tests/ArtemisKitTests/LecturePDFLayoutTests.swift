@@ -79,6 +79,34 @@ final class LecturePDFLayoutTests: XCTestCase {
         XCTAssertGreaterThan(view.maxScaleFactor, view.minScaleFactor)
     }
 
+    func testAWholePageIsVisibleAfterAChangeToHorizontalScrolling() async throws {
+        let url = try makePDF()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let document = try XCTUnwrap(PDFDocument(url: url))
+        func reader(_ direction: PDFDisplayDirection) -> AnyView {
+            AnyView(LecturePDFView(document: document, page: .constant(2), scrollDirection: direction, onTap: {}, onRestoreFailure: {}))
+        }
+        let (host, window) = try mount(reader(.vertical))
+        defer { window.isHidden = true; window.rootViewController = nil }
+        let vertical = try await pdf(in: host)
+        let verticalZoom = vertical.scaleFactor
+
+        host.rootView = reader(.horizontal)
+        host.view.layoutIfNeeded()
+        let horizontal = try await pdf(in: host)
+        XCTAssertEqual(horizontal.displayDirection, .horizontal)
+        XCTAssertEqual(index(horizontal), 2)
+        let page = try XCTUnwrap(document.page(at: 2)).bounds(for: horizontal.displayBox)
+        XCTAssertLessThanOrEqual(page.width * horizontal.scaleFactor, horizontal.bounds.width)
+        XCTAssertLessThanOrEqual(page.height * horizontal.scaleFactor, horizontal.bounds.height)
+
+        host.rootView = reader(.vertical)
+        host.view.layoutIfNeeded()
+        let again = try await pdf(in: host)
+        XCTAssertEqual(index(again), 2)
+        XCTAssertEqual(again.scaleFactor, verticalZoom, accuracy: 0.001)
+    }
+
     func testPagesFillTheWidthAgainAfterARotation() async throws {
         let url = try makePDF()
         defer { try? FileManager.default.removeItem(at: url) }

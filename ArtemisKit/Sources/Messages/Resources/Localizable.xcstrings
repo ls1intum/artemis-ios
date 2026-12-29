@@ -4068,6 +4068,23 @@
         }
       }
     },
+    "searchInstructors" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lehrende"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instructors"
+          }
+        }
+      }
+    },
     "searchMembersPrompt" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4085,6 +4102,40 @@
         }
       }
     },
+    "searchStudents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Studierende"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Students"
+          }
+        }
+      }
+    },
+    "searchTutors" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutor:innen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutors"
+          }
+        }
+      }
+    },
     "searchUsersLabel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4098,6 +4149,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search users"
+          }
+        }
+      }
+    },
+    "sectionTitleWithCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$lld)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$lld)"
           }
         }
       }
