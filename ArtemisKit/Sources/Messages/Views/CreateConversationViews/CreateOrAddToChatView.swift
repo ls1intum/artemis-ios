@@ -109,6 +109,7 @@ private extension CreateOrAddToChatView {
                             HStack {
                                 ProfilePictureView(user: user, role: nil, course: .mock, size: 25)
                                     .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
                                 Text(name)
                             }
                             .padding(.m)
@@ -161,6 +162,7 @@ private extension CreateOrAddToChatView {
                                 HStack {
                                     ProfilePictureView(user: user, role: nil, course: .mock, size: 25)
                                         .allowsHitTesting(false)
+                                        .accessibilityHidden(true)
                                     Text(name)
                                 }
                             }

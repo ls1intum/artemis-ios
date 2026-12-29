@@ -75,11 +75,7 @@ private struct EmojiTextButton: View {
         }
         .simultaneousGesture(TapGesture()
             .onEnded { _ in
-                if let emojiId = Smile.alias(emoji: pair.0) {
-                    Task {
-                        await viewModel.addReaction(emojiId: emojiId)
-                    }
-                }
+                toggleReaction()
             }
         )
         .simultaneousGesture(LongPressGesture()
@@ -88,6 +84,19 @@ private struct EmojiTextButton: View {
                 viewModel.showAuthorsSheet = true
             }
         )
+        .accessibilityAddTraits(viewModel.isMyReaction(pair.0) ? .isSelected : [])
+        // VoiceOver performs the action of the button, which is empty because of the gestures.
+        .accessibilityAction {
+            toggleReaction()
+        }
+    }
+
+    private func toggleReaction() {
+        if let emojiId = Smile.alias(emoji: pair.0) {
+            Task {
+                await viewModel.addReaction(emojiId: emojiId)
+            }
+        }
     }
 }
 
@@ -215,6 +224,7 @@ private struct EmojiPickerButton: View {
                 .padding(.m)
                 .background(Capsule().fill(Color.Artemis.reactionCapsuleColor))
         }
+        .accessibilityLabel(Text(.moreReactions))
         .sheet(isPresented: $isEmojiPickerPresented) {
             NavigationStack {
                 EmojiPicker(viewModel: viewModel)

@@ -187,6 +187,7 @@ private struct TwoLineChip<Content: View>: View {
         .padding(.horizontal, .m)
         .padding(.vertical, .s)
         .frame(minHeight: 50)
+        .accessibilityElement(children: .combine)
         .overlay(
             RoundedRectangle(cornerRadius: 8)
                 .stroke(Color.Artemis.cardBorderColor, lineWidth: 1)
@@ -213,5 +214,7 @@ struct DifficultyBar: View {
                     .foregroundColor(index <= fillCount ? difficulty.color : difficulty.color.opacity(0.2))
             }
         }
+        .accessibilityElement()
+        .accessibilityLabel(difficulty.description)
     }
 }

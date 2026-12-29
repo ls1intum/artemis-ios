@@ -27,7 +27,16 @@ struct QuizView: View {
                     .onAppear {
                         viewModel.registerSubmit(at: endTime)
                     }
-                    .accessibilityHidden(!showBar)
+                    .accessibilityRepresentation {
+                        // The representation replaces the view, so hiding the view would not hide it.
+                        if showBar {
+                            LabeledContent {
+                                Text(timerInterval: startTime...endTime)
+                            } label: {
+                                Text(.remainingTime)
+                            }
+                        }
+                    }
                     .opacity(showBar ? 1 : 0)
                 // Only hiding instead of removing, otherwise causes visual bug cutting off question titles
             }

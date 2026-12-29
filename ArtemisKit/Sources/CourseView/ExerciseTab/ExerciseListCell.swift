@@ -43,11 +43,7 @@ struct ExerciseListCell: View {
                 }
                 VStack(alignment: .leading, spacing: .m) {
                     HStack(spacing: .m) {
-                        exercise.image
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: .smallImage)
+                        ExerciseTypeIcon(exercise: exercise)
                         Text(exercise.baseExercise.title ?? "")
                             .font(.title3)
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)

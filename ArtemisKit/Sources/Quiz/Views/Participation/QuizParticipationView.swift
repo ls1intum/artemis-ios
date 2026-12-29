@@ -55,6 +55,7 @@ public struct QuizParticipationView: View {
             }
             .opacity(viewModel.waitingForResults ? 0.5 : 1)
             .allowsHitTesting(!viewModel.waitingForResults)
+            .accessibilityHidden(viewModel.waitingForResults)
         }
         .interactiveDismissDisabled()
         .onDisappear {

@@ -27,6 +27,7 @@ struct LeagueInfoView: View {
                     ForEach(League.allCases, id: \.self) { league in
                         GridRow {
                             Image(league.assetName, bundle: .module)
+                                .accessibilityHidden(true)
 
                             Text(league.title)
                                 .gridColumnAlignment(.leading)

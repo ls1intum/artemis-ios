@@ -41,6 +41,7 @@ struct CourseGrid: View {
                     Text(.recentlyAccessed)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .font(.title.bold())
+                        .accessibilityAddTraits(.isHeader)
                         .padding(.top, searchFocused ? .m : 0)
 
                     LazyVGrid(columns: Self.layout, spacing: .l) {
@@ -53,6 +54,7 @@ struct CourseGrid: View {
                     Text(.otherCourses)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .font(.title.bold())
+                        .accessibilityAddTraits(.isHeader)
                         .padding(.top, .l)
                 }
                 LazyVGrid(columns: Self.layout, spacing: .l) {
