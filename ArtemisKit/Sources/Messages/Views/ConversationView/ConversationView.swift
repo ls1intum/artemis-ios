@@ -38,11 +38,14 @@ public struct ConversationView: View {
         VStack(spacing: 0) {
             if viewModel.messages.isEmpty && viewModel.offlineMessages.isEmpty {
                 ScrollView {
-                    ContentUnavailableView(
-                        String(localized: .noMessages),
-                        systemImage: "bubble.right",
-                        description: viewModel.emptyStateDescription.map { Text($0) }
-                    )
+                    // The messages are not missing for as long as they are loading.
+                    if !viewModel.isLoadingMessages {
+                        ContentUnavailableView(
+                            String(localized: .noMessages),
+                            systemImage: "bubble.right",
+                            description: viewModel.emptyStateDescription.map { Text($0) }
+                        )
+                    }
                 }
                 .defaultScrollAnchor(.center)
                 .scrollDismissesKeyboard(.interactively)
