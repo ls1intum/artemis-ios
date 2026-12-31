@@ -188,7 +188,8 @@ final class ConversationLiveReadTests: XCTestCase {
         _ = await reconcile.value
         await model.readTask?.value
 
-        XCTAssertEqual(calls.readConversations, [conversationId])
+        // One read of the live message and one of the reloaded messages, but none of the replayed message.
+        XCTAssertEqual(calls.readConversations, [conversationId, conversationId])
     }
 
     func testOwnSentMessageIsNotRead() async throws {

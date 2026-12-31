@@ -113,8 +113,11 @@ class ConversationViewModel: BaseViewModel {
     @ObservationIgnored var isReconcileRequested = false
     /// The websocket messages that arrived while a reconcile is loading. `nil` while none is running.
     @ObservationIgnored var missedEventsDuringReconcile: [MessageWebsocketDTO]?
-    /// The read of a new message that the user saw while reading this conversation, until it is sent.
+    /// The last read of this conversation: of the messages it opened with, or of new ones that the user saw. It outlives
+    /// this model, so that a user who leaves the conversation quickly has still read it.
     @ObservationIgnored var readTask: Task<Void, Never>?
+    /// Whether the messages that the conversation opened with were loaded and marked as read.
+    @ObservationIgnored var wasReadOnOpening = false
 
     let messagesRepository: MessagesRepository
     let messagesService: MessagesService
@@ -195,7 +198,6 @@ class ConversationViewModel: BaseViewModel {
     }
 
     deinit {
-        readTask?.cancel()
         socketTask?.cancel()
         ownMessageTask?.cancel()
         reconnectTask?.cancel()

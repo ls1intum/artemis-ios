@@ -39,6 +39,8 @@ extension MessagesAvailableViewModel {
                 presentError(userFacingError: UserFacingError(title: String(localized: .noMessageToMarkAsUnread)))
                 return
             }
+            // Only a member can have unread messages, and the first read of a course-wide channel makes the user one.
+            _ = await messagesService.markConversationAsRead(for: courseId, and: conversationId)
             await markAsUnread(message, in: conversationId)
         }
     }
