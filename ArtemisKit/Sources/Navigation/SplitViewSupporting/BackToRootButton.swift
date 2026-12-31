@@ -35,7 +35,7 @@ public struct BackToRootButton: View {
 
     /// Only show this button in the NavBar if we are on compact width,
     /// Otherwise we have a separate bar with a back button
-    static func isVisible(placement: Placement, sizeClass: UserInterfaceSizeClass?, isPad: Bool) -> Bool {
+    public static func isVisible(placement: Placement, sizeClass: UserInterfaceSizeClass?, isPad: Bool) -> Bool {
         placement != .navBar || sizeClass == .compact || !isPad
     }
 
