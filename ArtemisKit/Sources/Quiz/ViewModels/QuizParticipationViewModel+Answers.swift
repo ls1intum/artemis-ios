@@ -11,6 +11,15 @@ extension QuizParticipationViewModel {
         }
     }
 
+    /// Whether the student can still submit. The answers of the last question are only there after it was opened.
+    var canSubmit: Bool {
+        answers.count >= questionCount && submissionSuccessful != true && !waitingForResults && !isSubmitting
+    }
+
+    var hasUnansweredQuestions: Bool {
+        answers.count(where: \.isAnswered) < questionCount
+    }
+
     func getAnswer(for questionId: Int64?) -> DTO.SubmittedAnswerFromLiveClient? {
         answers.first {
             switch $0 {
@@ -116,5 +125,18 @@ extension QuizParticipationViewModel {
 
     func previousQuestion() {
         selectedQuestion = (selectedQuestion - 1 + questionCount) % questionCount
+    }
+}
+
+private extension DTO.SubmittedAnswerFromLiveClient {
+    var isAnswered: Bool {
+        switch self {
+        case .multipleChoice(let answer):
+            answer.selectedOptions?.isEmpty == false
+        case .dragAndDrop(let answer):
+            answer.mappings?.contains { $0.dragItem?.id != nil } == true
+        case .shortAnswer(let answer):
+            answer.submittedTexts?.contains { $0.text?.isEmpty == false } == true
+        }
     }
 }

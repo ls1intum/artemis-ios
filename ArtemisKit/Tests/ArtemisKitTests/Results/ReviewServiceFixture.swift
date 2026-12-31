@@ -81,6 +81,10 @@ final class ReviewServiceFixture: ReviewService {
         try await load(ReviewServiceImpl.BuildLogsRequest(participationId: participationId, resultId: resultId))
     }
 
+    func getSourceFiles(participationId: Int, commit: String) async throws -> [String] {
+        ReviewServiceImpl.filePaths(in: try await load(ReviewServiceImpl.SourceFilesRequest(participationId: participationId, commit: commit)))
+    }
+
     func getSourceFile(participationId: Int, commit: String, file: String) async throws -> String {
         try await loadText(ReviewServiceImpl.SourceFileRequest(participationId: participationId, commit: commit, file: file))
     }

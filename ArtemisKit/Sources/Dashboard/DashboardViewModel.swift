@@ -11,14 +11,17 @@ import UserStore
 class DashboardViewModel {
 
     var searchText = ""
+    var sortOrder = SortOrder.forward
     var coursesForDashboard: DataState<CoursesForDashboardDTO> = DataState.loading
     var filteredCourses: [CourseForDashboardDTO] {
-        if searchText.isEmpty {
-            coursesForDashboard.value?.courses ?? []
-        } else {
-            coursesForDashboard.value?.courses?.filter {
-                $0.course.displayTitle.localizedStandardContains(searchText)
-            } ?? []
+        // The courses are sorted by title when they are loaded.
+        let courses = coursesForDashboard.value?.courses ?? []
+        let sortedCourses = sortOrder == .forward ? courses : courses.reversed()
+        guard !searchText.isEmpty else {
+            return sortedCourses
+        }
+        return sortedCourses.filter {
+            $0.course.displayTitle.localizedStandardContains(searchText)
         }
     }
 

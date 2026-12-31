@@ -67,12 +67,7 @@ public struct ExerciseDetailView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: .l) {
-                        exercise.image
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .foregroundColor(Color.Artemis.primaryLabel)
-                            .frame(width: .smallImage)
+                        ExerciseTypeIcon(exercise: exercise)
                         Text(exercise.baseExercise.title ?? "")
                             .font(.headline)
                     }

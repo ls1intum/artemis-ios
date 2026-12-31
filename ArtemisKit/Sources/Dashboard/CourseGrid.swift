@@ -40,6 +40,7 @@ struct CourseGrid: View {
                     Text(.recentlyAccessed)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .font(.title.bold())
+                        .accessibilityAddTraits(.isHeader)
                         .padding(.top, searchFocused ? .m : 0)
 
                     LazyVGrid(columns: Self.layout, spacing: .l) {
@@ -52,6 +53,7 @@ struct CourseGrid: View {
                     Text(.otherCourses)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .font(.title.bold())
+                        .accessibilityAddTraits(.isHeader)
                         .padding(.top, .l)
                 }
                 LazyVGrid(columns: Self.layout, spacing: .l) {
@@ -99,6 +101,16 @@ struct CourseGrid: View {
                 } else {
                     // The user closed the sheet before the server answered.
                     reloadAfterEnrollment()
+                }
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu(.sortCourses, systemImage: "arrow.up.arrow.down") {
+                    Picker(.sortCourses, selection: $viewModel.sortOrder) {
+                        Text(.sortTitleAscending).tag(SortOrder.forward)
+                        Text(.sortTitleDescending).tag(SortOrder.reverse)
+                    }
                 }
             }
         }

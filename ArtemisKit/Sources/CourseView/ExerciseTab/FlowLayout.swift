@@ -51,18 +51,19 @@ struct FlowLayout: Layout {
         var currentX: CGFloat = 0
 
         for (index, subview) in subviews.enumerated() {
-            let idealSize = subview.sizeThatFits(.unspecified)
-            let itemWidth = min(idealSize.width, proposalWidth)
+            // An item that is wider than the container gets the width of the container and wraps its content
+            var idealSize = subview.sizeThatFits(.unspecified)
+            idealSize.width = min(idealSize.width, proposalWidth)
 
             // Wraps to the next line if the current item exceeds the remaining row capacity
-            if currentX + itemWidth > proposalWidth && !currentRow.isEmpty {
+            if currentX + idealSize.width > proposalWidth && !currentRow.isEmpty {
                 rows.append(currentRow)
                 currentRow = []
                 currentX = 0
             }
 
             currentRow.append((index, idealSize, subview))
-            currentX += itemWidth + spacing
+            currentX += idealSize.width + spacing
         }
 
         if !currentRow.isEmpty {
@@ -92,11 +93,9 @@ struct FlowLayout: Layout {
                     rowItems.append((item.index, CGSize(width: stretchedWidth, height: sizeWithStretchedWidth.height)))
                 }
             } else {
-                // Keep ideal widths but constrain them to proposalWidth to prevent overflow
                 for item in row {
-                    let constrainedWidth = min(item.idealSize.width, proposalWidth)
-                    let sizeWithConstrainedWidth = item.subview.sizeThatFits(ProposedViewSize(width: constrainedWidth, height: nil))
-                    rowItems.append((item.index, CGSize(width: constrainedWidth, height: sizeWithConstrainedWidth.height)))
+                    let size = item.subview.sizeThatFits(ProposedViewSize(width: item.idealSize.width, height: nil))
+                    rowItems.append((item.index, CGSize(width: item.idealSize.width, height: size.height)))
                 }
             }
 

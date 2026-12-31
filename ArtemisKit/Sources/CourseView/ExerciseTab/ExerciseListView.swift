@@ -216,13 +216,13 @@ struct ExerciseGroupsInfo {
 struct ExerciseListSection: View {
 
     private let course: CourseForOverviewDTO
-    private let exerciseGroup: ExerciseGroup
+    @RefreshedWithParent private var exerciseGroup: ExerciseGroup
 
     @State private var isExpanded: Bool
 
     init(course: CourseForOverviewDTO, exerciseGroup: ExerciseGroup, groupsInfo: ExerciseGroupsInfo) {
         self.course = course
-        self.exerciseGroup = exerciseGroup
+        _exerciseGroup = RefreshedWithParent(wrappedValue: exerciseGroup)
 
         let minVisibleCount = 7
 
@@ -263,7 +263,7 @@ struct ExerciseListSection: View {
 }
 
 struct WeeklyExerciseView: View {
-    let weeklyExercise: WeeklyExercise
+    @RefreshedWithParent var weeklyExercise: WeeklyExercise
     let course: CourseForOverviewDTO
 
     var body: some View {

@@ -27,20 +27,25 @@ struct QuizView: View {
                     .onAppear {
                         viewModel.registerSubmit(at: endTime)
                     }
-                    .accessibilityHidden(!showBar)
+                    .accessibilityRepresentation {
+                        // The representation replaces the view, so hiding the view would not hide it.
+                        if showBar {
+                            LabeledContent {
+                                Text(timerInterval: startTime...endTime)
+                            } label: {
+                                Text(.remainingTime)
+                            }
+                        }
+                    }
                     .opacity(showBar ? 1 : 0)
                 // Only hiding instead of removing, otherwise causes visual bug cutting off question titles
             }
+            let questions = questionsWithSolution ?? questionsWithoutSolution?.compactMap { $0.asQuestionWithSolution() } ?? []
             TabView(selection: $viewModel.selectedQuestion) {
-                if let questionsWithSolution {
-                    QuizQuestionViews(questions: questionsWithSolution)
-                } else if let questionsWithoutSolution {
-                    let asQuestionsWithSolution = questionsWithoutSolution.compactMap { $0.asQuestionWithSolution() }
-                    if asQuestionsWithSolution.count != questionsWithoutSolution.count {
-                        Text(.unsupportedQuestionsWarning)
-                    } else {
-                        QuizQuestionViews(questions: asQuestionsWithSolution)
-                    }
+                if questionsWithSolution == nil, questions.count != questionsWithoutSolution?.count ?? 0 {
+                    Text(.unsupportedQuestionsWarning)
+                } else {
+                    QuizQuestionViews(questions: questions)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
@@ -53,6 +58,20 @@ struct QuizView: View {
     }
 }
 
+private struct QuizTotalScore: View {
+    @Environment(QuizParticipationViewModel.self) private var viewModel
+    let questions: [DTO.QuizQuestionWithSolution]
+
+    var body: some View {
+        let points = questions.compactMap(\.points)
+        if points.count == questions.count, let score = viewModel.totalScore(questionIds: questions.map(\.id)) {
+            Text(.quizTotalScore(score.formatted(), points.reduce(0, +).formatted()))
+                .font(.headline)
+                .padding(.horizontal)
+        }
+    }
+}
+
 private struct QuizQuestionViews: View {
     @Environment(QuizParticipationViewModel.self) private var viewModel
     let questions: [DTO.QuizQuestionWithSolution]
@@ -61,6 +80,9 @@ private struct QuizQuestionViews: View {
         ForEach(questions.enumerated(), id: \.0) { index, question in
             ScrollView {
                 VStack(alignment: .leading) {
+                    // Part of the page, because a new view above the pages would move them below it.
+                    QuizTotalScore(questions: questions)
+
                     let title = switch question {
                     case .dragAndDrop(let question): question.title
                     case .multipleChoice(let question): question.title
@@ -83,6 +105,14 @@ private struct QuizQuestionViews: View {
                     }
                     .font(.title)
                     .padding(.horizontal)
+
+                    // After the evaluation, the toolbar shows them together with the score.
+                    if let points = question.points, viewModel.score(questionId: question.id) == nil {
+                        Text(.questionPoints(points.formatted()))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal)
+                    }
 
                     switch question {
                     case .dragAndDrop(let dndQuestion):

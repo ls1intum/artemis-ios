@@ -22,6 +22,15 @@ final class ReviewServiceTests: XCTestCase {
         }
     }
 
+    func testFileListRequiresFullCommit() async throws {
+        do {
+            _ = try await ReviewServiceImpl().getSourceFiles(participationId: 3, commit: "HEAD")
+            XCTFail("A branch name listed newer work than the assessed commit")
+        } catch {
+            XCTAssertEqual(error as? ReviewError, .identity)
+        }
+    }
+
     func testSourceFileRequestEncodesFileNameAsQuery() throws {
         let request = ReviewServiceImpl.SourceFileRequest(participationId: 3, commit: String(repeating: "a", count: 40), file: "src/A B.java")
         XCTAssertTrue(request.resourceName.contains("/commits/"))
