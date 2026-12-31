@@ -100,10 +100,7 @@ struct ProfileInfoSheet: View {
 
                             VStack(alignment: .leading, spacing: .m) {
                                 if let role = viewModel.role {
-                                    Chip(text: role.displayName,
-                                         backgroundColor: role.badgeColor,
-                                         horizontalPadding: .m,
-                                         verticalPadding: .s)
+                                    RoleChip(role: role)
                                     .font(.body)
                                     // For visual alignment
                                     .padding(.top, .m)

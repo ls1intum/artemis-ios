@@ -19,15 +19,22 @@ final class LiveQuizStub: QuizService {
     var serverTime: DataState<Date> = .loading
     var participation: DataState<DTO.StudentQuizParticipation> = .loading
     var joinedBatch: DataState<DTO.QuizBatch> = .loading
+    var holdsServerTime = false
     var holdsStart = false
     private(set) var startCount = 0
     private(set) var heldStart: CheckedContinuation<Void, Never>?
+    private(set) var heldServerTime: CheckedContinuation<Void, Never>?
     private(set) var requests: [Request] = []
     private(set) var held: CheckedContinuation<Void, Never>?
 
     func releaseStart() {
         heldStart?.resume()
         heldStart = nil
+    }
+
+    func releaseServerTime() {
+        heldServerTime?.resume()
+        heldServerTime = nil
     }
 
     func release() {
@@ -51,7 +58,13 @@ final class LiveQuizStub: QuizService {
     }
 
     @MainActor
-    func loadServerTime() async -> DataState<Date> { serverTime }
+    func loadServerTime() async -> DataState<Date> {
+        let serverTime = serverTime
+        if holdsServerTime {
+            await withCheckedContinuation { heldServerTime = $0 }
+        }
+        return serverTime
+    }
 
     @MainActor
     func startParticipation(exerciseId: Int) async -> DataState<DTO.StudentQuizParticipation> {

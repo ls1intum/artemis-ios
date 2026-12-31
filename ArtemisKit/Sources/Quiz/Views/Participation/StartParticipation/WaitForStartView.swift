@@ -24,6 +24,11 @@ struct WaitForQuizStartView: View {
                 .font(.footnote)
                 .padding(.bottom)
 
+            if let isConnected = viewModel.isConnected {
+                Label(isConnected ? .connected : .notConnected, systemImage: isConnected ? "checkmark.circle" : "wifi.slash")
+                    .font(.footnote)
+            }
+
             Button(.refresh) {
                 Task {
                     await viewModel.startParticipation()
