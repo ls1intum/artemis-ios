@@ -43,6 +43,9 @@ struct LectureAttachmentSheet: View {
     var loadFile: (String, String?) async -> DataState<LectureAttachmentFile> = { link, name in
         await LectureServiceFactory.shared.getAttachmentFile(link: link, name: name)
     }
+    var loadMergedFile: (Int, String) async -> DataState<LectureAttachmentFile> = { lectureId, name in
+        await LectureServiceFactory.shared.getMergedAttachmentFile(lectureId: lectureId, name: name)
+    }
 
     @State private var snapshot = LectureMediaSession.capture()
     @State private var previewState: DataState<LectureAttachmentPreview> = .loading
@@ -99,7 +102,7 @@ struct LectureAttachmentSheet: View {
         let loadedIdentity = identity + (selection.attachment.map { "/attachment/\($0.id)" } ?? "")
         var result: DataState<LectureAttachmentFile>
         if let lectureId, let lectureName {
-            result = await loadFile("/api/core/files/attachments/lectures/\(lectureId)/merge-pdf", lectureName)
+            result = await loadMergedFile(lectureId, lectureName)
         } else if let link = selection.studentVersion ?? selection.attachment?.link, !link.isEmpty {
             let normalized = LectureMediaSource.attachmentLink(link)
             let studentLink = prefersStudentCopy && selection.studentVersion == nil

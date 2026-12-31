@@ -110,5 +110,7 @@ private final class HydrationLectureService: LectureService {
     @MainActor
     func updateLectureUnitCompletion(lectureId: Int, lectureUnitId: Int64, completed: Bool) async -> NetworkResponse { .success }
     @MainActor
+    func completeMergedAttachmentUnits(lectureId: Int) async -> NetworkResponse { .success }
+    @MainActor
     func getAssociatedChannel(for lectureId: Int, in courseId: Int) async -> DataState<Channel> { .failure(error: UserFacingError(title: "unused")) }
 }

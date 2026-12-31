@@ -9,6 +9,7 @@ import Foundation
 import Common
 import SharedModels
 import Navigation
+import UserStore
 
 struct LectureAttachmentFile {
     let url: URL
@@ -23,7 +24,28 @@ protocol LectureService: Sendable {
     /// expires, so it must neither be stored nor logged.
     func getVideoStream(lectureUnitId: Int64) async -> DataState<URL>
     func updateLectureUnitCompletion(lectureId: Int, lectureUnitId: Int64, completed: Bool) async -> NetworkResponse
+    /// Completes the lecture units whose files are in the merged PDF of the lecture.
+    func completeMergedAttachmentUnits(lectureId: Int) async -> NetworkResponse
     func getAssociatedChannel(for lectureId: Int, in courseId: Int) async -> DataState<Channel>
+}
+
+extension LectureService {
+    /// Loads the PDF files of a lecture as one file and then completes their units.
+    ///
+    /// The file does not wait for the completion, whose failure is ignored: servers before 10.11 do not know the
+    /// request, and have completed the units with the download. It is also sent if the user closes the file meanwhile.
+    func getMergedAttachmentFile(lectureId: Int, name: String) async -> DataState<LectureAttachmentFile> {
+        let sessionID = UserSessionFactory.shared.sessionID
+        let file = await getAttachmentFile(link: "/api/core/files/attachments/lectures/\(lectureId)/merge-pdf?markAsCompleted=false", name: name)
+        if case .done = file {
+            Task {
+                await UserSession.withRequiredSession(sessionID) {
+                    _ = await completeMergedAttachmentUnits(lectureId: lectureId)
+                }
+            }
+        }
+        return file
+    }
 }
 
 enum LectureServiceFactory {

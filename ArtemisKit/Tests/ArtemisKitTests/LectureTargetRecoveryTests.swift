@@ -171,5 +171,7 @@ private final class RecoveryLectureService: LectureService {
         return .success
     }
     @MainActor
+    func completeMergedAttachmentUnits(lectureId: Int) async -> NetworkResponse { .success }
+    @MainActor
     func getAssociatedChannel(for lectureId: Int, in courseId: Int) async -> DataState<Channel> { .failure(error: UserFacingError(title: "unused")) }
 }

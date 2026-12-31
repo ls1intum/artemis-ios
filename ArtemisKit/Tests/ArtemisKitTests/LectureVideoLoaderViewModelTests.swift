@@ -24,6 +24,7 @@ final class LectureVideoLoaderViewModelTests: XCTestCase {
         func getLecturesWithSlides(courseId: Int) async -> DataState<[LectureMediaDetails]> { .loading }
         func getAttachmentFile(link: String, name: String?) async -> DataState<LectureAttachmentFile> { .loading }
         func updateLectureUnitCompletion(lectureId: Int, lectureUnitId: Int64, completed: Bool) async -> NetworkResponse { .success }
+        func completeMergedAttachmentUnits(lectureId: Int) async -> NetworkResponse { .success }
         func getAssociatedChannel(for lectureId: Int, in courseId: Int) async -> DataState<Channel> { .loading }
     }
 

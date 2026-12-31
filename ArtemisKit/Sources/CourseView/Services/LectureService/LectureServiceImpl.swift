@@ -118,6 +118,27 @@ final class LectureServiceImpl: LectureService {
         }
     }
 
+    struct CompleteMergedAttachmentUnitsRequest: APIRequest {
+        typealias Response = RawResponse
+
+        let lectureId: Int
+
+        var method: HTTPMethod { .put }
+
+        var resourceName: String {
+            "api/core/files/attachments/lectures/\(lectureId)/merge-pdf/completion"
+        }
+    }
+
+    func completeMergedAttachmentUnits(lectureId: Int) async -> NetworkResponse {
+        switch await client.sendRequest(CompleteMergedAttachmentUnitsRequest(lectureId: lectureId)) {
+        case .success:
+            return .success
+        case .failure(let error):
+            return .failure(error: UserFacingError(error: error))
+        }
+    }
+
     func getAttachmentFile(link: String, name: String? = nil) async -> DataState<LectureAttachmentFile> {
         guard let snapshot = LectureMediaSession.capture() else {
             return .failure(error: UserFacingError(title: LectureMediaError.sessionChanged.localizedDescription))
