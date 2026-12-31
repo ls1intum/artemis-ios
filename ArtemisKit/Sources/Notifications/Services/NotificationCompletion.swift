@@ -13,41 +13,53 @@ import UserNotifications
 /// `@unchecked Sendable` because the mutable state is only accessed under the lock.
 public final class NotificationCompletion: @unchecked Sendable {
 
+    private typealias Delivery = (handler: (UNNotificationContent) -> Void, content: UNNotificationContent, replacedIdentifiers: Set<String>)
+
     private struct State {
         var contentHandler: ((UNNotificationContent) -> Void)?
         var latestContent: UNNotificationContent
+        var replacedIdentifiers: Set<String> = []
     }
 
     private let state: OSAllocatedUnfairLock<State>
+    private let willDeliver: @Sendable (UNNotificationContent, Set<String>) -> UNNotificationContent
 
-    public init(original: UNNotificationContent, contentHandler: @escaping (UNNotificationContent) -> Void) {
+    /// - Parameter willDeliver: Called once, right before the delivery, with the content and the identifiers of the
+    /// notifications that it replaces. Returns the content to deliver. A preparation that goes on after the expiry thus
+    /// changes nothing any more.
+    public init(original: UNNotificationContent,
+                willDeliver: @escaping @Sendable (UNNotificationContent, Set<String>) -> UNNotificationContent = { content, _ in content },
+                contentHandler: @escaping (UNNotificationContent) -> Void) {
         let snapshot = original.copy() as? UNNotificationContent ?? original
+        self.willDeliver = willDeliver
         state = OSAllocatedUnfairLock(uncheckedState: State(contentHandler: contentHandler, latestContent: snapshot))
     }
 
     /// Publishes transformed content as the one to deliver on expiry. Ignored after completion.
-    public func update(_ content: UNNotificationContent) {
+    /// - Parameter replacedIdentifiers: Further notifications that the content replaces.
+    public func update(_ content: UNNotificationContent, replacing replacedIdentifiers: Set<String> = []) {
         let snapshot = content.copy() as? UNNotificationContent ?? content
         state.withLockUnchecked { state in
             guard state.contentHandler != nil else {
                 return
             }
             state.latestContent = snapshot
+            state.replacedIdentifiers.formUnion(replacedIdentifiers)
         }
     }
 
     /// Delivers `content`, or the latest published content when `nil`. Only the first call has an effect.
     public func complete(with content: UNNotificationContent? = nil) {
         let snapshot = content.map { $0.copy() as? UNNotificationContent ?? $0 }
-        let delivery: (handler: (UNNotificationContent) -> Void, content: UNNotificationContent)? = state.withLockUnchecked { state in
+        let delivery: Delivery? = state.withLockUnchecked { state in
             guard let handler = state.contentHandler else {
                 return nil
             }
             state.contentHandler = nil
-            return (handler, snapshot ?? state.latestContent)
+            return (handler, snapshot ?? state.latestContent, state.replacedIdentifiers)
         }
         if let delivery {
-            delivery.handler(delivery.content)
+            delivery.handler(willDeliver(delivery.content, delivery.replacedIdentifiers))
         }
     }
 }

@@ -29,12 +29,14 @@ public struct NotificationBadge: Sendable {
 
     /// Sets the badge of `content`, a message notification about to be delivered as `identifier`, to the message
     /// notifications in Notification Center and this one. Other content keeps its badge.
-    public func setBadge(of content: UNMutableNotificationContent, identifier: String) async {
+    /// - Parameter replacedIdentifiers: The notifications that this one takes the place of. They are left out of the count,
+    /// because Notification Center may still list them right after their removal.
+    public func setBadge(of content: UNMutableNotificationContent, identifier: String, replacing replacedIdentifiers: Set<String> = []) async {
         guard Self.isMessage(userInfo: content.userInfo) else {
             return
         }
         // A notification that replaces one with the same identifier must not count twice.
-        let count = await count(excluding: [identifier]) + 1
+        let count = await count(excluding: replacedIdentifiers.union([identifier])) + 1
         content.badge = NSNumber(value: count)
     }
 
