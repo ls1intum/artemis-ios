@@ -228,17 +228,7 @@ final class ThreadPathViewModel {
 
     private func handle(update message: Message) {
         if message.id == path.postId, let oldMessage = self.message.value {
-            // We do not get `authorRole` via websockets, thus we need to manually keep it
-            var newMessage = message
-            newMessage.authorRole = newMessage.authorRole ?? oldMessage.authorRole
-            // Same for answers
-            newMessage.answers = newMessage.answers?.map { answer in
-                var newAnswer = answer
-                let oldAnswer = (oldMessage as? Message)?.answers?.first { $0.id == answer.id }
-                newAnswer.authorRole = newAnswer.authorRole ?? oldAnswer?.authorRole
-                return newAnswer
-            }
-            self.message = .done(response: newMessage)
+            self.message = .done(response: message.keepingUserValues(of: oldMessage as? Message))
         }
     }
 }
