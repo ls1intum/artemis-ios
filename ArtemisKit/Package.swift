@@ -19,11 +19,15 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/onmyway133/Smile", revision: "6bacbf7"),
-//        .package(url: "https://github.com/ls1intum/apollon-ios-module", .upToNextMajor(from: "1.0.9")), // Disabled because not working
 //        .package(url: "https://github.com/ls1intum/artemis-ios-core-modules", .upToNextMajor(from: "21.1.0")),
         .package(url: "https://github.com/ls1intum/artemis-ios-core-modules", .upToNextMajor(from: "26.5.0"))
     ],
     targets: [
+        // Draws UML diagrams. Built from go-renderer/mobile in ls1intum/Apollon.
+        .binaryTarget(
+            name: "ApollonRenderer",
+            url: "https://github.com/ls1intum/Apollon/releases/download/go-renderer-mobile-v0.1.0/ApollonRenderer.xcframework.zip",
+            checksum: "ca44ddb646d2473480db712620da61303a3d7726a41d0a9bb2c0c90eb64413d4"),
         // Targets are the basic building blocks of a package, defining a module or a test suite.
         // Targets can depend on other targets in this package and products from dependencies.
         .target(
@@ -69,10 +73,7 @@ let package = Package(
                 "Notifications",
                 "Quiz",
                 "Search",
-                // Apollon disabled because not working
-//                .product(name: "ApollonEdit", package: "apollon-ios-module"),
-//                .product(name: "ApollonView", package: "apollon-ios-module"),
-//                .product(name: "ApollonShared", package: "apollon-ios-module"),
+                "ApollonRenderer",
                 .product(name: "APIClient", package: "artemis-ios-core-modules"),
                 .product(name: "ArtemisMarkdown", package: "artemis-ios-core-modules"),
                 .product(name: "Common", package: "artemis-ios-core-modules"),
@@ -80,8 +81,7 @@ let package = Package(
                 .product(name: "SharedModels", package: "artemis-ios-core-modules"),
                 .product(name: "SharedServices", package: "artemis-ios-core-modules"),
                 .product(name: "UserStore", package: "artemis-ios-core-modules")
-            ],
-            resources: [.copy("Resources/ModelReview")]),
+            ]),
         .target(
             name: "Dashboard",
             dependencies: [
@@ -212,6 +212,6 @@ let upcomingFeatures: [SwiftSetting] = [
     .enableUpcomingFeature("ImmutableWeakCaptures")
 ]
 
-for target in package.targets {
+for target in package.targets where target.type != .binary {
     target.swiftSettings = (target.swiftSettings ?? []) + upcomingFeatures
 }
