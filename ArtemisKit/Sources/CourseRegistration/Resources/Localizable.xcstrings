@@ -86,6 +86,23 @@
         }
       }
     },
+    "course_registration_prerequisites" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voraussetzungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prerequisites"
+          }
+        }
+      }
+    },
     "course_registration_register_button" : {
       "extractionState" : "manual",
       "localizations" : {
