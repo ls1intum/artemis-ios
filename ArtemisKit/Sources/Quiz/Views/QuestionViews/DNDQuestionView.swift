@@ -18,6 +18,17 @@ struct DNDQuestionView: View {
     let questionWithAnswer: DTO.DragAndDropQuizQuestionWithSolution
 
     @State private var mappings: [DTO.DragAndDropMappingFromLiveClient]
+    @State private var showsSampleSolution = false
+    @State private var isPictureLoaded = false
+
+    /// The correct items, as soon as the server has sent them.
+    private var sampleSolution: [DTO.DragAndDropMappingFromLiveClient]? {
+        guard viewModel.hasSubmitted else {
+            return nil
+        }
+        return QuizDropEvaluation.sampleSolution(locations: questionWithAnswer.dropLocations ?? [],
+                                                 correctMappings: questionWithAnswer.correctMappings)
+    }
 
     var backgroundImage: URL? {
         questionWithAnswer.image(for: \.backgroundFilePath)
@@ -48,13 +59,32 @@ struct DNDQuestionView: View {
                 .padding(.horizontal)
         }
 
-        ArtemisAsyncImage(imageURL: backgroundImage) {
+        ArtemisAsyncImage(imageURL: backgroundImage, onSuccess: { _ in isPictureLoaded = true }) {
             Text(.failedToLoadImage)
         }
         .scaledToFit()
-        .modifier(TrainingQuestionImageWidth(training: viewModel is QuizTrainingViewModel))
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        // Without the picture, VoiceOver reads that it is loading or that it could not be loaded.
+        .accessibilityLabel(Text(.questionPicture), isEnabled: isPictureLoaded)
+        // The picture is the question, so it is read before the fields on it.
+        .accessibilitySortPriority(1)
         .overlay {
-            DNDDropLocations(mappings: $mappings, question: questionWithAnswer)
+            if showsSampleSolution, let sampleSolution {
+                DNDDropLocations(mappings: .constant(sampleSolution), question: questionWithAnswer)
+            } else {
+                DNDDropLocations(mappings: $mappings, question: questionWithAnswer)
+            }
+        }
+        .accessibilityElement(children: .contain)
+
+        if sampleSolution != nil {
+            Button(showsSampleSolution ? .hideSampleSolution : .showSampleSolution,
+                   systemImage: showsSampleSolution ? "eye.slash" : "eye") {
+                showsSampleSolution.toggle()
+            }
+            .buttonStyle(.bordered)
+            .padding(.horizontal)
         }
 
         if viewModel is QuizTrainingViewModel, !viewModel.hasSubmitted {
@@ -140,8 +170,9 @@ struct DropLocation: View {
                 .disabled(viewModel.locksAnswerEditing)
             }
         }
-        // A location with an item is read as its item.
-        .accessibilityLabel(Text(.trainingDropTarget(number)), isEnabled: selectedItem == nil)
+        .accessibilityLabel(Text(.trainingDropTarget(number)))
+        .accessibilityValue(selectedItem.map { Text($0.text ?? String(localized: .dragItemPicture)) } ?? Text(.dropTargetEmpty))
+        .accessibilityHint(Text(selectedItem == nil ? .dropTargetSelectHint : .dropTargetRemoveHint), isEnabled: !viewModel.hasSubmitted)
         .popover(isPresented: $selected, attachmentAnchor: .point(.bottom), arrowEdge: .top) {
             DragItemPicker(questionId: questionId,
                            items: unusedItems,
@@ -221,11 +252,33 @@ enum QuizDropEvaluation {
         guard let selectedItemID else { return valid.isEmpty }
         return valid.contains { $0.dragItem?.id == selectedItemID }
     }
-}
 
-private struct TrainingQuestionImageWidth: ViewModifier {
-    let training: Bool
-    func body(content: Content) -> some View {
-        if training { content.frame(maxWidth: .infinity) } else { content.containerRelativeFrame(.horizontal) }
+    /// One correct item for each location, or nil without a solution. Several items can be correct for a location, and an
+    /// item can only be placed once, so an item moves to another location when it is the only one for a later location.
+    static func sampleSolution(locations: [DTO.DropLocation],
+                               correctMappings: [DTO.DragAndDropMapping]?) -> [DTO.DragAndDropMappingFromLiveClient]? {
+        guard let correctMappings, !correctMappings.isEmpty else { return nil }
+        let candidates = locations.map { location in
+            correctMappings.filter { $0.dropLocation?.id == location.id }.compactMap { $0.dragItem?.id }
+        }
+        var locationOfItem: [Int64: Int] = [:]
+        func place(_ location: Int, tried: inout Set<Int64>) -> Bool {
+            for item in candidates[location] where tried.insert(item).inserted {
+                if let other = locationOfItem[item], !place(other, tried: &tried) {
+                    continue
+                }
+                locationOfItem[item] = location
+                return true
+            }
+            return false
+        }
+        for location in locations.indices {
+            var tried = Set<Int64>()
+            _ = place(location, tried: &tried)
+        }
+        let itemOfLocation = Dictionary(uniqueKeysWithValues: locationOfItem.map { ($0.value, $0.key) })
+        return locations.indices.map { index in
+            .init(dragItem: itemOfLocation[index].map { .init(id: $0) }, dropLocation: .init(id: locations[index].id))
+        }
     }
 }

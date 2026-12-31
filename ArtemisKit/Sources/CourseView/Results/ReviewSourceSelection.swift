@@ -14,13 +14,38 @@ final class ReviewSourceSelection {
     private(set) var loaded: Loaded?
     private(set) var loading = false
     private(set) var error: Error?
+    /// All files of the commit, or nil until they are loaded.
+    private(set) var files: [String]?
+    private(set) var filesLoading = false
+    private(set) var filesError: Error?
     private var requestID = UUID()
+    private var filesRequestID = UUID()
 
     func clear() {
         requestID = UUID()
         loaded = nil
         loading = false
         error = nil
+        filesRequestID = UUID()
+        files = nil
+        filesLoading = false
+        filesError = nil
+    }
+
+    func loadFiles(participationID: Int, commit: String, service: any ReviewService) async {
+        let request = UUID()
+        filesRequestID = request
+        filesError = nil
+        filesLoading = true
+        defer { if filesRequestID == request { filesLoading = false } }
+        do {
+            let loadedFiles = try await service.getSourceFiles(participationId: participationID, commit: commit)
+            guard filesRequestID == request else { return }
+            files = loadedFiles
+        } catch {
+            guard filesRequestID == request else { return }
+            filesError = error
+        }
     }
 
     /// Only the most recently requested file is kept, even if an earlier request finishes last.

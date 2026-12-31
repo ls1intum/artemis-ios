@@ -204,6 +204,10 @@ final class LiveQuizStartTests: XCTestCase {
         XCTAssertNil(QuizServerTime.date(from: "<html></html>"))
     }
 
+    func testPointsOfTheLeaguesDoNotOverlap() {
+        XCTAssertEqual(League.allCases.map(\.pointsText), ["0–49", "50–149", "150–299", "300–499", "500+"])
+    }
+
     func testHighestLeagueHasNoNextLeague() {
         XCTAssertEqual(League.bronze.nextLeagueScore, 50)
         XCTAssertNil(League.apex.nextLeagueScore)

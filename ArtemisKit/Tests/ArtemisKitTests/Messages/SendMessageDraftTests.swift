@@ -378,7 +378,7 @@ struct DraftMessagesService: MessagesService {
     func addMembersToGroupChat(for courseId: Int, groupChatId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
     func removeMembersFromGroupChat(for courseId: Int, groupChatId: Int64, usernames: [String]) async -> NetworkResponse { .loading }
     func createChannel(for courseId: Int, name: String, description: String?, traits: ConversationTraits) async -> DataState<Channel> { .loading }
-    func searchForUsers(for courseId: Int, searchText: String) async -> DataState<[ConversationUser]> { .loading }
+    func searchForUsers(for courseId: Int, searchText: String, roles: Set<UserSearchRole>) async -> DataState<[ConversationUser]> { .loading }
     func createGroupChat(for courseId: Int, usernames: [String]) async -> DataState<GroupChat> { .loading }
     func createOneToOneChat(for courseId: Int, username: String) async -> DataState<OneToOneChat> { .loading }
     func createOneToOneChat(for courseId: Int, userId: Int) async -> DataState<OneToOneChat> { .loading }

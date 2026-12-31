@@ -21,6 +21,8 @@ protocol ReviewService: Sendable {
     func getFeedback(participationId: Int, resultId: Int) async throws -> [StudentFeedback]
     func getLongFeedback(feedbackId: Int64) async throws -> String
     func getBuildLogs(participationId: Int, resultId: Int) async throws -> [ReviewBuildLog]
+    /// The paths of all files of the commit in alphabetical order.
+    func getSourceFiles(participationId: Int, commit: String) async throws -> [String]
     func getSourceFile(participationId: Int, commit: String, file: String) async throws -> String
 
     /// The submitted file of a file upload exercise.
@@ -33,6 +35,7 @@ enum ReviewServiceFactory {
 
 enum ReviewError: Error, Equatable {
     case identity
+    case notText
     case denied
     case http(Int)
     case invalidURL

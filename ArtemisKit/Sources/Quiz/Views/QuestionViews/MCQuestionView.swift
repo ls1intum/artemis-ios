@@ -33,6 +33,13 @@ struct MCQuestionView: View {
                 .padding(.horizontal)
         }
 
+        if !viewModel.hasSubmitted {
+            Text(questionWithAnswer.singleChoice == true ? .singleChoiceInstruction : .multipleChoiceInstruction)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal)
+        }
+
         if let answerOptions = questionWithAnswer.answerOptions {
             ForEach(answerOptions, id: \.id) { option in
                 let id = option.id ?? -1

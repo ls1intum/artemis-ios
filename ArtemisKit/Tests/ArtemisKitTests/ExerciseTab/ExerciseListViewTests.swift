@@ -5,14 +5,18 @@ import XCTest
 
 @MainActor
 final class ExerciseListViewTests: XCTestCase {
-    private func listView(dueDates: [Date], individualDueDates: [Int: Date] = [:]) throws -> ExerciseListView {
-        let exercises = dueDates.enumerated().map { id, dueDate in
+    private func listView(dueDates: [Date],
+                          individualDueDates: [Int: Date] = [:],
+                          titles: [String] = [],
+                          order: [Int]? = nil) throws -> ExerciseListView {
+        let exercises = (order ?? Array(dueDates.indices)).map { id in
+            let title = titles.isEmpty ? "" : #", "title": "\#(titles[id])""#
             let participation = individualDueDates[id].map {
                 #", "studentParticipations": [{"type": "student", "id": 20, "testRun": false, "individualDueDate": \#($0.timeIntervalSince1970)}]"#
             } ?? ""
             return #"""
             {"type": "text", "id": \#(id), "mode": "INDIVIDUAL", "includedInOverallScore": "INCLUDED_COMPLETELY",
-             "dueDate": \#(dueDate.timeIntervalSince1970)\#(participation)}
+             "dueDate": \#(dueDates[id].timeIntervalSince1970)\#(title)\#(participation)}
             """#
         }
         let decoder = JSONDecoder()
@@ -55,5 +59,18 @@ final class ExerciseListViewTests: XCTestCase {
         XCTAssertEqual(info.pastCount, 0)
         XCTAssertEqual(groups.first?.exercises.map(\.id), [1, 0], "The latest due date comes first")
         XCTAssertEqual(groups.first?.weeklyExercises.first?.id.startOfWeek, Calendar.current.dateInterval(of: .weekOfYear, for: extended)?.start)
+    }
+
+    func testExercisesWithTheSameDueDateKeepTheirOrder() throws {
+        let day: TimeInterval = 86_400
+        let dueDate = Date.now.addingTimeInterval(10 * day)
+        let later = dueDate.addingTimeInterval(day)
+
+        let sorted = try listView(dueDates: [dueDate, later, dueDate, dueDate], titles: ["Quiz", "Text", "Essay", "Essay"]).exerciseGroups.0
+        let shuffled = try listView(dueDates: [dueDate, later, dueDate, dueDate], titles: ["Quiz", "Text", "Essay", "Essay"],
+                                    order: [3, 2, 1, 0]).exerciseGroups.0
+
+        XCTAssertEqual(sorted.first?.exercises.map(\.id), [1, 2, 3, 0])
+        XCTAssertEqual(shuffled.first?.exercises.map(\.id), [1, 2, 3, 0])
     }
 }
