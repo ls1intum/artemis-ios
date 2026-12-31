@@ -558,13 +558,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Teilnahme an Aufgaben ist in der App derzeit nicht möglich"
+            "value" : "Die Teilnahme an dieser Aufgabe ist in der App derzeit nicht möglich"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Participating in exercises is currently not possible in the mobile app"
+            "value" : "Participating in this exercise is currently not possible in the mobile app"
           }
         }
       }

@@ -1,4 +1,5 @@
 import Common
+import CourseRegistration
 import Foundation
 import SharedModels
 import SharedServices
@@ -56,17 +57,22 @@ class DashboardViewModel {
 
     var error: UserFacingError?
     var showError = false
+    var isCourseRegistrationPresented = false
 
     @ObservationIgnored private var startedLoads = 0
     /// The newest load whose courses are shown.
     @ObservationIgnored private var shownLoad = 0
 
+    /// Nil for the service of the app.
+    let courseRegistrationService: CourseRegistrationService?
     private let courseService: CourseService
     private let sessionID: () -> UUID?
 
     init(courseService: CourseService = CourseServiceFactory.shared,
+         courseRegistrationService: CourseRegistrationService? = nil,
          sessionID: @escaping () -> UUID? = { UserSessionFactory.shared.sessionID }) {
         self.courseService = courseService
+        self.courseRegistrationService = courseRegistrationService
         self.sessionID = sessionID
     }
 

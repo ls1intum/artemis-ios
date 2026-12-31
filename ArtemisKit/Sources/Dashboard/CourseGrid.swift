@@ -22,7 +22,6 @@ struct CourseGrid: View {
     @FeatureAvailability(.globalSearch) private var globalSearchAvailable
 
     @Bindable var viewModel: DashboardViewModel
-    @State private var isCourseRegistrationPresented = false
     @State private var didEnroll = false
     @FocusState private var searchFocused
 
@@ -67,7 +66,7 @@ struct CourseGrid: View {
                 }
 
                 Button(.dashboardRegisterForCourseButton) {
-                    isCourseRegistrationPresented = true
+                    viewModel.isCourseRegistrationPresented = true
                 }
                 .buttonStyle(ArtemisButton())
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -84,15 +83,21 @@ struct CourseGrid: View {
                     searchFocused = false
                 }
             }
+            .onChange(of: viewModel.isCourseRegistrationPresented) { _, isPresented in
+                // The keyboard would also stay above the sheet.
+                if isPresented {
+                    searchFocused = false
+                }
+            }
             .refreshable {
                 await loadCourses()
             }
         }
-        .sheet(isPresented: $isCourseRegistrationPresented, onDismiss: reloadAfterEnrollment) {
-            CourseRegistrationView {
+        .sheet(isPresented: $viewModel.isCourseRegistrationPresented, onDismiss: reloadAfterEnrollment) {
+            CourseRegistrationView(service: viewModel.courseRegistrationService) {
                 didEnroll = true
-                if isCourseRegistrationPresented {
-                    isCourseRegistrationPresented = false
+                if viewModel.isCourseRegistrationPresented {
+                    viewModel.isCourseRegistrationPresented = false
                 } else {
                     // The user closed the sheet before the server answered.
                     reloadAfterEnrollment()
@@ -115,7 +120,7 @@ struct CourseGrid: View {
     }
 
     private func loadCourses() async {
-        await viewModel.loadCourses(isCovered: { navigationController.selectedCourse != nil || isCourseRegistrationPresented })
+        await viewModel.loadCourses(isCovered: { navigationController.selectedCourse != nil || viewModel.isCourseRegistrationPresented })
     }
 
     /// Waits for the sheet to close, because an alert about a failure cannot be shown before.
