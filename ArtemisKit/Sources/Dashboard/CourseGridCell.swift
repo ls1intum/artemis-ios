@@ -86,7 +86,6 @@ private extension CourseGridCell {
                 Text(title)
                     .font(.title3)
                     .multilineTextAlignment(.leading)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .foregroundStyle(headerTextColor)
@@ -158,7 +157,7 @@ private extension CourseGridCell {
                 if let nextExercise,
                    let nextExerciseTitle = nextExercise.baseExercise.title {
                     Text(nextExerciseTitle)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                        .multilineTextAlignment(.leading)
                         .onTapGesture {
                             navigationController.goToExercise(courseId: courseForDashboard.id, exerciseId: nextExercise.id)
                         }

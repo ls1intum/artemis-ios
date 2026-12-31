@@ -1,4 +1,6 @@
+import Navigation
 import SharedModels
+import SwiftUI
 import XCTest
 @testable import Dashboard
 
@@ -10,6 +12,29 @@ final class CourseGridCellTests: XCTestCase {
         course.totalScores?.studentScores.absoluteScore = achieved
         course.totalScores?.reachablePoints = reachable
         return CourseGridCell(courseForDashboard: course, viewModel: DashboardViewModel(courseService: CourseServiceStub()))
+    }
+
+    private func height(titleWords: Int, exerciseWords: Int = 1) -> CGFloat {
+        func title(_ words: Int) -> String {
+            Array(repeating: "Lorem", count: words).joined(separator: " ")
+        }
+        var exercise = TextExercise(id: 1)
+        exercise.title = title(exerciseWords)
+        exercise.dueDate = .distantFuture
+        var course = CourseServiceStub.course
+        course.course.title = title(titleWords)
+        course.course.exercises = [.text(exercise: exercise)]
+        let cell = CourseGridCell(courseForDashboard: course, viewModel: DashboardViewModel(courseService: CourseServiceStub()))
+            .environment(NavigationController())
+        return UIHostingController(rootView: cell).sizeThatFits(in: CGSize(width: 390, height: CGFloat.infinity)).height
+    }
+
+    func testTheCourseTitleIsNeverCutOff() {
+        XCTAssertGreaterThan(height(titleWords: 40), height(titleWords: 20))
+    }
+
+    func testTheNextExerciseIsNeverCutOff() {
+        XCTAssertGreaterThan(height(titleWords: 1, exerciseWords: 20), height(titleWords: 1, exerciseWords: 1))
     }
 
     func testAStudentWithoutPointsHasStatistics() throws {
