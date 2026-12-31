@@ -363,6 +363,10 @@ class QuizParticipationViewModel: QuizViewModel {
         default:
             // A save that fails after the submission does not matter any more.
             guard submissionSuccessful != true else { return }
+            if submit {
+                // The alert about the failure takes over whether the quiz is disabled, and its buttons have to work.
+                isSubmitting = false
+            }
             submissionSuccessful = false
             failedToSubmit = submit
             startAutoSave()

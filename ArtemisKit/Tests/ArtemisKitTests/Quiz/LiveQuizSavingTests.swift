@@ -96,6 +96,24 @@ final class LiveQuizSavingTests: XCTestCase {
         XCTAssertFalse(viewModel.isSubmitting)
     }
 
+    func testAnswersAreUnlockedWhenAFailedSubmissionIsReported() async throws {
+        service.responses = [.failure(error: UserFacingError(title: "offline"))]
+        let viewModel = makeViewModel()
+        var isLockedAtFailure: Bool?
+        withObservationTracking {
+            _ = viewModel.submissionSuccessful
+        } onChange: {
+            // The state changes on the main actor, so its observers are called there.
+            MainActor.assumeIsolated {
+                isLockedAtFailure = viewModel.isSubmitting
+            }
+        }
+
+        await viewModel.submit()
+
+        XCTAssertFalse(try XCTUnwrap(isLockedAtFailure), "A disabled quiz also disables the buttons of the alert about the failure")
+    }
+
     func testRetryAfterAFailedSaveDoesNotSubmit() async {
         service.responses = [.failure(error: UserFacingError(title: "offline"))]
         let viewModel = makeViewModel()

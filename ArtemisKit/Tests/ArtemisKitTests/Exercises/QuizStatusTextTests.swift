@@ -6,10 +6,14 @@ import XCTest
 /// The status of a quiz in the list of exercises, which knows neither the quiz mode nor whether the quiz is open.
 @MainActor
 final class QuizStatusTextTests: XCTestCase {
-    private func status(participation: String? = nil, length: SubmissionResultStatusView.TextLength = .full) throws -> [String] {
+    private func status(participation: String? = nil,
+                        batchStarted: Bool? = nil,
+                        length: SubmissionResultStatusView.TextLength = .full) throws -> [String] {
         let participations = participation.map { ", \"studentParticipations\": [\($0)]" } ?? ""
+        let batches = batchStarted.map { ", \"quizBatches\": [{\"id\": 4, \"started\": \($0)}]" } ?? ""
         let json = """
-        {"type": "quiz", "id": 1, "mode": "INDIVIDUAL", "includedInOverallScore": "INCLUDED_COMPLETELY", "quizEnded": false\(participations)}
+        {"type": "quiz", "id": 1, "mode": "INDIVIDUAL", "includedInOverallScore": "INCLUDED_COMPLETELY",
+         "quizEnded": false\(participations)\(batches)}
         """
         let exercise = try JSONDecoder().decode(Exercise.self, from: Data(json.utf8))
         return SubmissionResultStatusView(exercise: exercise, length: length).text
@@ -36,5 +40,13 @@ final class QuizStatusTextTests: XCTestCase {
 
     func testAStartedQuizIsBeingTaken() throws {
         XCTAssertEqual(try status(participation: participation(submitted: false)), [String(localized: .userParticipating)])
+    }
+
+    func testAnOpenedQuizIsNotBeingTakenBeforeItsStart() throws {
+        let opened = participation(submitted: false)
+
+        XCTAssertEqual(try status(participation: opened, batchStarted: false), [String(localized: .notYetStarted)])
+        XCTAssertEqual(try status(participation: opened, batchStarted: false, length: .short), [String(localized: .notYetStarted)])
+        XCTAssertEqual(try status(participation: opened, batchStarted: true), [String(localized: .userParticipating)])
     }
 }

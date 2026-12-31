@@ -16,7 +16,7 @@ struct ExerciseListCell: View {
     @Environment(NavigationController.self) var navigationController
 
     let course: CourseForOverviewDTO
-    let exercise: Exercise
+    @RefreshedWithParent var exercise: Exercise
 
     var showAdditionalBadges: Bool {
         if let releaseDate = exercise.baseExercise.releaseDate,

@@ -511,6 +511,40 @@
         }
       }
     },
+    "leaguePointsFrom" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld+"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld+"
+          }
+        }
+      }
+    },
+    "leaguePointsRange" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld–%lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld–%lld"
+          }
+        }
+      }
+    },
     "leaguesAndScoring" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -534,13 +568,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du kannst in einer Bestenliste gegen andere Studierende in derselben Liga antreten. Die Einstellungen für die Bestenliste kannst du in den Benutzereinstellungen ändern."
+            "value" : "Du kannst in einer Bestenliste gegen andere Studierende in derselben Liga antreten. Ob du in der Bestenliste sichtbar bist, kannst du auf der Seite des Quiz-Trainings ändern."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can participate in a leaderboard against other students in the same league. The settings for the leaderboard can be changed in the user settings."
+            "value" : "You can participate in a leaderboard against other students in the same league. You can change whether you are visible in the leaderboard on the page of the quiz training."
           }
         }
       }
