@@ -1,6 +1,6 @@
 import Combine
+import PDFKit
 import SwiftUI
-import WebKit
 import XCTest
 @testable import CourseView
 
@@ -36,19 +36,17 @@ final class ModelReviewLifecycleTests: XCTestCase {
         }
     }
 
-    private func renderedCanvas(in root: UIView) async throws -> WKWebView {
+    private func renderedCanvas(in root: UIView) async throws -> PDFView {
         for _ in 0..<150 {
-            if let canvas = findCanvas(in: root),
-               let count = try? await canvas.evaluateJavaScript("document.querySelectorAll('.react-flow__node').length") as? Int,
-               count > 0 { return canvas }
+            if let canvas = findCanvas(in: root), canvas.document?.pageCount == 1 { return canvas }
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTFail("The mounted canvas did not render the assessed model")
         throw NSError(domain: "ModelReviewLifecycleTests", code: 1)
     }
 
-    private func findCanvas(in view: UIView) -> WKWebView? {
-        if let canvas = view as? WKWebView { return canvas }
+    private func findCanvas(in view: UIView) -> PDFView? {
+        if let canvas = view as? PDFView { return canvas }
         return view.subviews.lazy.compactMap { self.findCanvas(in: $0) }.first
     }
 }
@@ -72,7 +70,7 @@ private struct ModelReviewHarness: View {
     private var work: some View {
         ScrollView {
             VStack {
-                ModelReviewCanvas(model: model, diagramType: "ClassDiagram", feedback: [], selectedReference: nil) { _ in }
+                ModelReviewCanvas(model: model, feedback: [], selectedReference: nil) { _ in }
                     .frame(minHeight: 460)
                 Text("Assessed explanation")
             }.padding()
