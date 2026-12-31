@@ -1,3 +1,4 @@
+import Navigation
 import SwiftUI
 import PDFKit
 
@@ -57,7 +58,7 @@ struct LecturePDFReader: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: url) { Label(.share, systemImage: "square.and.arrow.up") }
+                GuardedShareButton(file: url, origin: .courseMaterial)
             }
         }
         .toolbarVisibility(hidesBars ? .hidden : .visible, for: .navigationBar)

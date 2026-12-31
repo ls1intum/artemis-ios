@@ -4170,6 +4170,23 @@
         }
       }
     },
+    "sharedImage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image"
+          }
+        }
+      }
+    },
     "shareConversationLink" : {
       "extractionState" : "manual",
       "localizations" : {

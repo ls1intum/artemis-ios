@@ -18,6 +18,57 @@
         }
       }
     },
+    "copyrightPermission" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ich habe die Erlaubnis, diese Datei zu teilen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I have the permission to share this file"
+          }
+        }
+      }
+    },
+    "copyrightWarningMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei ist Kursmaterial und in der Regel urheberrechtlich geschützt. Ohne die Erlaubnis der Rechteinhaberin oder des Rechteinhabers darfst du sie weder weitergeben noch veröffentlichen. Verstöße können rechtliche Folgen haben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file is course material and usually protected by copyright. Without the permission of the rights holder you may not pass it on or publish it. Violations can have legal consequences."
+          }
+        }
+      }
+    },
+    "copyrightWarningTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweis zum Urheberrecht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copyright Warning"
+          }
+        }
+      }
+    },
     "backToCourses" : {
       "extractionState" : "manual",
       "localizations" : {
