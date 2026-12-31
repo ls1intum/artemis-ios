@@ -14,6 +14,8 @@ extension AboutInformation {
         // swiftlint:disable force_unwrapping
         bugReportURL: URL(string: "https://github.com/ls1intum/artemis-ios/issues/new")!,
         libraries: [
+            OpenSourceLibrary(name: "Apollon and its dependencies", license: "MIT and others",
+                              licenseURL: URL(string: "https://github.com/ls1intum/Apollon/releases/download/go-renderer-mobile-v0.1.0/THIRD-PARTY-NOTICES.txt")!),
             OpenSourceLibrary(name: "CryptoSwift", license: "CryptoSwift License",
                               licenseURL: URL(string: "https://github.com/krzyzanowskim/CryptoSwift/blob/main/LICENSE")!),
             OpenSourceLibrary(name: "GzipSwift", license: "MIT",

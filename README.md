@@ -146,7 +146,6 @@ Push notifications and the widget need the signing configuration of the team. Ev
 | `ArtemisNotificationExtension/`, `ArtemisWidgetExtension/` | The notification service extension (decrypts push notifications) and the widget |
 | `ArtemisUITests/` | UI tests that take the App Store screenshots |
 | `scripts/`, `.github/workflows/` | Build, test, lint and release automation, as shell scripts around `xcodebuild` |
-| `tools/model-review/` | Source of the bundled offline model review viewer (a web bundle used by the result screens) |
 | `docs/` | Documentation |
 
 Shared code lives in the separate package [`artemis-ios-core-modules`](https://github.com/ls1intum/artemis-ios-core-modules): networking (`APIClient` with the generated OpenAPI client and the STOMP websocket client), shared models, login and account, push notification handling, markdown rendering and the design library. Look there before you add a utility, a view or a model. The app takes it as a Swift package, and a change to it is released there first, then the pin in `ArtemisKit/Package.swift` and `Package.resolved` is raised here.
