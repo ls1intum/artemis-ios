@@ -2667,6 +2667,23 @@
         }
       }
     },
+    "review.modelEmpty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Abgabe enthält keine Diagrammelemente."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This submission contains no diagram elements."
+          }
+        }
+      }
+    },
     "review.modelUnavailable" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3258,6 +3275,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No matching location in the assessed work."
+          }
+        }
+      }
+    },
+    "review.unnamedElement" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagrammelement mit Feedback"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagram element with feedback"
           }
         }
       }
