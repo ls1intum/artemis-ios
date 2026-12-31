@@ -19,6 +19,7 @@ struct DNDQuestionView: View {
 
     @State private var mappings: [DTO.DragAndDropMappingFromLiveClient]
     @State private var showsSampleSolution = false
+    @State private var isPictureLoaded = false
 
     /// The correct items, as soon as the server has sent them.
     private var sampleSolution: [DTO.DragAndDropMappingFromLiveClient]? {
@@ -58,11 +59,16 @@ struct DNDQuestionView: View {
                 .padding(.horizontal)
         }
 
-        ArtemisAsyncImage(imageURL: backgroundImage) {
+        ArtemisAsyncImage(imageURL: backgroundImage, onSuccess: { _ in isPictureLoaded = true }) {
             Text(.failedToLoadImage)
         }
         .scaledToFit()
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        // Without the picture, VoiceOver reads that it is loading or that it could not be loaded.
+        .accessibilityLabel(Text(.questionPicture), isEnabled: isPictureLoaded)
+        // The picture is the question, so it is read before the fields on it.
+        .accessibilitySortPriority(1)
         .overlay {
             if showsSampleSolution, let sampleSolution {
                 DNDDropLocations(mappings: .constant(sampleSolution), question: questionWithAnswer)
@@ -70,6 +76,7 @@ struct DNDQuestionView: View {
                 DNDDropLocations(mappings: $mappings, question: questionWithAnswer)
             }
         }
+        .accessibilityElement(children: .contain)
 
         if sampleSolution != nil {
             Button(showsSampleSolution ? .hideSampleSolution : .showSampleSolution,
@@ -163,8 +170,9 @@ struct DropLocation: View {
                 .disabled(viewModel.locksAnswerEditing)
             }
         }
-        // A location with an item is read as its item.
-        .accessibilityLabel(Text(.trainingDropTarget(number)), isEnabled: selectedItem == nil)
+        .accessibilityLabel(Text(.trainingDropTarget(number)))
+        .accessibilityValue(selectedItem.map { Text($0.text ?? String(localized: .dragItemPicture)) } ?? Text(.dropTargetEmpty))
+        .accessibilityHint(Text(selectedItem == nil ? .dropTargetSelectHint : .dropTargetRemoveHint), isEnabled: !viewModel.hasSubmitted)
         .popover(isPresented: $selected, attachmentAnchor: .point(.bottom), arrowEdge: .top) {
             DragItemPicker(questionId: questionId,
                            items: unusedItems,

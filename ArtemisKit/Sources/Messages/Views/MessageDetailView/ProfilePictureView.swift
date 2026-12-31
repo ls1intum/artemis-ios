@@ -32,6 +32,7 @@ struct ProfilePictureView: View {
                 DefaultProfilePictureView(viewModel: viewModel, font: size < 35 ? .caption.bold() : .headline.bold())
             }
         }
+        .accessibilityLabel(viewModel.user.name.map { Text(.profileOf($0)) } ?? Text(.profile))
         .frame(width: size, height: size)
         .clipShape(.rect(cornerRadius: .m))
         .sheet(isPresented: $viewModel.showProfileSheet) {
