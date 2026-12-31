@@ -69,6 +69,17 @@ final class DashboardViewModelTests: XCTestCase {
         return .done(response: response)
     }
 
+    func testCoursesAreSortedInBothDirections() {
+        model.coursesForDashboard = courses("Algorithms", "Biology", "Chemistry")
+        XCTAssertEqual(model.otherCourses.map(\.course.title), ["Algorithms", "Biology", "Chemistry"])
+
+        model.sortOrder = .reverse
+
+        XCTAssertEqual(model.otherCourses.map(\.course.title), ["Chemistry", "Biology", "Algorithms"])
+        model.searchText = "o"
+        XCTAssertEqual(model.otherCourses.map(\.course.title), ["Biology", "Algorithms"])
+    }
+
     private var shownTitles: [String?]? {
         model.coursesForDashboard.value?.courses?.map(\.course.title)
     }

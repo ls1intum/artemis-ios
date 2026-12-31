@@ -13,7 +13,7 @@ import DesignLibrary
 struct ExerciseOverviewChipsRow: View {
     static let durationFormat: Duration.UnitsFormatStyle = .units(allowed: [.minutes, .seconds], width: .wide)
 
-    let exercise: Exercise
+    @RefreshedWithParent var exercise: Exercise
     let score: String
 
     private let relFormatter: RelativeDateTimeFormatter = {
@@ -26,6 +26,7 @@ struct ExerciseOverviewChipsRow: View {
         FlowLayout(spacing: .s, isCentered: true) {
             gridChips
             quizChips
+            assessmentChips
             specialChips
         }
         .padding(.horizontal, .m)
@@ -66,6 +67,25 @@ struct ExerciseOverviewChipsRow: View {
         if let difficulty = exercise.baseExercise.difficulty {
             TwoLineChip(title: String(localized: .difficultyTitle)) {
                 DifficultyBar(difficulty: difficulty)
+            }
+        }
+    }
+
+    @ViewBuilder private var assessmentChips: some View {
+        if let releaseDate = exercise.baseExercise.releaseDate {
+            TwoLineChip(title: String(localized: .releaseDate)) {
+                Text(releaseDate.mediumDateShortTime)
+            }
+        }
+        if let assessmentDueDate = exercise.baseExercise.assessmentDueDate {
+            TwoLineChip(title: String(localized: .assessmentDate)) {
+                Text(assessmentDueDate.mediumDateShortTime)
+            }
+        }
+        // The setting only covers automatic assessments, so without it a complaint can still be possible.
+        if exercise.baseExercise.allowComplaintsForAutomaticAssessments == true {
+            TwoLineChip(title: String(localized: .complaintPossible)) {
+                Text(.yes)
             }
         }
     }
@@ -117,7 +137,7 @@ struct ExerciseOverviewChipsRow: View {
             return badges
         }()
         if !specialBadges.isEmpty {
-            TwoLineChip(title: String(localized: .categoryTitle), lineLimit: nil) {
+            TwoLineChip(title: String(localized: .categoryTitle)) {
                 FlowLayout(spacing: .xs) {
                     ForEach(Array(specialBadges.enumerated()), id: \.offset) { _, view in
                         view
@@ -139,18 +159,29 @@ struct ExerciseOverviewChipsRow: View {
                     Text(Duration.seconds(duration), format: Self.durationFormat)
                 }
             }
-            if let mode = exercise.quizMode {
+            if let mode = exercise.quizMode?.name {
                 TwoLineChip(title: String(localized: .quizModeTitle)) {
-                    Text(mode.rawValue.capitalized)
+                    Text(mode)
                 }
             }
         }
     }
 }
 
+extension QuizMode {
+    /// How the students join the quiz, in the words of the web client.
+    var name: LocalizedStringResource? {
+        switch self {
+        case .synchronized: .quizModeSynchronized
+        case .batched: .quizModeBatched
+        case .individual: .quizModeIndividual
+        case .unknown: nil
+        }
+    }
+}
+
 private struct TwoLineChip<Content: View>: View {
     let title: String
-    var lineLimit: Int? = 1
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -158,18 +189,17 @@ private struct TwoLineChip<Content: View>: View {
             Text(title)
                 .font(.footnote.weight(.bold))
                 .foregroundColor(Color.Artemis.buttonDisabledColor)
-                .lineLimit(lineLimit)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             content
                 .font(.footnote.weight(.bold))
                 .foregroundColor(Color.Artemis.primaryLabel)
-                .lineLimit(lineLimit)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, .m)
         .padding(.vertical, .s)
         .frame(minHeight: 50)
+        .accessibilityElement(children: .combine)
         .overlay(
             RoundedRectangle(cornerRadius: 8)
                 .stroke(Color.Artemis.cardBorderColor, lineWidth: 1)
@@ -196,5 +226,7 @@ struct DifficultyBar: View {
                     .foregroundColor(index <= fillCount ? difficulty.color : difficulty.color.opacity(0.2))
             }
         }
+        .accessibilityElement()
+        .accessibilityLabel(difficulty.description)
     }
 }

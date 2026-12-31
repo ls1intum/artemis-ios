@@ -48,17 +48,7 @@ extension ConversationViewModel {
         shouldScrollToId = nil
         if messages.contains(.of(id: message.id)) {
             let oldMessage = messages.first { $0.id == message.id }
-
-            // We do not get `authorRole` via websockets, thus we need to manually keep it
-            var newMessage = message
-            newMessage.authorRole = newMessage.authorRole ?? oldMessage?.rawValue.authorRole
-            // Same for answers
-            newMessage.answers = newMessage.answers?.map { answer in
-                var newAnswer = answer
-                let oldAnswer = oldMessage?.rawValue.answers?.first { $0.id == answer.id }
-                newAnswer.authorRole = newAnswer.authorRole ?? oldAnswer?.authorRole
-                return newAnswer
-            }
+            let newMessage = message.keepingUserValues(of: oldMessage?.rawValue)
 
             // If message no longer matches filter, remove it
             if !filter.messageMatchesSelectedFilter(newMessage) {

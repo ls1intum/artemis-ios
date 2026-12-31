@@ -84,6 +84,7 @@ struct ShortAnswerQuestionView: View {
                                 .foregroundStyle(isCorrect ? .green : .red)
                                 .padding(.trailing, .s)
                                 .font(.title2)
+                                .accessibilityLabel(Text(isCorrect ? .correct : .incorrect))
                         }
                     }
                 if viewModel.hasSubmitted,

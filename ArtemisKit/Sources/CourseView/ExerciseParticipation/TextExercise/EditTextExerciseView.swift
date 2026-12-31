@@ -1,12 +1,14 @@
 import ArtemisMarkdown
 import DesignLibrary
 import Extensions
+import Navigation
 import SwiftUI
 import UIKit
 import UserStore
 
 struct EditTextExerciseView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
     @State var viewModel: EditTextExerciseViewModel
     @FocusState private var answerFocused: Bool
@@ -35,7 +37,9 @@ struct EditTextExerciseView: View {
         }
         .navigationTitle(viewModel.context?.exercise.title ?? String(localized: .textExerciseAnswer))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        // The tab bar at the bottom takes the space for the answer. The one at the top of an iPad has to stay, as the bars
+        // of the course are arranged around it.
+        .toolbar(isTabBarAtTheTop ? .automatic : .hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink {
@@ -57,6 +61,10 @@ struct EditTextExerciseView: View {
         .onChange(of: scenePhase) {
             viewModel.validateSession()
         }
+    }
+
+    private var isTabBarAtTheTop: Bool {
+        !BackToRootButton.isVisible(placement: .navBar, sizeClass: sizeClass, isPad: UIDevice.current.userInterfaceIdiom == .pad)
     }
 
     private func editor(compactKeyboard: Bool) -> some View {

@@ -23,9 +23,13 @@ public struct CourseView: View {
 
     public var body: some View {
         ZStack {
-            courseTabs
-                .allowsHitTesting(navigationController.lectureMediaPath.isEmpty)
-                .accessibilityHidden(!navigationController.lectureMediaPath.isEmpty)
+            TabBarIpad(selectedTab: navigationController.courseTab) {
+                courseTabs
+            }
+            // Also for the share button next to the tab bar of an iPad
+            .environment(\.courseWebLink, viewModel.webLink)
+            .allowsHitTesting(navigationController.lectureMediaPath.isEmpty)
+            .accessibilityHidden(!navigationController.lectureMediaPath.isEmpty)
             LectureMediaNavigation(course: viewModel.course)
         }
     }
@@ -36,9 +40,7 @@ public struct CourseView: View {
                 Tab(String(localized: .exercisesTabLabel),
                     systemImage: "list.bullet.clipboard.fill",
                     value: TabIdentifier.exercise) {
-                    TabBarIpad {
-                        ExerciseTabView(viewModel: viewModel)
-                    }
+                    ExerciseTabView(viewModel: viewModel)
                 }
             }
 
@@ -46,10 +48,8 @@ public struct CourseView: View {
                 Tab(String(localized: .lectureTabLabel),
                     systemImage: "character.book.closed.fill",
                     value: TabIdentifier.lecture) {
-                    TabBarIpad {
-                        LectureTabView(viewModel: viewModel,
-                                       showFaqButton: !potentiallyVisibleTabs.contains(.faq))
-                    }
+                    LectureTabView(viewModel: viewModel,
+                                   showFaqButton: !potentiallyVisibleTabs.contains(.faq))
                 }
             }
 
@@ -57,9 +57,7 @@ public struct CourseView: View {
                 Tab(String(localized: .messagesTabLabel),
                     systemImage: "bubble.right.fill",
                     value: TabIdentifier.communication) {
-                    TabBarIpad {
-                        MessagesTabView(course: viewModel.course)
-                    }
+                    MessagesTabView(course: viewModel.course)
                 }
             }
 
@@ -67,9 +65,7 @@ public struct CourseView: View {
                 Tab(String(localized: .faqTabLabel),
                     systemImage: "questionmark.circle",
                     value: TabIdentifier.faq) {
-                    TabBarIpad {
-                        FaqListView(course: viewModel.course)
-                    }
+                    FaqListView(course: viewModel.course)
                 }
             }
 
@@ -85,14 +81,11 @@ public struct CourseView: View {
 
             if viewModel.availableTabs.iris && potentiallyVisibleTabs.contains(.iris) {
                 Tab("Iris", systemImage: "eyes", value: TabIdentifier.iris) {
-                    TabBarIpad {
-                        IrisSessionListView(course: viewModel.course)
-                    }
+                    IrisSessionListView(course: viewModel.course)
                 }
             }
         }
         .environment(\.availableTabs, viewModel.availableTabs)
-        .environment(\.courseWebLink, viewModel.webLink)
         .tabViewSearchActivation(.searchTabSelection)
         .courseToolbar(title: viewModel.course.title ?? String(localized: .loading))
         .alert(isPresented: Bindable(viewModel).showError, error: viewModel.error, actions: {})

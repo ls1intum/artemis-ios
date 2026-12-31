@@ -54,8 +54,10 @@ public struct CourseRegistrationView: View {
 }
 
 public extension CourseRegistrationView {
-    init(successCompletion: @escaping () -> Void) {
-        _viewModel = State(initialValue: CourseRegistrationViewModel(successCompletion: successCompletion))
+    init(service: CourseRegistrationService? = nil, successCompletion: @escaping () -> Void) {
+        _viewModel = State(initialValue: CourseRegistrationViewModel(
+            successCompletion: successCompletion,
+            courseRegistrationService: service ?? CourseRegistrationServiceFactory.shared))
     }
 }
 

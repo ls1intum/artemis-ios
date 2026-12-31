@@ -224,6 +224,34 @@ struct ReviewServiceImpl: ReviewService {
 
     // MARK: Files
 
+    struct SourceFilesRequest: APIRequest {
+        /// The kind of each entry, `FILE` or `FOLDER`, by its path.
+        typealias Response = [String: String]
+
+        let participationId: Int
+        let commit: String
+
+        var method: HTTPMethod { .get }
+
+        var resourceName: String {
+            "api/programming/participations/\(participationId)/repository/commits/\(commit)/files"
+        }
+    }
+
+    func getSourceFiles(participationId: Int, commit: String) async throws -> [String] {
+        guard Self.isImmutable(commit) else { throw ReviewError.identity }
+        return Self.filePaths(in: try await send(SourceFilesRequest(participationId: participationId, commit: commit)))
+    }
+
+    static func filePaths(in entries: SourceFilesRequest.Response) -> [String] {
+        entries.filter { $0.value == "FILE" }.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    /// Only an immutable commit identifies the assessed code. A branch name would show newer work.
+    private static func isImmutable(_ commit: String) -> Bool {
+        commit.count == 40 && commit.allSatisfy(\.isHexDigit)
+    }
+
     struct SourceFileRequest: APIRequest {
         typealias Response = RawResponse
 
@@ -243,10 +271,13 @@ struct ReviewServiceImpl: ReviewService {
     }
 
     func getSourceFile(participationId: Int, commit: String, file: String) async throws -> String {
-        // Only an immutable commit identifies the assessed code. A branch name would show newer work.
-        guard commit.count == 40, commit.allSatisfy(\.isHexDigit) else { throw ReviewError.identity }
-        let source = try await send(SourceFileRequest(participationId: participationId, commit: commit, file: file)).rawData
-        guard !source.contains("\0") else { throw ReviewError.identity }
+        guard Self.isImmutable(commit) else { throw ReviewError.identity }
+        return try Self.text(of: try await send(SourceFileRequest(participationId: participationId, commit: commit, file: file)).rawData)
+    }
+
+    /// The list of files also offers archives and images, which cannot be shown as text.
+    static func text(of source: String) throws -> String {
+        guard !source.contains("\0") else { throw ReviewError.notText }
         return source
     }
 

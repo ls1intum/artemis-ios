@@ -177,16 +177,7 @@ extension ExerciseListView {
         }
 
         let groups = groupedDates.map { group in
-            let exercises = group.value.sorted {
-                if let lhsDue = $0.studentDueDate,
-                   let rhsDue = $1.studentDueDate {
-                    return lhsDue.compare(rhsDue) == .orderedDescending
-                }
-                let lhs = $0.baseExercise.title?.lowercased() ?? ""
-                let rhs = $1.baseExercise.title?.lowercased() ?? ""
-                return lhs.compare(rhs) == .orderedAscending
-            }
-            return ExerciseGroup(type: group.key, exercises: exercises)
+            ExerciseGroup(type: group.key, exercises: group.value.sorted(by: Self.isListedBefore))
         }
 
         let currentCount = groups.filter { $0.type == .current || $0.type == .dueSoon }.reduce(0) { $0 + $1.exercises.count }
@@ -195,6 +186,24 @@ extension ExerciseListView {
         let info = ExerciseGroupsInfo(currentDueCount: currentCount, futureCount: futureCount, pastCount: pastCount)
 
         return (groups.sorted(by: <), info)
+    }
+}
+
+private extension ExerciseListView {
+    /// The latest due date comes first and no due date last. The server returns the exercises in any order, so exercises
+    /// with the same due date need an order of their own to stay in their place.
+    static func isListedBefore(_ lhs: Exercise, _ rhs: Exercise) -> Bool {
+        let lhsDue = lhs.studentDueDate ?? .distantPast
+        let rhsDue = rhs.studentDueDate ?? .distantPast
+        if lhsDue != rhsDue {
+            return lhsDue > rhsDue
+        }
+        let lhsTitle = lhs.baseExercise.title?.lowercased() ?? ""
+        let rhsTitle = rhs.baseExercise.title?.lowercased() ?? ""
+        if lhsTitle != rhsTitle {
+            return lhsTitle < rhsTitle
+        }
+        return lhs.id < rhs.id
     }
 }
 
@@ -207,13 +216,13 @@ struct ExerciseGroupsInfo {
 struct ExerciseListSection: View {
 
     private let course: CourseForOverviewDTO
-    private let exerciseGroup: ExerciseGroup
+    @RefreshedWithParent private var exerciseGroup: ExerciseGroup
 
     @State private var isExpanded: Bool
 
     init(course: CourseForOverviewDTO, exerciseGroup: ExerciseGroup, groupsInfo: ExerciseGroupsInfo) {
         self.course = course
-        self.exerciseGroup = exerciseGroup
+        _exerciseGroup = RefreshedWithParent(wrappedValue: exerciseGroup)
 
         let minVisibleCount = 7
 
@@ -254,7 +263,7 @@ struct ExerciseListSection: View {
 }
 
 struct WeeklyExerciseView: View {
-    let weeklyExercise: WeeklyExercise
+    @RefreshedWithParent var weeklyExercise: WeeklyExercise
     let course: CourseForOverviewDTO
 
     var body: some View {

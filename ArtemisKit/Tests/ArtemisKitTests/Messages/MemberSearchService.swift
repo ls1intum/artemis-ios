@@ -44,6 +44,8 @@ final class MemberSearchCalls {
 /// Answers the member requests, including the user's own removal when leaving, and nothing else.
 struct MemberSearchService: MessagesService {
     let calls: MemberSearchCalls
+    /// Answers the search for people of the course.
+    var onUserSearch: (@MainActor (Set<UserSearchRole>) async -> [ConversationUser])?
 
     func getMembersOfConversation(for courseId: Int, conversationId: Int64, searchText: String, page: Int) async -> DataState<[ConversationUser]> {
         await calls.answer(.init(searchText: searchText, page: page))
@@ -84,7 +86,10 @@ struct MemberSearchService: MessagesService {
         await calls.remove(from: groupChatId)
     }
     func createChannel(for courseId: Int, name: String, description: String?, traits: ConversationTraits) async -> DataState<Channel> { .loading }
-    func searchForUsers(for courseId: Int, searchText: String) async -> DataState<[ConversationUser]> { .loading }
+    func searchForUsers(for courseId: Int, searchText: String, roles: Set<UserSearchRole>) async -> DataState<[ConversationUser]> {
+        guard let onUserSearch else { return .loading }
+        return .done(response: await onUserSearch(roles))
+    }
     func createGroupChat(for courseId: Int, usernames: [String]) async -> DataState<GroupChat> { .loading }
     func createOneToOneChat(for courseId: Int, username: String) async -> DataState<OneToOneChat> { .loading }
     func createOneToOneChat(for courseId: Int, userId: Int) async -> DataState<OneToOneChat> { .loading }
