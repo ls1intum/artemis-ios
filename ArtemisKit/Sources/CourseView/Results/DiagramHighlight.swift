@@ -8,15 +8,11 @@ struct DiagramHighlight: Equatable {
     let isPositive: Bool?
     let isSelected: Bool
 
-    /// Feedback refers to an element by its ID, usually with the element type in front: `Class:1234`.
-    static func elementID(of reference: String) -> String {
-        reference.firstIndex(of: ":").map { String(reference[reference.index(after: $0)...]) } ?? reference
-    }
-
-    static func highlights(for feedback: [StudentFeedback], selectedReference: String?) -> [DiagramHighlight] {
+    /// Feedback on an element that the diagram does not contain has no highlight.
+    static func highlights(for feedback: [StudentFeedback], selectedReference: String?, in diagram: AssessedDiagram) -> [DiagramHighlight] {
         feedback.compactMap { item in
-            guard let reference = item.reference else { return nil }
-            return DiagramHighlight(elementID: elementID(of: reference),
+            guard let reference = item.reference, let region = diagram.region(for: reference) else { return nil }
+            return DiagramHighlight(elementID: region.id,
                                     reference: reference,
                                     isPositive: item.credits.map { $0 == 0 ? nil : $0 > 0 } ?? item.positive,
                                     isSelected: reference == selectedReference)
@@ -32,5 +28,8 @@ struct DiagramHighlight: Equatable {
     }
 
     /// The selected element differs by the width of its outline and not only by color.
-    var lineWidth: CGFloat { isSelected ? 6 : 3 }
+    /// A wide diagram is shrunk to the width of the screen, so its outlines are drawn wider to stay visible.
+    func lineWidth(pageWidth: CGFloat) -> CGFloat {
+        max(3, pageWidth / 240) * (isSelected ? 2 : 1)
+    }
 }

@@ -27,6 +27,8 @@ final class AssessedDiagram: @unchecked Sendable {
 
     enum RenderError: Error {
         case incompleteDrawing
+        /// The student submitted a diagram without any element.
+        case noElements
     }
 
     let pdf: Data
@@ -35,6 +37,7 @@ final class AssessedDiagram: @unchecked Sendable {
     private let diagram: ApollonDiagram
 
     private init(model: String, dark: Bool) throws {
+        guard !Self.isEmpty(model) else { throw RenderError.noElements }
         var error: NSError?
         guard let diagram = ApollonRender(Data(model.utf8), dark, &error) else {
             throw error ?? RenderError.incompleteDrawing
@@ -51,6 +54,21 @@ final class AssessedDiagram: @unchecked Sendable {
     @concurrent
     static func render(model: String, dark: Bool) async throws -> AssessedDiagram {
         try AssessedDiagram(model: model, dark: dark)
+    }
+
+    /// Feedback refers to an element by its ID, usually with the element type in front: `Class:1234`.
+    func region(for reference: String) -> Region? {
+        if let region = regions.first(where: { $0.id == reference }) { return region }
+        guard let separator = reference.firstIndex(of: ":") else { return nil }
+        let id = reference[reference.index(after: separator)...]
+        return regions.first { $0.id == id }
+    }
+
+    /// Models before version 4 call the nodes elements, and version 3 stores them by their ID.
+    private static func isEmpty(_ model: String) -> Bool {
+        guard let json = try? JSONSerialization.jsonObject(with: Data(model.utf8)) as? [String: Any],
+              let nodes = json["nodes"] ?? json["elements"] else { return false }
+        return (nodes as? [Any])?.isEmpty ?? (nodes as? [String: Any])?.isEmpty ?? false
     }
 
     /// The element at a point whose origin is the top left corner of the page.
