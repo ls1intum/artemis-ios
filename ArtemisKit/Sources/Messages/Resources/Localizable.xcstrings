@@ -1680,13 +1680,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bitte gib mindestens drei Zeichen ein, um die Suche zu starten."
+            "value" : "Bitte gib mindestens 3 Zeichen ein, um die Suche zu starten."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Please enter at least three characters to start your search."
+            "value" : "Please enter at least 3 characters to start your search."
           }
         }
       }
