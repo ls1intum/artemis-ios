@@ -207,7 +207,7 @@ extension MessagesServiceStub: MessagesService {
         .loading
     }
 
-    func searchForUsers(for courseId: Int, searchText: String) async -> DataState<[ConversationUser]> {
+    func searchForUsers(for courseId: Int, searchText: String, roles: Set<UserSearchRole>) async -> DataState<[ConversationUser]> {
         .loading
     }
 

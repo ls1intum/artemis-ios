@@ -18,6 +18,12 @@ final class ThreadPathSocketTests: XCTestCase {
         return message
     }
 
+    private func answer(id: Int64, isSaved: Bool) -> AnswerMessage {
+        var answer = AnswerMessage(id: id)
+        answer.isSaved = isSaved
+        return answer
+    }
+
     private func viewModel() async -> ThreadPathViewModel {
         let model = ThreadPathViewModel(path: path, loader: { _, _, _ in .done(response: Message(id: 51)) },
                                         subscribeToSocket: false)
@@ -35,6 +41,25 @@ final class ThreadPathSocketTests: XCTestCase {
         await model.socketTask?.value
 
         XCTAssertEqual(model.message.value?.content, "edited")
+    }
+
+    func testUpdateKeepsTheBookmarksOfThisUser() async {
+        var shown = Message(id: 51)
+        shown.isSaved = true
+        shown.answers = [answer(id: 60, isSaved: true)]
+        let model = ThreadPathViewModel(path: path, loader: { [shown] _, _, _ in .done(response: shown) }, subscribeToSocket: false)
+        await model.loadMessage()
+        // The server sends one update to all users, so its bookmarks are not the ones of this user.
+        var update = message(id: 51, content: "edited", in: 275)
+        update.isSaved = false
+        update.answers = [answer(id: 60, isSaved: false), answer(id: 61, isSaved: false)]
+
+        model.handle(MessageWebsocketDTO(post: update, action: .update, notification: nil))
+
+        let updated = model.message.value as? Message
+        XCTAssertEqual(updated?.content, "edited")
+        XCTAssertEqual(updated?.isSaved, true)
+        XCTAssertEqual(updated?.answers?.map(\.isSaved), [true, false])
     }
 
     func testUpdateOfAnotherConversationIsIgnored() async {

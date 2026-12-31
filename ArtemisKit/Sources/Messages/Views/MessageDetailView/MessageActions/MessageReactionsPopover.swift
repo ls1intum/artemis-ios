@@ -55,21 +55,22 @@ private struct EmojiTextButton: View {
     let emoji: String
 
     var body: some View {
-        Text("\(emoji)")
-            .font(.title3)
-            .foregroundColor(Color.Artemis.primaryLabel)
-            .frame(width: .mediumImage * 0.75, height: .mediumImage * 0.75)
-            .padding(.s)
-            .background(
-                Capsule().fill(Color.Artemis.reactionCapsuleColor)
-            )
-            .onTapGesture {
-                if let emojiId = Smile.alias(emoji: emoji) {
-                    Task {
-                        await viewModel.addReaction(emojiId: emojiId)
-                    }
+        Button {
+            if let emojiId = Smile.alias(emoji: emoji) {
+                Task {
+                    await viewModel.addReaction(emojiId: emojiId)
                 }
             }
+        } label: {
+            Text("\(emoji)")
+                .font(.title3)
+                .foregroundColor(Color.Artemis.primaryLabel)
+                .frame(width: .mediumImage * 0.75, height: .mediumImage * 0.75)
+                .padding(.s)
+                .background(
+                    Capsule().fill(Color.Artemis.reactionCapsuleColor)
+                )
+        }
     }
 }
 
@@ -92,6 +93,7 @@ private struct EmojiPickerButton: View {
                 .padding(.m * 1.5)
                 .background(Capsule().fill(Color.Artemis.reactionCapsuleColor))
         }
+        .accessibilityLabel(Text(.moreReactions))
         .sheet(isPresented: $showEmojiPicker) {
             NavigationStack {
                 EmojiPicker(viewModel: viewModel)

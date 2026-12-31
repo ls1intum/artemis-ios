@@ -23,6 +23,13 @@ struct LeaderboardView: View {
             LeaderboardVisibilitySection(viewModel: viewModel)
 
             Section(.leaderboard) {
+                if leaderboard.leaderboardEntries.isEmpty {
+                    ContentUnavailableView {
+                        Label(.leaderboardEmptyTitle, systemImage: "trophy")
+                    } description: {
+                        Text(.leaderboardEmptyInfo)
+                    }
+                }
                 ForEach(leaderboard.leaderboardEntries, id: \.userId) { entry in
                     LeaderboardEntryView(entry: entry)
                 }

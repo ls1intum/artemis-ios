@@ -165,7 +165,7 @@ struct ResultReviewPage: View {
                     programmingWork(document)
                 case "modeling":
                     if let model = document.submission.model {
-                        ModelReviewCanvas(model: model, diagramType: document.exercise.diagramType,
+                        ModelReviewCanvas(model: model,
                                           feedback: document.feedback,
                                           selectedReference: selectedReference(document)) { reference in
                             selectedFeedback = document.feedback.firstIndex(where: { $0.reference == reference }); section = 1
@@ -187,7 +187,7 @@ struct ResultReviewPage: View {
                     DisclosureGroup(String(localized: .reviewSolution), isExpanded: $showSolution) {
                         if let solution {
                             if let model = solution.exampleSolutionModel {
-                                ModelReviewCanvas(model: model, diagramType: solution.diagramType, feedback: [], selectedReference: nil) { _ in }.frame(minHeight: 400)
+                                ModelReviewCanvas(model: model, feedback: [], selectedReference: nil) { _ in }.frame(minHeight: 400)
                             }
                             if let text = solution.exampleSolution { ArtemisMarkdownView(string: text).textSelection(.enabled) }
                             if let explanation = solution.exampleSolutionExplanation {

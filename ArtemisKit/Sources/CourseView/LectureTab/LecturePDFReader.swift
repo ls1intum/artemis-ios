@@ -1,5 +1,6 @@
 import SwiftUI
 import PDFKit
+import UniformTypeIdentifiers
 
 struct LecturePDFReader: View {
     let url: URL
@@ -9,10 +10,13 @@ struct LecturePDFReader: View {
     @State private var document: PDFDocument?
     @State private var page = 0
     @State private var loaded = false
+    @State private var saveFailed = false
     @State private var targetUnavailable = false
     @State private var restorationError = false
     @State private var readerGeneration = UUID()
     @State private var isReadingWithoutBars = false
+    @State private var scrollDirection = PDFDisplayDirection.vertical
+    @State private var isSavingFile = false
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 
     /// Only the pages can bring the bars back, and VoiceOver needs the bars to reach their buttons.
@@ -32,7 +36,7 @@ struct LecturePDFReader: View {
                 }
             } else if let document, document.pageCount > 0 {
                 VStack(spacing: 0) {
-                    LecturePDFView(document: document, page: $page,
+                    LecturePDFView(document: document, page: $page, scrollDirection: scrollDirection,
                                    onTap: { withAnimation { isReadingWithoutBars.toggle() } },
                                    onRestoreFailure: { restorationError = true })
                         .id(readerGeneration)
@@ -59,7 +63,21 @@ struct LecturePDFReader: View {
             ToolbarItem(placement: .topBarTrailing) {
                 ShareLink(item: url) { Label(.share, systemImage: "square.and.arrow.up") }
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu(.moreOptions, systemImage: "ellipsis") {
+                    Button(.saveToFiles, systemImage: "folder") { isSavingFile = true }
+                    Picker(.pdfScrollDirection, selection: $scrollDirection) {
+                        Label(.pdfScrollVertically, systemImage: "arrow.up.and.down").tag(PDFDisplayDirection.vertical)
+                        Label(.pdfScrollHorizontally, systemImage: "arrow.left.and.right").tag(PDFDisplayDirection.horizontal)
+                    }
+                }
+            }
         }
+        .fileExporter(isPresented: $isSavingFile, document: LecturePDFFile(url: url), contentType: .pdf,
+                      defaultFilename: url.deletingPathExtension().lastPathComponent) { result in
+            if case .failure = result { saveFailed = true }
+        }
+        .alert(Text(.saveToFilesFailed), isPresented: $saveFailed) {}
         .toolbarVisibility(hidesBars ? .hidden : .visible, for: .navigationBar)
         .statusBarHidden(hidesBars)
         .task {
@@ -89,6 +107,7 @@ struct LecturePDFReader: View {
 struct LecturePDFView: UIViewRepresentable {
     let document: PDFDocument
     @Binding var page: Int
+    let scrollDirection: PDFDisplayDirection
     let onTap: () -> Void
     let onRestoreFailure: () -> Void
 
@@ -98,7 +117,7 @@ struct LecturePDFView: UIViewRepresentable {
         let view = LectureReadingPDFView()
         view.autoScales = true
         view.displayMode = .singlePageContinuous
-        view.displayDirection = .vertical
+        view.displayDirection = scrollDirection
         view.backgroundColor = .systemBackground
         context.coordinator.attach(view)
         view.document = document
@@ -111,6 +130,11 @@ struct LecturePDFView: UIViewRepresentable {
         if view.document !== document {
             context.coordinator.beginRestoration(to: page)
             view.document = document
+        }
+        if view.displayDirection != scrollDirection {
+            // The pages are laid out again, so the reading position is restored as after a rotation.
+            context.coordinator.beginRestoration(to: page)
+            view.displayDirection = scrollDirection
         }
         context.coordinator.request(page, in: view)
     }

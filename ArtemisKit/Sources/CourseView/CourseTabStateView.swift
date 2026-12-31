@@ -15,12 +15,11 @@ struct CourseTabStateView<T, Content: View>: View {
             if let value = data.value {
                 content(value)
             } else {
-                NavigationStack {
+                CourseTabNavigation {
                     DataStateView(data: $data, retryHandler: retryHandler) { _ in
                         EmptyView()
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .courseToolbar()
                 }
             }
         }

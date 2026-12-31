@@ -41,13 +41,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewertungsfrist:"
+            "value" : "Bewertungsfrist"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Assessment due:"
+            "value" : "Assessment due"
           }
         }
       }
@@ -211,13 +211,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beschwerde möglich:"
+            "value" : "Beschwerde möglich"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Complaint possible:"
+            "value" : "Complaint possible"
           }
         }
       }
@@ -558,13 +558,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Teilnahme an Aufgaben ist in der App derzeit nicht möglich"
+            "value" : "Die Teilnahme an dieser Aufgabe ist in der App derzeit nicht möglich"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Participating in exercises is currently not possible in the mobile app"
+            "value" : "Participating in this exercise is currently not possible in the mobile app"
           }
         }
       }
@@ -650,6 +650,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exercise type:"
+          }
+        }
+      }
+    },
+    "exerciseTypeFileUpload" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei-Upload-Aufgabe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File upload exercise"
+          }
+        }
+      }
+    },
+    "exerciseTypeModeling" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modellierungsaufgabe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modeling exercise"
+          }
+        }
+      }
+    },
+    "exerciseTypeProgramming" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programmieraufgabe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programming exercise"
+          }
+        }
+      }
+    },
+    "exerciseTypeQuiz" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quiz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quiz"
+          }
+        }
+      }
+    },
+    "exerciseTypeText" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Textaufgabe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text exercise"
           }
         }
       }
@@ -1307,6 +1392,23 @@
         }
       }
     },
+    "liveQuiz" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live"
+          }
+        }
+      }
+    },
     "loading" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1439,6 +1541,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Points"
+          }
+        }
+      }
+    },
+    "moreOptions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Optionen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More options"
           }
         }
       }
@@ -1800,6 +1919,57 @@
         }
       }
     },
+    "pdfScrollDirection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blätterrichtung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scroll direction"
+          }
+        }
+      }
+    },
+    "pdfScrollHorizontally" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horizontal blättern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scroll horizontally"
+          }
+        }
+      }
+    },
+    "pdfScrollVertically" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertikal blättern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scroll vertically"
+          }
+        }
+      }
+    },
     "pdfSlideUnavailable" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2129,13 +2299,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Veröffentlichungsdatum:"
+            "value" : "Veröffentlichungsdatum"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Release date:"
+            "value" : "Release date"
           }
         }
       }
@@ -2463,6 +2633,23 @@
         }
       }
     },
+    "review.files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        }
+      }
+    },
     "review.fullMessage" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2616,6 +2803,23 @@
         }
       }
     },
+    "review.modelEmpty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Abgabe enthält keine Diagrammelemente."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This submission contains no diagram elements."
+          }
+        }
+      }
+    },
     "review.modelUnavailable" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2667,6 +2871,23 @@
         }
       }
     },
+    "review.noFiles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Abgabe enthält keine Dateien."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This submission contains no files."
+          }
+        }
+      }
+    },
     "review.noLogs" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2697,6 +2918,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This result or its exact assessed source is no longer available on this server."
+          }
+        }
+      }
+    },
+    "review.notText" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei ist keine Textdatei und kann nicht angezeigt werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file is not a text file and cannot be displayed."
           }
         }
       }
@@ -2945,13 +3183,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle eine Feedbackstelle aus, um den Code des bewerteten Commits zu lesen."
+            "value" : "Wähle eine Datei oder eine Feedbackstelle aus, um den Code des bewerteten Commits zu lesen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select a feedback location to read code from the assessed commit."
+            "value" : "Select a file or a feedback location to read code from the assessed commit."
           }
         }
       }
@@ -3177,6 +3415,23 @@
         }
       }
     },
+    "review.unnamedElement" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagrammelement mit Feedback"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagram element with feedback"
+          }
+        }
+      }
+    },
     "review.work" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3190,6 +3445,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Assessed work"
+          }
+        }
+      }
+    },
+    "saveToFiles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Dateien sichern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save to Files"
+          }
+        }
+      }
+    },
+    "saveToFilesFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei konnte nicht gesichert werden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file could not be saved"
           }
         }
       }
@@ -3540,13 +3829,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe auf „Abgeben“, um deine Antwort an Artemis zu senden."
+            "value" : "Entwürfe bleiben auf diesem Gerät. Tippe auf „Abgeben“, um deine Antwort an Artemis zu senden."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap Submit to send your answer to Artemis."
+            "value" : "Drafts stay on this device. Tap Submit to send your answer to Artemis."
           }
         }
       }
@@ -4108,6 +4397,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Submission"
+          }
+        }
+      }
+    },
+    "yes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
           }
         }
       }
