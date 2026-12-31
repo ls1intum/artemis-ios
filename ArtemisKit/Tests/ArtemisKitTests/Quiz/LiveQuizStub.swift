@@ -20,8 +20,10 @@ final class LiveQuizStub: QuizService {
     var participation: DataState<DTO.StudentQuizParticipation> = .loading
     var joinedBatch: DataState<DTO.QuizBatch> = .loading
     var holdsServerTime = false
+    var practiceResult: DataState<DTO.ResultAfterEvaluationWithSubmission> = .loading
     var holdsStart = false
     private(set) var startCount = 0
+    private(set) var practiceSubmissionCount = 0
     private(set) var heldStart: CheckedContinuation<Void, Never>?
     private(set) var heldServerTime: CheckedContinuation<Void, Never>?
     private(set) var requests: [Request] = []
@@ -83,7 +85,14 @@ final class LiveQuizStub: QuizService {
     func submitForPractice(
         exerciseId: Int,
         answers: [DTO.SubmittedAnswerFromStudent]
-    ) async -> DataState<DTO.ResultAfterEvaluationWithSubmission> { .loading }
+    ) async -> DataState<DTO.ResultAfterEvaluationWithSubmission> {
+        practiceSubmissionCount += 1
+        if holdsRequests {
+            await withCheckedContinuation { held = $0 }
+        }
+        return practiceResult
+    }
+
     @MainActor
     func loadTrainingPage(courseId: Int, request: TrainingPageRequest) async -> DataState<TrainingPage> { .loading }
     @MainActor

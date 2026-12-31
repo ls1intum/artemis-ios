@@ -28,6 +28,13 @@ extension ResultReviewPage {
             if let commit = document.submission.commitHash {
                 Text(commit).font(.caption.monospaced()).textSelection(.enabled)
             }
+            if let commit = document.submission.commitHash {
+                ReviewFileList(selection: sourceSelection) {
+                    await loadFiles(commit: commit)
+                } open: { file in
+                    await loadSource(file)
+                }
+            }
             if let source = sourceSelection.loaded {
                 Text(source.file).font(.headline).textSelection(.enabled)
                 ReviewCodeText(text: source.text, location: sourceSelection.highlight(for: selectedFeedback.flatMap { index in
@@ -37,7 +44,13 @@ extension ResultReviewPage {
                 }))
             } else { unavailable(String(localized: .reviewSelectCodeFeedback)) }
             if sourceSelection.loading { ProgressView() }
-            if let sourceError = sourceSelection.error { Text(String(localized: .reviewSourceUnavailable) + " " + ReviewError.message(for: sourceError)).foregroundStyle(.secondary) }
+            if let sourceError = sourceSelection.error {
+                if case ReviewError.notText = sourceError {
+                    Text(.reviewNotText).foregroundStyle(.secondary)
+                } else {
+                    Text(String(localized: .reviewSourceUnavailable) + " " + ReviewError.message(for: sourceError)).foregroundStyle(.secondary)
+                }
+            }
             DisclosureGroup(String(localized: .reviewLogs)) {
                 if let logs {
                     if logs.isEmpty { unavailable(String(localized: .reviewNoLogs)) }
@@ -87,6 +100,15 @@ extension ResultReviewPage {
             guard reference == selected, self.generation == generation else { try? FileManager.default.removeItem(at: directory); return }
             previewURL = url
         } catch { handle(error, selected: selected, generation: generation) { previewError = $0 } }
+    }
+
+    @MainActor
+    func loadFiles(commit: String) async {
+        let selected = reference
+        let generation = self.generation
+        await sourceSelection.loadFiles(participationID: selected.participationID, commit: commit, service: service)
+        guard self.generation == generation, reference == selected else { return }
+        if let filesError = sourceSelection.filesError, case ReviewError.denied = filesError { clear(); error = String(localized: .reviewDenied) }
     }
 
     @MainActor

@@ -178,7 +178,7 @@ protocol MessagesService: Sendable {
     /**
      * Perform a get request to find users in a specific course to the server.
      */
-    func searchForUsers(for courseId: Int, searchText: String) async -> DataState<[ConversationUser]>
+    func searchForUsers(for courseId: Int, searchText: String, roles: Set<UserSearchRole>) async -> DataState<[ConversationUser]>
 
     /**
      * Perform a post request to create a specific group chat in a specific course to the server.

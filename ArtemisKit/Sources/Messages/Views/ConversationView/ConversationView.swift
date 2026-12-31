@@ -19,6 +19,13 @@ public struct ConversationView: View {
     @State private var scrollPosition: Int64?
     @State private var isMessageSearchPresented = false
     @State private var linkQuestion = PrivateShareQuestion<SharedWebLink>()
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private var searchButton: some View {
+        Button(.searchConversationMessages, systemImage: "magnifyingglass") {
+            isMessageSearchPresented = true
+        }
+    }
 
     var dailyMessages: [(key: Date?, value: [Message])] {
         Dictionary(grouping: viewModel.messages, by: \.rawValue.creationDate?.startOfDay)
@@ -136,6 +143,12 @@ public struct ConversationView: View {
                     .foregroundStyle(Color.Artemis.primaryLabel)
                 }
             }
+            // On an iPhone, there is no space for a second button next to the title.
+            if horizontalSizeClass == .regular {
+                ToolbarItem(placement: .topBarTrailing) {
+                    searchButton
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button {
@@ -143,10 +156,8 @@ public struct ConversationView: View {
                     } label: {
                         Label(.details, systemImage: "info")
                     }
-                    Button {
-                        isMessageSearchPresented = true
-                    } label: {
-                        Label(.searchConversationMessages, systemImage: "magnifyingglass")
+                    if horizontalSizeClass != .regular {
+                        searchButton
                     }
                     ConversationShareButton(viewModel: viewModel, question: $linkQuestion)
                     Picker(selection: $viewModel.filter.selectedFilter) {

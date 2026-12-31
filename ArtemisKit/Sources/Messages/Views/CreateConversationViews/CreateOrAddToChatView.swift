@@ -35,6 +35,7 @@ struct CreateOrAddToChatView: View {
                     .textFieldStyle(.roundedBorder)
                     .focused($focused)
                     .padding(.horizontal, .l)
+                roleFilter
                 searchResults
             }
             .loadingIndicator(isLoading: $viewModel.isLoading)
@@ -124,6 +125,24 @@ private extension CreateOrAddToChatView {
         .frame(height: viewModel.selectedUsers.isEmpty ? 0 : nil)
     }
 
+    var roleFilter: some View {
+        ScrollView(.horizontal) {
+            HStack {
+                ForEach(UserSearchRole.allCases, id: \.self) { role in
+                    Toggle(role.displayName, isOn: Binding {
+                        viewModel.searchedRoles.contains(role)
+                    } set: { isIncluded in
+                        viewModel.setSearch(for: role, isIncluded: isIncluded)
+                    })
+                    .toggleStyle(.button)
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, .l, for: .scrollContent)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     var searchResults: some View {
         DataStateView(data: $viewModel.searchResults) {
             await viewModel.loadUsers()
@@ -154,6 +173,16 @@ private extension CreateOrAddToChatView {
                 }
                 .listStyle(.plain)
             }
+        }
+    }
+}
+
+private extension UserSearchRole {
+    var displayName: String {
+        switch self {
+        case .students: String(localized: .searchStudents)
+        case .tutors: String(localized: .searchTutors)
+        case .instructors: String(localized: .searchInstructors)
         }
     }
 }

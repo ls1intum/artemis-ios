@@ -289,15 +289,17 @@ class QuizParticipationViewModel: QuizViewModel {
     // MARK: Submit
 
     func submit() async {
+        // The time of a practice quiz can end while the student submits, and the other way round.
+        guard !isSubmitting, submissionSuccessful != true else { return }
+        isSubmitting = true
         if isLiveQuiz {
             autoSaveTimer?.invalidate()
             autoSaveTimer = nil
-            isSubmitting = true
             await send(submit: true)
-            isSubmitting = false
         } else {
             await submitAnswersForPractice()
         }
+        isSubmitting = false
     }
 
     /// Repeats the request that failed. A failed save stays a save, because a submission is final.
@@ -372,6 +374,8 @@ class QuizParticipationViewModel: QuizViewModel {
         }
 
         let submission = await quizService.submitForPractice(exerciseId: exercise.id, answers: studentAnswers)
+        // The alert about a failure needs a quiz that is not disabled.
+        isSubmitting = false
 
         switch submission {
         case .done(let result):
