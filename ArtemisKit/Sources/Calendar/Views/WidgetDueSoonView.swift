@@ -36,8 +36,8 @@ struct WidgetDueSoonView: View {
         }
         .map {
             var event = $0
-            if event.title.hasPrefix("Due: ") {
-                event.title = String(event.title.dropFirst(5))
+            if event.title.hasPrefix(CalendarWidgetEntry.duePrefix) {
+                event.title = String(event.title.dropFirst(CalendarWidgetEntry.duePrefix.count))
             }
             return event
         }

@@ -245,14 +245,8 @@ private extension ConversationInfoSheetView {
                                             removeFromConversation(user: member)
                                         })
                                 ])
-                            Text(name)
-                            Spacer()
-                            if member.isChannelModerator == true {
-                                Chip(text: String(localized: .moderatorLabel), backgroundColor: .Artemis.badgeSuccessColor)
-                            }
-                            if UserSessionFactory.shared.user?.login == member.login {
-                                Chip(text: String(localized: .youLabel), backgroundColor: .Artemis.artemisBlue)
-                            }
+                            ConversationMemberLabel(member: member, name: name,
+                                                    isSignedInUser: UserSessionFactory.shared.user?.login == member.login)
                         }
                         .swipeActions(edge: .trailing) {
                             removeUserButton(member: member)

@@ -16,26 +16,61 @@ class CreateChatViewModel: BaseViewModel {
 
     var searchText = "" {
         didSet {
-            if searchText.count > 2 {
-                searchResults = .loading
-                Task {
-                    await loadUsers()
-                }
-            }
+            startSearch()
         }
     }
+    /// The roles that the search is limited to.
+    private(set) var searchedRoles = Set(UserSearchRole.allCases)
     var searchResults: DataState<[ConversationUser]> = .done(response: [])
 
     var selectedUsers: [ConversationUser] = []
 
-    let courseId: Int
+    /// Identifies the newest search. The answers arrive in any order, and only the one to the newest search is shown.
+    @ObservationIgnored private var searchID = UUID()
 
-    init(courseId: Int) {
+    let courseId: Int
+    private let messagesService: MessagesService
+
+    init(courseId: Int, messagesService: MessagesService = MessagesServiceFactory.shared) {
         self.courseId = courseId
+        self.messagesService = messagesService
     }
 
     func loadUsers() async {
-        searchResults = await MessagesServiceFactory.shared.searchForUsers(for: courseId, searchText: searchText)
+        let id = UUID()
+        searchID = id
+        await loadUsers(for: id)
+    }
+
+    private func loadUsers(for id: UUID) async {
+        guard searchID == id else { return }
+        let results = await messagesService.searchForUsers(for: courseId, searchText: searchText, roles: searchedRoles)
+        guard searchID == id else { return }
+        searchResults = results
+    }
+
+    private func startSearch() {
+        // This already ends a running search, also when the text is too short for a new one.
+        let id = UUID()
+        searchID = id
+        guard searchText.count > 2 else {
+            searchResults = .done(response: [])
+            return
+        }
+        searchResults = .loading
+        Task {
+            await loadUsers(for: id)
+        }
+    }
+
+    func setSearch(for role: UserSearchRole, isIncluded: Bool) {
+        if isIncluded {
+            searchedRoles.insert(role)
+        } else if searchedRoles.count > 1 {
+            // A search without any role would never find someone.
+            searchedRoles.remove(role)
+        }
+        startSearch()
     }
 
     func stage(user: ConversationUser) {
@@ -57,7 +92,7 @@ class CreateChatViewModel: BaseViewModel {
         }
 
         if usernames.count > 1 {
-            let result = await MessagesServiceFactory.shared.createGroupChat(for: courseId, usernames: usernames)
+            let result = await messagesService.createGroupChat(for: courseId, usernames: usernames)
             switch result {
             case .loading:
                 return nil
@@ -68,7 +103,7 @@ class CreateChatViewModel: BaseViewModel {
                 return response.id
             }
         } else {
-            let result = await MessagesServiceFactory.shared.createOneToOneChat(for: courseId, username: usernames.first ?? "")
+            let result = await messagesService.createOneToOneChat(for: courseId, username: usernames.first ?? "")
             switch result {
             case .loading:
                 return nil
@@ -86,7 +121,7 @@ class CreateChatViewModel: BaseViewModel {
 
         switch conversation {
         case .channel(let conversation):
-            let result = await MessagesServiceFactory.shared.addMembersToChannel(for: courseId, channelId: conversation.id, usernames: usernames)
+            let result = await messagesService.addMembersToChannel(for: courseId, channelId: conversation.id, usernames: usernames)
             switch result {
             case .loading, .notStarted:
                 return false
@@ -97,7 +132,7 @@ class CreateChatViewModel: BaseViewModel {
                 return true
             }
         case .groupChat(let conversation):
-            let result = await MessagesServiceFactory.shared.addMembersToGroupChat(for: courseId, groupChatId: conversation.id, usernames: usernames)
+            let result = await messagesService.addMembersToGroupChat(for: courseId, groupChatId: conversation.id, usernames: usernames)
             switch result {
             case .loading, .notStarted:
                 return false

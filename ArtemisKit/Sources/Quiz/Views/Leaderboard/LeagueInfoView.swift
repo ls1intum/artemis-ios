@@ -27,18 +27,13 @@ struct LeagueInfoView: View {
                     ForEach(League.allCases, id: \.self) { league in
                         GridRow {
                             Image(league.assetName, bundle: .module)
+                                .accessibilityHidden(true)
 
                             Text(league.title)
                                 .gridColumnAlignment(.leading)
 
-                            let range = league.points
-                            if range.upperBound == Int.max {
-                                Text("\(range.lowerBound)+")
-                                    .gridColumnAlignment(.leading)
-                            } else {
-                                Text("\(range.lowerBound) - \(range.upperBound)")
-                                    .gridColumnAlignment(.leading)
-                            }
+                            Text(league.pointsText)
+                                .gridColumnAlignment(.leading)
                         }
                         .font(.title3)
                     }

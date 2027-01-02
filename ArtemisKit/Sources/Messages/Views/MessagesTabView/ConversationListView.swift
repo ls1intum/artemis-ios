@@ -269,7 +269,7 @@ private struct MessageSection: View {
                     }
                 } label: {
                     SectionDisclosureLabel(
-                        sectionTitle: sectionTitle,
+                        sectionTitle: String(localized: .sectionTitleWithCount(sectionTitle, conversations.count)),
                         sectionIconName: sectionIconName,
                         sectionUnreadCount: sectionUnreadCount,
                         isUnreadCountVisible: !isExpanded && !isFiltering)

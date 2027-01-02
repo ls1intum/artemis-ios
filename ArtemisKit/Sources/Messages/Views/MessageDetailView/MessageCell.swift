@@ -172,13 +172,8 @@ private extension MessageCell {
 
     @ViewBuilder var roleBadge: some View {
         if let authorRole {
-            Chip(
-                text: authorRole.displayName,
-                backgroundColor: authorRole.badgeColor,
-                horizontalPadding: .m,
-                verticalPadding: .s
-            )
-            .font(.footnote)
+            RoleChip(role: authorRole)
+                .font(.footnote)
         }
     }
 

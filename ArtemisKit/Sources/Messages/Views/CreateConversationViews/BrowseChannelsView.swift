@@ -53,7 +53,7 @@ struct BrowseChannelsView: View {
             .navigationTitle(.browseChannelsNavTitel)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button(role: .cancel) {
+                    Button(role: .close) {
                         dismiss()
                     }
                 }
