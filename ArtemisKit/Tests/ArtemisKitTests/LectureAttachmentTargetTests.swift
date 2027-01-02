@@ -17,7 +17,30 @@ final class LectureAttachmentTargetTests: XCTestCase {
         try await checkPage(studentVersion: true, pageCount: 3, expectedIndex: 2)
     }
 
-    private func checkPage(studentVersion: Bool, pageCount: Int, expectedIndex: Int) async throws {
+    func testMergedPDFIsLoadedWithTheIdOfItsLecture() async throws {
+        logIn()
+        let loaded = expectation(description: "The merged PDF is loaded")
+        let failure = DataState<LectureAttachmentFile>.failure(error: UserFacingError(title: "Offline"))
+        let reader = LectureAttachmentSheet(attachment: nil, lectureId: 5, lectureName: "Lecture",
+                                            loadFile: { link, _ in
+                                                XCTFail("Loaded as a single file: \(link)")
+                                                return failure
+                                            },
+                                            loadMergedFile: { lectureId, name in
+                                                XCTAssertEqual(lectureId, 5)
+                                                XCTAssertEqual(name, "Lecture")
+                                                loaded.fulfill()
+                                                return failure
+                                            })
+        let window = try makeTestWindow(frame: CGRect(x: 0, y: 0, width: 580, height: 640))
+        window.rootViewController = UIHostingController(rootView: reader)
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil }
+
+        await fulfillment(of: [loaded], timeout: 30)
+    }
+
+    private func logIn() {
         let session = UserSessionFactory.shared
         let wasLoggedIn = session.isLoggedIn, oldUsername = session.username, wasExpired = session.tokenExpired
         session.saveUsername(username: "lecture-attachment-test")
@@ -32,6 +55,10 @@ final class LectureAttachmentTargetTests: XCTestCase {
             }.value
         }
         XCTAssertNotNil(LectureMediaSession.capture())
+    }
+
+    private func checkPage(studentVersion: Bool, pageCount: Int, expectedIndex: Int) async throws {
+        logIn()
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("lecture-media-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }

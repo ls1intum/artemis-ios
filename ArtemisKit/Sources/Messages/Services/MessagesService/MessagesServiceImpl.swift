@@ -229,7 +229,9 @@ struct MessagesServiceImpl: MessagesService {
                 .init(name: "sortingOrder", value: "DESCENDING"),
                 .init(name: "pagingEnabled", value: "true"),
                 .init(name: "page", value: String(describing: page)),
-                .init(name: "size", value: String(describing: Self.size))
+                .init(name: "size", value: String(describing: Self.size)),
+                // Whoever shows the messages marks the conversation as read. Servers before 10.11 ignore this and do it here.
+                .init(name: "markAsRead", value: "false")
             ] + filter.queryItems
         }
 

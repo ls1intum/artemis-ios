@@ -34,6 +34,10 @@ extension ConversationViewModel {
         case .loading:
             break
         case let .done(response: response):
+            if !wasReadOnOpening {
+                wasReadOnOpening = true
+                markAsRead()
+            }
             highestLoadedPage = max(highestLoadedPage, requestedPage)
             // Keep existing members in new, i.e., update existing members in messages.
             messages = Set(response.map(IdentifiableMessage.init))

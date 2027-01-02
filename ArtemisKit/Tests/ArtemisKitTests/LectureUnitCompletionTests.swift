@@ -24,6 +24,7 @@ final class LectureUnitCompletionTests: XCTestCase {
         func getAttachmentFile(link: String, name: String?) async -> DataState<LectureAttachmentFile> { .loading }
         func getVideoStream(lectureUnitId: Int64) async -> DataState<URL> { .loading }
         func updateLectureUnitCompletion(lectureId: Int, lectureUnitId: Int64, completed: Bool) async -> NetworkResponse { completion }
+        func completeMergedAttachmentUnits(lectureId: Int) async -> NetworkResponse { .success }
         func getAssociatedChannel(for lectureId: Int, in courseId: Int) async -> DataState<Channel> { .loading }
     }
 

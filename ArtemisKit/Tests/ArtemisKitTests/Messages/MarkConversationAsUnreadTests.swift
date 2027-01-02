@@ -101,6 +101,7 @@ final class MarkConversationAsUnreadTests: XCTestCase {
 
         await model.markConversationAsUnread(conversationId: 7)
 
+        XCTAssertEqual(calls.readConversations, [7], "The server only counts unread messages of a member, which the first read makes the user")
         XCTAssertEqual(calls.unreadMarks, [.init(courseId: courseId, conversationId: 7, messageId: 11)])
         XCTAssertEqual(unreadCounts(of: model), [2])
         let conversation = try XCTUnwrap(model.allConversations.value?.first?.baseConversation)

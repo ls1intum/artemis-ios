@@ -97,6 +97,9 @@ extension ConversationViewModel {
         page = loaded.page
         highestLoadedPage = loaded.highestPage
         diff = 0
+        // The pages can contain messages that arrived while the websocket was down.
+        wasReadOnOpening = true
+        markAsRead()
         let missedEvents = missedEventsDuringReconcile ?? []
         missedEventsDuringReconcile = nil
         // The replayed messages load their forwarded previews with the single silent request below.

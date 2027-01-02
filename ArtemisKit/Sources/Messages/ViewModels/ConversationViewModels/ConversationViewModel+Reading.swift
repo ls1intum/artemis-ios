@@ -24,6 +24,15 @@ extension ConversationViewModel {
         guard isReading(conversation.id) else {
             return
         }
+        markAsRead()
+    }
+
+    /// Tells the server that the user saw the messages of this conversation. If that fails, they stay unread.
+    func markAsRead() {
+        guard readsVisibleMessages else {
+            return
+        }
+        readTask?.cancel()
         let service = messagesService
         let courseId = course.id
         let conversationId = conversation.id
