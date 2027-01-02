@@ -187,7 +187,7 @@ struct IrisChatHttpServiceImpl: IrisChatHttpService {
 
     func getMaterialVersion(unitId: Int) async -> DataState<DTO.LectureUnitMaterialVersions> {
         await client.call { client in
-            try await client.getLectureUnitMaterialVersions(path: .init(lectureUnitId: Int64(unitId)))
+            try await client.lectureUnitGetLectureUnitMaterialVersions(path: .init(lectureUnitId: Int64(unitId)))
                 .ok.body.json
         }
     }

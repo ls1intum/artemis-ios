@@ -95,7 +95,7 @@ public struct CalendarTimelineProvider: AppIntentTimelineProvider {
         APIClient.setupCurrentJWT()
 
         let events = await APIClient().call { client in
-            try await client.getCalendarEventsOverlappingMonths(
+            try await client.calendarGetCalendarEventsOverlappingMonths(
                 .init(path: .init(courseId: Int64(courseId)),
                       query: .init(monthKeys: [currentMonth, nextMonth],
                                    timeZone: "Europe/Berlin",
