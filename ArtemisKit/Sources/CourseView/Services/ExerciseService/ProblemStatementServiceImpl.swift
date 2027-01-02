@@ -81,7 +81,7 @@ struct ProblemStatementServiceImpl: ProblemStatementService {
             return referenced.isEmpty || referenced.count > maximumTestResults ? nil : referenced
         }
 
-        var method: HTTPMethod { .post }
+        var method: HTTPMethod { .query }
 
         var resourceName: String {
             "api/exercise/problem-statement/render"
