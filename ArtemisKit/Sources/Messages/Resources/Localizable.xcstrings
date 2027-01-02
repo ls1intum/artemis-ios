@@ -1680,13 +1680,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bitte gib mindestens drei Zeichen ein, um die Suche zu starten."
+            "value" : "Bitte gib mindestens 3 Zeichen ein, um die Suche zu starten."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Please enter at least three characters to start your search."
+            "value" : "Please enter at least 3 characters to start your search."
           }
         }
       }
@@ -2898,6 +2898,23 @@
         }
       }
     },
+    "moreReactions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Reaktionen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More reactions"
+          }
+        }
+      }
+    },
     "mute" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3462,6 +3479,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profile"
+          }
+        }
+      }
+    },
+    "profileOf" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil von %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profile of %@"
           }
         }
       }
@@ -4068,6 +4102,23 @@
         }
       }
     },
+    "searchInstructors" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lehrende"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instructors"
+          }
+        }
+      }
+    },
     "searchMembersPrompt" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4085,6 +4136,40 @@
         }
       }
     },
+    "searchStudents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Studierende"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Students"
+          }
+        }
+      }
+    },
+    "searchTutors" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutor:innen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutors"
+          }
+        }
+      }
+    },
     "searchUsersLabel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4098,6 +4183,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search users"
+          }
+        }
+      }
+    },
+    "sectionTitleWithCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$lld)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$lld)"
           }
         }
       }

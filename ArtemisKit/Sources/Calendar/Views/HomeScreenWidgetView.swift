@@ -5,7 +5,6 @@
 //  Created by Anian Schleyer on 29.04.26.
 //
 
-import SharedModels
 import SwiftUI
 import WidgetKit
 
@@ -26,22 +25,16 @@ public struct HomeScreenWidgetView: View {
         } else if entry.error {
             ContentUnavailableView(isSmall ? String(localized: .failedLoadingShort) : String(localized: .failedLoading),
                                    systemImage: "antenna.radiowaves.left.and.right.slash")
-        } else if upcomingEvents.isEmpty {
+        } else if entry.upcomingEvents.isEmpty {
             Text(isSmall ? String(localized: .noUpcomingEventsShort) : String(localized: .noUpcomingEvents))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         } else {
             if isSmall {
-                SmallWidgetView(events: upcomingEvents)
+                SmallWidgetView(events: entry.upcomingEvents)
             } else {
-                MediumWidgetView(events: upcomingEvents)
+                MediumWidgetView(events: entry.upcomingEvents)
             }
-        }
-    }
-
-    private var upcomingEvents: [DTO.CalendarEvent] {
-        entry.calendarEvents.filter { event in
-            (event.endDate ?? event.startDate) > entry.date && event._type != .exam
         }
     }
 

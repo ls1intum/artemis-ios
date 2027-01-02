@@ -32,15 +32,15 @@ public struct QuizResultReview: View {
                 VStack(alignment: .leading, spacing: 12) {
                     switch question {
                     case .multipleChoice(let mc):
-                        heading(title: mc.title, id: mc.id, points: mc.points)
+                        heading(title: mc.title, hint: mc.hint, id: mc.id, points: mc.points)
                         MCQuestionView(question: .init(quizQuestionWithSolutionDTO: question, id: mc.id),
                                        questionWithAnswer: mc, previousAnswer: answers.first(where: { $0.question?.id == mc.id })?.reviewAnswer)
                     case .dragAndDrop(let dnd):
-                        heading(title: dnd.title, id: dnd.id, points: dnd.points)
+                        heading(title: dnd.title, hint: dnd.hint, id: dnd.id, points: dnd.points)
                         DNDQuestionView(question: .init(quizQuestionWithSolutionDTO: question, id: dnd.id),
                                         questionWithAnswer: dnd, previousAnswer: answers.first(where: { $0.question?.id == dnd.id })?.reviewAnswer)
                     case .shortAnswer(let sa):
-                        heading(title: sa.title, id: sa.id, points: sa.points)
+                        heading(title: sa.title, hint: sa.hint, id: sa.id, points: sa.points)
                         ShortAnswerResultReview(presentation: .init(question: sa, answer: shortAnswer(for: sa.id)))
                     }
                     if let explanation = QuizReviewQuestionContent(question).explanation, !explanation.isEmpty {
@@ -61,9 +61,14 @@ public struct QuizResultReview: View {
         return evaluated
     }
 
-    private func heading(title: String?, id: Int64?, points: Double?) -> some View {
+    private func heading(title: String?, hint: String?, id: Int64?, points: Double?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title ?? "").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            HStack {
+                Text(title ?? "").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                if let hint, !hint.isEmpty {
+                    HintButton(hint: hint).font(.title2)
+                }
+            }
             if let score = viewModel.score(questionId: id), let points {
                 Text("\(score.formatted()) / \(points.formatted())").font(.subheadline).monospacedDigit()
             }

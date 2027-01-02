@@ -907,18 +907,26 @@ struct MessagesServiceImpl: MessagesService {
 
         let courseId: Int
         let searchText: String
+        let roles: Set<UserSearchRole>
 
         var method: HTTPMethod {
             return .get
         }
 
+        var params: [URLQueryItem] {
+            [
+                URLQueryItem(name: "loginOrName", value: searchText),
+                URLQueryItem(name: "roles", value: UserSearchRole.allCases.filter(roles.contains).map(\.rawValue).joined(separator: ","))
+            ]
+        }
+
         var resourceName: String {
-            return "api/course/courses/\(courseId)/users/search?loginOrName=\(searchText.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")&roles=students,tutors,instructors"
+            return "api/course/courses/\(courseId)/users/search"
         }
     }
 
-    func searchForUsers(for courseId: Int, searchText: String) async -> DataState<[ConversationUser]> {
-        let result = await client.sendRequest(SearchForUsersRequest(courseId: courseId, searchText: searchText))
+    func searchForUsers(for courseId: Int, searchText: String, roles: Set<UserSearchRole>) async -> DataState<[ConversationUser]> {
+        let result = await client.sendRequest(SearchForUsersRequest(courseId: courseId, searchText: searchText, roles: roles))
 
         switch result {
         case let .success((users, _)):

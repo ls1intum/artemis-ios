@@ -43,6 +43,13 @@ class QuizViewModel {
         return nil
     }
 
+    /// The sum of the scores of all questions. Nil as long as the score of a question is unknown.
+    func totalScore(questionIds: [Int64?]) -> Double? {
+        let scores = questionIds.compactMap(score)
+        guard !scores.isEmpty, scores.count == questionIds.count else { return nil }
+        return scores.reduce(0, +)
+    }
+
     /// How the server evaluated a short answer input, which also accepts similar texts and other letter cases. Nil without an evaluation.
     func isCorrect(questionId: Int64?, spotId: Int64) -> Bool? {
         let evaluated = lastSubmissionResult.value ?? lastSubmissionResults.value?.first { $0.question?.id == questionId }

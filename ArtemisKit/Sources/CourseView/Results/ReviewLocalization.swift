@@ -30,6 +30,7 @@ extension ReviewError {
         switch error {
         case ReviewError.denied: String(localized: .reviewDenied)
         case ReviewError.identity: String(localized: .reviewIdentityError)
+        case ReviewError.notText: String(localized: .reviewNotText)
         case ReviewError.http(404): String(localized: .reviewNotFound)
         default: String(localized: .reviewLoadError)
         }

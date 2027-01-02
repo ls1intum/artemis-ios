@@ -35,9 +35,8 @@ public struct MessagesTabView: View {
                 MessagesAvailableView(course: viewModel.course)
             } else {
                 // The messages bring their own navigation bar. Without them, this one leads back to the dashboard.
-                NavigationStack {
+                CourseTabNavigation {
                     codeOfConduct
-                        .courseToolbar()
                 }
             }
         }

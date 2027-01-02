@@ -16,9 +16,12 @@ struct ExerciseListCell: View {
     @Environment(NavigationController.self) var navigationController
 
     let course: CourseForOverviewDTO
-    let exercise: Exercise
+    @RefreshedWithParent var exercise: Exercise
 
     var showAdditionalBadges: Bool {
+        if exercise.liveQuizEnd() != nil {
+            return true
+        }
         if let releaseDate = exercise.baseExercise.releaseDate,
            releaseDate > .now {
             return true
@@ -40,11 +43,7 @@ struct ExerciseListCell: View {
                 }
                 VStack(alignment: .leading, spacing: .m) {
                     HStack(spacing: .m) {
-                        exercise.image
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: .smallImage)
+                        ExerciseTypeIcon(exercise: exercise)
                         Text(exercise.baseExercise.title ?? "")
                             .font(.title3)
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
@@ -57,6 +56,9 @@ struct ExerciseListCell: View {
                     SubmissionResultStatusView(exercise: exercise)
                     if showAdditionalBadges {
                         FlowLayout(spacing: .xs) {
+                                if let end = exercise.liveQuizEnd() {
+                                    LiveQuizChip(end: end)
+                                }
                                 if let releaseDate = exercise.baseExercise.releaseDate,
                                    releaseDate > .now {
                                     Chip(

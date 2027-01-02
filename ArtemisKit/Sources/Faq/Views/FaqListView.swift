@@ -142,9 +142,23 @@ private struct FaqListCell: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(faq.accessibilityLabel)
         .listRowBackground(Color.Artemis.exerciseCardBackgroundColor.opacity(0.5))
         .listRowInsets(EdgeInsets())
         .id(FaqPath(faq: faq, namespace: namespace))
         .matchedTransitionSource(id: faq.id, in: namespace)
+    }
+}
+
+extension FaqDTO {
+    /// VoiceOver leaves out the categories by itself, because they can be scrolled inside the row.
+    var accessibilityLabel: String {
+        var parts = [questionTitle]
+        if faqState == .proposed {
+            parts.insert(String(localized: .proposedDescription), at: 0)
+        }
+        parts += categories?.map(\.category) ?? []
+        parts.append(FaqAnswerPreview.text(from: questionAnswer))
+        return parts.joined(separator: ", ")
     }
 }

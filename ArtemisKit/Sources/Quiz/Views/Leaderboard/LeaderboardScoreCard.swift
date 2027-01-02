@@ -26,6 +26,8 @@ struct LeaderboardScoreCard: View {
                     Image(league.assetName, bundle: .module)
                         .resizable()
                         .frame(width: .mediumImage, height: .mediumImage)
+                        // The title next to it names the league.
+                        .accessibilityHidden(true)
 
                     VStack {
                         Text(String(localized: .leagueTitle(league.title)))
